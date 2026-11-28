@@ -30,5 +30,13 @@ lqa_glossary.json
 images/4923_7.jpg
 images/4923_8.jpg
 images/4923_9.jpg
-
 images/4920_11.jpg
+.github
+.github/
+.agents
+.agents/
+archive
+archive/
+*.bak
+visual_audit_report.html
+my_collection.js

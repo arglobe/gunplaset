@@ -1,5 +1,5 @@
-// GunplaSet PWA Service Worker v3.1
-const CACHE_NAME = 'gunplaset-core-v3.1';
+// GunplaSet PWA Service Worker v3.2
+const CACHE_NAME = 'gunplaset-core-v3.2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -48,6 +48,11 @@ self.addEventListener('fetch', (event) => {
 
   // Bypass Cache for Real-Time Backend APIs (User Profile, Cloud Sync, Analytics)
   if (url.pathname.startsWith('/api/')) {
+    return;
+  }
+
+  // Bypass Cache for Cross-Origin Scripts (e.g., Google GIS Auth, CDN)
+  if (url.origin !== location.origin) {
     return;
   }
 

@@ -212,7 +212,12 @@ body {
                   <span class="text-slate-400">🎂 연령대:</span>
                   <span id="menu-user-age" class="font-semibold text-slate-200">설정 안 됨</span>
                 </div>
-                <div class="pt-1 text-right">
+                <div class="flex justify-between items-center pt-1">
+                  <span class="text-slate-400">📬 업데이트 메일:</span>
+                  <button id="menu-email-optin-btn" type="button" onclick="window.toggleEmailOptIn()" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-cyan-500/50 transition-colors">미수신 (켜기)</button>
+                </div>
+                <div class="pt-1.5 flex items-center justify-between gap-2">
+                  <button id="menu-supporter-note-btn" type="button" onclick="window.promptSupporterNote()" class="text-[11px] text-amber-400 hover:text-amber-300 underline font-medium">☕ 후원자 메모</button>
                   <button onclick="window.openOnboardingModal(); window.closeUserMenu();" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-medium">✏️ 프로필 정보 수정</button>
                 </div>
               </div>
@@ -220,6 +225,9 @@ body {
               <div class="py-3 border-b border-slate-800 space-y-2">
                 <button onclick="window.exportCSV(); window.closeUserMenu();" class="w-full py-2 px-3 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 font-bold border border-emerald-800/40 flex items-center justify-center gap-2 transition-all shadow-sm">
                   <span>📊 내 소장 목록 엑셀(CSV) 받기</span>
+                </button>
+                <button id="menu-admin-csv-btn" type="button" onclick="window.downloadAdminSubscribersCsv()" class="hidden w-full py-2 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 font-bold border border-amber-700/50 flex items-center justify-center gap-2 transition-all shadow-sm">
+                  <span>📥 [관리자] 구독/후원 이메일 CSV</span>
                 </button>
               </div>
 
@@ -587,7 +595,7 @@ body {
         <h3 id="onboard-title" class="text-lg font-bold text-white mb-1">🎉 구글 인증 완료! 마지막 필수 단계</h3>
         <p id="onboard-sub" class="text-xs text-slate-400 leading-relaxed">
           거주 지역과 연령대를 선택하시면 회원가입이 완료됩니다.<br>
-          <span class="text-cyan-400 font-medium">※ 이름, 전화번호 등 민감 정보는 일절 수집되지 않는 100% 익명 통계입니다.</span>
+          <span class="text-cyan-400 font-medium">※ Google 계정 식별자·이메일은 인증·동기화(및 별도 동의 시 소식 안내) 목적으로만 저장되며, 통계에는 개인을 식별할 수 없는 집계 데이터만 사용됩니다.</span>
         </p>
       </div>
 
@@ -623,7 +631,7 @@ body {
         <div>
           <label id="onboard-lbl-age" class="block text-slate-300 font-semibold mb-1.5">🎂 연령대 (Age Group)</label>
           <select id="onboard-age" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
-            <option value="10s">10대 이하 (Under 20)</option>
+            <option value="10s">14~19세 (만 14세 이상)</option>
             <option value="20s">20대 (20 ~ 29세)</option>
             <option value="30s" selected>30대 (30 ~ 39세)</option>
             <option value="40s">40대 (40 ~ 49세)</option>
@@ -638,6 +646,27 @@ body {
             <button type="button" class="gender-btn py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 font-bold transition-all" data-val="M" onclick="window.setGenderSelect('M')">남성</button>
             <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="F" onclick="window.setGenderSelect('F')">여성</button>
             <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="U" onclick="window.setGenderSelect('U')">선택 안 함</button>
+          </div>
+        </div>
+
+        <!-- 5. 필수 개인정보 및 선택 이메일 수신 동의 (PIPA / 정보통신망법 준수) -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-800">
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition-colors">
+            <input type="checkbox" id="onboard-privacy-agree" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500">
+            <span class="text-[11px] text-slate-300 leading-snug">
+              <b class="text-cyan-400">[필수]</b> 만 14세 이상이며, <button type="button" onclick="window.openPolicyModal('privacy')" class="underline text-cyan-300 hover:text-white">개인정보 수집·이용 및 국외 이전(Cloudflare/Google)</button>에 동의합니다.
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-amber-500/40 transition-colors">
+            <input type="checkbox" id="onboard-email-optin" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500">
+            <span class="text-[11px] text-slate-300 leading-snug">
+              <b class="text-amber-400">[선택]</b> 신제품 DB 업데이트·재입고 레이더 소식 이메일 수신에 동의합니다.<br>
+              <span class="text-[10px] text-slate-500">목적: 업데이트 안내 | 항목: 이메일 | 보유: 수신 철회·탈퇴 시까지 | 미동의 시에도 모든 기능 이용 가능</span>
+            </span>
+          </label>
+          <div>
+            <label for="onboard-supporter-note" class="block text-[11px] text-slate-400 mb-1">☕ 후원자 응원/소식지 메모 (선택, 최대 200자 · 연락처/주소 입력 금지)</label>
+            <input type="text" id="onboard-supporter-note" maxlength="200" placeholder="예: 카카오페이 후원했어요! / RG 소식 기대합니다" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-400">
           </div>
         </div>
       </div>
@@ -160566,12 +160595,16 @@ window.GUNPLA_MASTER_DATA = [
               '⚠️ <b>안내</b>: 수록된 가격, 출시일 및 출하·재입고 일정은 정기 업데이트 주기에 따라 실제 공식 발표와 시차(지연)가 발생하거나 일부 오차가 있을 수 있으므로 단순 참고용으로만 활용해 주시기 바랍니다.' +
             '</div>';
         } else if (type === 'privacy') {
-          content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">🔒 개인정보처리방침 (Privacy Policy)</h2>' +
-            '<p class="mb-2">GunplaSet은 이용자의 개인정보를 매우 소중하게 생각하며, 관련 법령을 철저히 준수합니다.</p>' +
-            '<div class="space-y-2 mt-3">' +
-              '<div><b>1. 수집하는 개인정보 항목</b>: 비회원 이용 시 어떠한 개인정보도 수집하지 않으며 모든 데이터는 브라우저 내부 로컬 스토리지에만 저장됩니다. 추후 소셜 로그인 이용 시 닉네임, 이메일 식별자만 인증 목적으로 안전하게 처리됩니다.</div>' +
-              '<div><b>2. 개인정보의 이용 목적</b>: 기기 간 건프라 소장 목록 동기화 및 서비스 제공에만 국한되며 마케팅 활용이나 제3자 제공을 절대 하지 않습니다.</div>' +
-              '<div><b>3. 쿠키 및 광고</b>: 본 사이트는 사용자 환경 개선 및 서비스 유지를 위해 구글 애드센스 등 표준 광고 쿠키를 사용할 수 있습니다.</div>' +
+          content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">🔒 개인정보처리방침 (Privacy Policy v2.0)</h2>' +
+            '<p class="mb-2 text-[11px] text-slate-400">시행일: 2026-11-28 | GunplaSet은 개인정보보호법 및 정보통신망법, GDPR 등 관련 법령을 준수합니다.</p>' +
+            '<div class="space-y-2.5 mt-3 text-xs leading-relaxed">' +
+              '<div><b>1. 수집하는 개인정보 항목 및 만 14세 이상 제한</b>: 비회원 이용 시 어떠한 개인정보도 서버에 수집하지 않으며 모든 데이터는 브라우저 로컬 스토리지에만 저장됩니다. Google 로그인(만 14세 이상 대상) 이용 시 필수 항목으로 Google 고유 식별자(sub), 이메일, 거주 국가·지역, 연령대(14세 이상), 소장품·위시리스트 목록을 수집하며, 선택 항목으로 성별, 업데이트 메일 수신 동의 여부·일시, 후원자 응원 메모를 수집합니다.</div>' +
+              '<div><b>2. 수집 및 이용 목적</b>: ① 기기 간 소장 목록 클라우드 동기화 및 계정 식별, ② 개인을 식별할 수 없는 익명 집계 통계 제공, ③ <b>별도로 이메일 수신에 명시적으로 동의(Opt-in)한 이용자에 한하여</b> 신제품 DB 업데이트·출하·재입고 소식 및 후원 관련 안내 이메일 발송.</div>' +
+              '<div><b>3. 보유·이용 기간 및 파기</b>: 회원 탈퇴 시 또는 이용 목적 달성 시 즉시 복구 불가능한 전자적 방법으로 영구 삭제(원자적 파기)합니다. 이메일 수신 동의 정보는 수신 철회 또는 회원 탈퇴 시까지 보유합니다.</div>' +
+              '<div><b>4. 개인정보의 국외 이전 (Cloudflare &amp; Google)</b>: 서비스 제공 및 인증을 위해 Google LLC(미국, OAuth 인증) 및 Cloudflare, Inc.(미국/글로벌 엣지 D1 DB, `privacyquestions@cloudflare.com`)로 암호화된 HTTPS 통신을 통해 실시간 전송·보관됩니다. 이용자는 회원 탈퇴를 통해 언제든 국외 이전을 거부하고 데이터를 삭제할 수 있습니다.</div>' +
+              '<div><b>5. 이용자의 권리 및 행사 방법</b>: 이용자는 우측 상단 내 프로필 메뉴에서 언제든 ① 업데이트 메일 수신 동의·철회(원클릭), ② 프로필 및 후원자 메모 수정·삭제, ③ 회원 탈퇴 및 전 데이터 영구 삭제를 직접 행사할 수 있습니다.</div>' +
+              '<div><b>6. 쿠키 및 광고</b>: 서비스 운영 유지를 위해 Google AdSense 등 표준 쿠키를 사용할 수 있으며, 브라우저 설정에서 거부할 수 있습니다.</div>' +
+              '<div><b>7. 개인정보 보호책임자(CPO) 및 권익 구제</b>: 문의 <a href="mailto:support@gunplaset.com" class="text-cyan-400 underline">support@gunplaset.com</a> | 개인정보침해신고센터(국번없이 118, privacy.kisa.or.kr)</div>' +
             '</div>';
         } else if (type === 'terms') {
           content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">📜 서비스 이용약관 및 법적 면책고지 (Terms &amp; Disclaimer)</h2>' +
@@ -160587,7 +160620,7 @@ window.GUNPLA_MASTER_DATA = [
             '<p class="mb-2">제품 정보 누락, 가격 오기입 제보, 권리자 문의, 기타 개선 제안은 아래 공식 채널로 언제든 편하게 보내주세요.</p>' +
             '<div class="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-2 mt-3">' +
               '<div><b>📧 공식 문의 이메일</b>: <a href="mailto:support@gunplaset.com" class="text-cyan-400 underline font-mono">support@gunplaset.com</a></div>' +
-              '<div><b>💬 GitHub Issues</b>: <a href="https://github.com" target="_blank" class="text-cyan-400 underline">공식 GitHub 저장소 이슈 트래커</a></div>' +
+              '<div><b>💬 GitHub Issues</b>: <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline">공식 GitHub 저장소 이슈 트래커</a></div>' +
               '<div class="text-[11px] text-slate-400 pt-2 border-t border-slate-800">※ 본 서비스의 카탈로그 및 출하 일정은 정기 업데이트 주기에 따라 갱신되므로 실시간 공지 반영에 다소 시차가 발생할 수 있습니다. 제보해 주신 오류 및 신제품 정보는 정기 검증 시 신속하게 반영됩니다.</div>' +
             '</div>';
         }
@@ -163625,8 +163658,25 @@ window.GUNPLA_MASTER_DATA = [
         token: localStorage.getItem(AUTH_STORAGE_KEY) || null,
         user: null,
         profile: null,
+        isAdmin: false,
         selectedGender: 'U'
       };
+
+      function isTokenExpired(token) {
+        if (!token) return true;
+        const p = parseJwt(token);
+        if (!p || typeof p.exp !== 'number') return true;
+        return (p.exp * 1000) <= (Date.now() + 60000);
+      }
+
+      function handleExpiredSessionPrompt(actionLabel) {
+        authState.token = null;
+        authState.isAdmin = false;
+        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch(e) {}
+        updateAuthUI();
+        showToast('🔒 보안 세션이 만료되었습니다. ' + (actionLabel || '작업') + '을 위해 Google 다시 로그인을 진행해 주세요.');
+        if (window.handleLoginClick) window.handleLoginClick();
+      }
 
       // Global Cascading Country & Region Map
       const GLOBAL_REGIONS = {
@@ -163678,8 +163728,20 @@ window.GUNPLA_MASTER_DATA = [
             const ageEl = document.getElementById('onboard-age');
             if (ageEl && authState.profile.age_group) ageEl.value = authState.profile.age_group;
             if (authState.profile.gender) window.setGenderSelect(authState.profile.gender);
+            const privEl = document.getElementById('onboard-privacy-agree');
+            if (privEl) privEl.checked = Boolean(authState.profile.privacy_agreed_at || authState.profile.privacy_agreed);
+            const optEl = document.getElementById('onboard-email-optin');
+            if (optEl) optEl.checked = Boolean(authState.profile.email_opt_in);
+            const noteEl = document.getElementById('onboard-supporter-note');
+            if (noteEl) noteEl.value = authState.profile.supporter_note || '';
           } else {
             window.handleOnboardCountryChange();
+            const privEl = document.getElementById('onboard-privacy-agree');
+            if (privEl) privEl.checked = false;
+            const optEl = document.getElementById('onboard-email-optin');
+            if (optEl) optEl.checked = false;
+            const noteEl = document.getElementById('onboard-supporter-note');
+            if (noteEl) noteEl.value = '';
           }
           modal.classList.remove('hidden');
         }
@@ -163691,30 +163753,203 @@ window.GUNPLA_MASTER_DATA = [
       }
 
       window.submitOnboarding = async function() {
+        const privEl = document.getElementById('onboard-privacy-agree');
+        if (privEl && !privEl.checked) {
+          showToast('⚠️ 만 14세 이상 및 필수 개인정보 수집·이용 동의에 체크해 주세요.');
+          return;
+        }
+
         const country = document.getElementById('onboard-country')?.value || 'KR';
         const region = document.getElementById('onboard-region')?.value || '';
         const ageGroup = document.getElementById('onboard-age')?.value || '30s';
         const gender = authState.selectedGender || 'U';
+        const emailOptIn = Boolean(document.getElementById('onboard-email-optin')?.checked);
+        const supporterNote = (document.getElementById('onboard-supporter-note')?.value || '').trim().slice(0, 200);
 
         // 1. Immediately Save Profile Locally (Guaranteed Success)
-        authState.profile = { country, region, age_group: ageGroup, gender };
+        authState.profile = {
+          country,
+          region,
+          age_group: ageGroup,
+          gender,
+          privacy_agreed: true,
+          email_opt_in: emailOptIn ? 1 : 0,
+          supporter_note: supporterNote
+        };
         try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authState.profile)); } catch(e) {}
         updateAuthUI();
         closeOnboardingModal();
-        showToast('🎉 온보딩 완료! 나만의 건프라 컬렉션 관리가 시작되었습니다.');
+        showToast('🎉 프로필 설정 완료!' + (emailOptIn ? ' 업데이트 소식 메일 수신이 활성화되었습니다.' : ''));
 
-        // 2. Background Sync to Backend (Graceful Fallback)
+        // 2. Sync to Cloudflare D1 Backend
         if (authState.token) {
+          if (isTokenExpired(authState.token)) {
+            handleExpiredSessionPrompt('프로필 저장');
+            return;
+          }
           try {
-            await fetch('/api/auth/google', {
+            const res = await fetch('/api/auth/google', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 id_token: authState.token,
-                onboarding: { country, region, age_group: ageGroup, gender }
+                onboarding: {
+                  country,
+                  region,
+                  age_group: ageGroup,
+                  gender,
+                  privacy_agreed: true,
+                  email_opt_in: emailOptIn,
+                  supporter_note: supporterNote
+                }
               })
             });
+            if (res.status === 401) {
+              handleExpiredSessionPrompt('프로필 동기화');
+              return;
+            }
+            if (res.ok) {
+              const data = await res.json();
+              if (data.success) {
+                if (typeof data.isAdmin === 'boolean') authState.isAdmin = data.isAdmin;
+                if (data.profile) {
+                  authState.profile = data.profile;
+                  try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
+                }
+                updateAuthUI();
+              }
+            }
           } catch(e) {}
+        }
+      };
+
+      window.toggleEmailOptIn = async function() {
+        if (!authState.token || !authState.user) {
+          showToast('Google 로그인 후 이용할 수 있습니다.');
+          return;
+        }
+        if (isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt('이메일 수신 설정 변경');
+          return;
+        }
+        const current = Boolean(authState.profile && authState.profile.email_opt_in);
+        const nextVal = !current;
+
+        authState.profile = Object.assign({}, authState.profile || {}, { email_opt_in: nextVal ? 1 : 0 });
+        try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authState.profile)); } catch(e) {}
+        updateAuthUI();
+
+        try {
+          const res = await fetch('/api/user/preferences', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authState.token
+            },
+            body: JSON.stringify({ email_opt_in: nextVal })
+          });
+          if (res.status === 401) {
+            handleExpiredSessionPrompt('이메일 수신 설정 변경');
+            return;
+          }
+          if (res.ok) {
+            const data = await res.json();
+            if (data.profile) {
+              authState.profile = data.profile;
+              try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
+              updateAuthUI();
+            }
+            showToast(nextVal ? '📬 업데이트 소식 이메일 수신에 동의하셨습니다.' : '🔕 업데이트 소식 이메일 수신이 즉시 해제되었습니다.');
+          }
+        } catch(e) {
+          showToast(nextVal ? '📬 로컬에 수신 동의가 반영되었습니다.' : '🔕 로컬에 수신 거부가 반영되었습니다.');
+        }
+      };
+
+      window.promptSupporterNote = async function() {
+        if (!authState.token || !authState.user) {
+          showToast('Google 로그인 후 이용할 수 있습니다.');
+          return;
+        }
+        if (isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt('후원자 메모 저장');
+          return;
+        }
+        const prev = (authState.profile && authState.profile.supporter_note) ? authState.profile.supporter_note : '';
+        const input = prompt(
+          '☕ 후원자 응원/소식지 메모를 입력해 주세요 (최대 200자).\n' +
+          '※ 전화번호·주소 등 민감 개인정보는 입력하지 마세요.\n' +
+          '※ 빈 값으로 확인을 누르면 기존 메모가 삭제됩니다.',
+          prev
+        );
+        if (input === null) return;
+        const cleanNote = input.trim().slice(0, 200);
+
+        authState.profile = Object.assign({}, authState.profile || {}, { supporter_note: cleanNote });
+        try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authState.profile)); } catch(e) {}
+        updateAuthUI();
+
+        try {
+          const res = await fetch('/api/user/preferences', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authState.token
+            },
+            body: JSON.stringify({ supporter_note: cleanNote })
+          });
+          if (res.status === 401) {
+            handleExpiredSessionPrompt('후원자 메모 저장');
+            return;
+          }
+          if (res.ok) {
+            const data = await res.json();
+            if (data.profile) {
+              authState.profile = data.profile;
+              try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
+              updateAuthUI();
+            }
+            showToast(cleanNote ? '☕ 후원자 메모가 안전하게 저장되었습니다.' : '🗑️ 후원자 메모가 삭제되었습니다.');
+          }
+        } catch(e) {
+          showToast('☕ 메모가 로컬에 저장되었습니다.');
+        }
+      };
+
+      window.downloadAdminSubscribersCsv = async function() {
+        if (!authState.token || !authState.isAdmin) {
+          showToast('⛔ 관리자 권한이 필요합니다.');
+          return;
+        }
+        if (isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt('관리자 CSV 다운로드');
+          return;
+        }
+        try {
+          const res = await fetch('/api/admin/subscribers', {
+            method: 'GET',
+            headers: { 'Authorization': 'Bearer ' + authState.token }
+          });
+          if (res.status === 401) {
+            handleExpiredSessionPrompt('관리자 CSV 다운로드');
+            return;
+          }
+          if (!res.ok) {
+            showToast('⚠️ 구독자 CSV를 불러올 수 없습니다 (상태 코드: ' + res.status + ').');
+            return;
+          }
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'gunplaset_subscribers_' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('📥 구독/후원자 이메일 CSV 다운로드 완료!');
+        } catch(e) {
+          showToast('⚠️ 네트워크 오류로 CSV 다운로드에 실패했습니다.');
         }
       };
 
@@ -163738,6 +163973,7 @@ window.GUNPLA_MASTER_DATA = [
         authState.token = null;
         authState.user = null;
         authState.profile = null;
+        authState.isAdmin = false;
         try {
           localStorage.removeItem(AUTH_STORAGE_KEY);
           localStorage.removeItem(USER_STORAGE_KEY);
@@ -163752,7 +163988,7 @@ window.GUNPLA_MASTER_DATA = [
           '⚠️ [회원 탈퇴 및 데이터 영구 삭제]\n\n' +
           '정말로 회원 탈퇴를 진행하시겠습니까?\n\n' +
           '• 등록하신 모든 건프라 소장품 목록 및 위시리스트가 완전히 삭제됩니다.\n' +
-          '• 국가/지역/연령대 등 프로필 정보가 영구 파기됩니다.\n' +
+          '• 이메일, 업데이트 메일 수신 동의 기록, 후원자 메모 및 프로필 정보가 영구 파기됩니다.\n' +
           '• 삭제된 데이터는 어떠한 경우에도 복구할 수 없습니다.\n\n' +
           '탈퇴 후 서비스를 다시 이용하시려면 언제든 신규 가입으로 다시 시작하실 수 있습니다.'
         );
@@ -163760,18 +163996,32 @@ window.GUNPLA_MASTER_DATA = [
 
         const currentToken = authState.token;
 
-        // 1. Cloudflare D1 Backend Account & Collection Deletion
+        // 1. Cloudflare D1 Backend Atomic Account & Collection Deletion (Fail-Safe on 401/Expired Token)
         if (currentToken) {
+          if (isTokenExpired(currentToken)) {
+            handleExpiredSessionPrompt('회원 탈퇴(서버 데이터 완전 삭제)');
+            return;
+          }
           try {
-            await fetch('/api/user/delete', {
-              method: 'POST',
+            const res = await fetch('/api/user/delete', {
+              method: 'DELETE',
               headers: {
                 'Authorization': 'Bearer ' + currentToken,
                 'Content-Type': 'application/json'
               }
             });
+            if (res.status === 401) {
+              handleExpiredSessionPrompt('회원 탈퇴(서버 데이터 완전 삭제)');
+              return;
+            }
+            if (!res.ok) {
+              showToast('⚠️ 서버 데이터 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+              return;
+            }
           } catch(e) {
-            console.warn('Backend deletion request skipped or offline:', e);
+            console.warn('Backend deletion request failed:', e);
+            showToast('⚠️ 네트워크 오류로 서버 탈퇴 확인이 완료되지 않았습니다. 다시 시도해 주세요.');
+            return;
           }
         }
 
@@ -163779,6 +164029,7 @@ window.GUNPLA_MASTER_DATA = [
         authState.token = null;
         authState.user = null;
         authState.profile = null;
+        authState.isAdmin = false;
         state.userCollection = {};
 
         try {
@@ -163837,7 +164088,8 @@ window.GUNPLA_MASTER_DATA = [
             profileBtn.classList.remove('hidden');
             profileBtn.classList.add('flex');
           }
-          const pic = authState.user.picture || 'https://www.gstatic.com/images/branding/product/1x/avatar_square_blue_512dp.png';
+          const rawPic = authState.user.picture || '';
+          const pic = rawPic.startsWith('https://') ? rawPic : 'https://www.gstatic.com/images/branding/product/1x/avatar_square_blue_512dp.png';
           const dName = authState.user.name || authState.user.email?.split('@')[0] || '컬렉터';
           
           if (avatar) avatar.src = pic;
@@ -163846,14 +164098,27 @@ window.GUNPLA_MASTER_DATA = [
           if (menuName) menuName.textContent = dName;
           if (menuEmail) menuEmail.textContent = authState.user.email || '';
 
+          const optBtn = document.getElementById('menu-email-optin-btn');
+          const adminCsvBtn = document.getElementById('menu-admin-csv-btn');
+          if (adminCsvBtn) {
+            adminCsvBtn.classList.toggle('hidden', !authState.isAdmin);
+          }
+
           if (authState.profile) {
             if (menuRegion) {
               const cName = authState.profile.country === 'KR' ? '🇰🇷 ' : (authState.profile.country === 'JP' ? '🇯🇵 ' : (authState.profile.country === 'US' ? '🇺🇸 ' : '🌍 '));
               menuRegion.textContent = cName + (authState.profile.region || '기본 권역');
             }
             if (menuAge) {
-              const ageMap = { '10s': '10대 이하', '20s': '20대', '30s': '30대', '40s': '40대', '50s+': '50대 이상' };
+              const ageMap = { '10s': '14~19세', '20s': '20대', '30s': '30대', '40s': '40대', '50s+': '50대 이상' };
               menuAge.textContent = ageMap[authState.profile.age_group] || (authState.profile.age_group || '설정 안 됨');
+            }
+            if (optBtn) {
+              const isOptIn = Boolean(authState.profile.email_opt_in);
+              optBtn.textContent = isOptIn ? '수신 중 ✓' : '미수신 (켜기)';
+              optBtn.className = isOptIn
+                ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/50 bg-emerald-950/60 text-emerald-300 hover:bg-emerald-900/60 transition-colors'
+                : 'px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-cyan-500/50 transition-colors';
             }
           }
         } else {
@@ -163908,11 +164173,17 @@ window.GUNPLA_MASTER_DATA = [
           });
           if (res.ok) {
             const data = await res.json();
-            if (data.success && data.profile) {
-              authState.profile = data.profile;
-              try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
+            if (data.success) {
+              if (typeof data.isAdmin === 'boolean') authState.isAdmin = data.isAdmin;
+              if (data.profile) {
+                authState.profile = data.profile;
+                try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
+              }
               updateAuthUI();
             }
+          } else if (res.status === 401 || res.status === 403) {
+            handleExpiredSessionPrompt('구글 로그인 인증');
+            return;
           }
         } catch(e) {
           console.warn('Backend API standby mode, active in client session mode.');
@@ -163971,10 +164242,11 @@ window.GUNPLA_MASTER_DATA = [
       let cloudSyncDebounce = null;
       function syncCollectionToCloud() {
         if (!authState.token) return;
+        if (isTokenExpired(authState.token)) return;
         if (cloudSyncDebounce) clearTimeout(cloudSyncDebounce);
         cloudSyncDebounce = setTimeout(async () => {
           try {
-            await fetch('/api/collection/sync', {
+            const res = await fetch('/api/collection/sync', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -163982,7 +164254,13 @@ window.GUNPLA_MASTER_DATA = [
               },
               body: JSON.stringify({ collection: state.userCollection })
             });
-            console.log('☁️ Auto-synced collection to Cloudflare D1');
+            if (res.status === 401) {
+              console.warn('Cloud sync skipped: Google ID token expired.');
+              return;
+            }
+            if (res.ok) {
+              console.log('☁️ Auto-synced collection to Cloudflare D1');
+            }
           } catch(e) {
             console.warn('Cloud auto-sync warning:', e);
           }
@@ -163999,8 +164277,16 @@ window.GUNPLA_MASTER_DATA = [
               cancel_on_tap_outside: true
             });
 
-            // Restore saved session if exists
+            // Restore saved session only if token is still valid (not expired)
             if (authState.token) {
+              if (isTokenExpired(authState.token)) {
+                authState.token = null;
+                authState.user = null;
+                authState.isAdmin = false;
+                try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch(e) {}
+                updateAuthUI();
+                return;
+              }
               const savedUser = localStorage.getItem('gunplaset_user_info_v1');
               if (savedUser) {
                 try { authState.user = JSON.parse(savedUser); } catch(e) {}
@@ -164019,7 +164305,24 @@ window.GUNPLA_MASTER_DATA = [
               if (savedProfile) {
                 try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
               }
-              if (authState.user) updateAuthUI();
+              if (authState.user) {
+                updateAuthUI();
+                // Quietly verify admin status & fresh profile from server
+                fetch('/api/auth/google', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ id_token: authState.token })
+                }).then(r => r.ok ? r.json() : null).then(d => {
+                  if (d && d.success) {
+                    if (typeof d.isAdmin === 'boolean') authState.isAdmin = d.isAdmin;
+                    if (d.profile) {
+                      authState.profile = d.profile;
+                      try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(d.profile)); } catch(e) {}
+                    }
+                    updateAuthUI();
+                  }
+                }).catch(() => {});
+              }
             }
           } catch(e) {
             console.error('Google Auth Init Exception:', e);

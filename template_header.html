@@ -212,7 +212,12 @@ body {
                   <span class="text-slate-400">🎂 연령대:</span>
                   <span id="menu-user-age" class="font-semibold text-slate-200">설정 안 됨</span>
                 </div>
-                <div class="pt-1 text-right">
+                <div class="flex justify-between items-center pt-1">
+                  <span class="text-slate-400">📬 업데이트 메일:</span>
+                  <button id="menu-email-optin-btn" type="button" onclick="window.toggleEmailOptIn()" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-cyan-500/50 transition-colors">미수신 (켜기)</button>
+                </div>
+                <div class="pt-1.5 flex items-center justify-between gap-2">
+                  <button id="menu-supporter-note-btn" type="button" onclick="window.promptSupporterNote()" class="text-[11px] text-amber-400 hover:text-amber-300 underline font-medium">☕ 후원자 메모</button>
                   <button onclick="window.openOnboardingModal(); window.closeUserMenu();" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-medium">✏️ 프로필 정보 수정</button>
                 </div>
               </div>
@@ -220,6 +225,9 @@ body {
               <div class="py-3 border-b border-slate-800 space-y-2">
                 <button onclick="window.exportCSV(); window.closeUserMenu();" class="w-full py-2 px-3 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 font-bold border border-emerald-800/40 flex items-center justify-center gap-2 transition-all shadow-sm">
                   <span>📊 내 소장 목록 엑셀(CSV) 받기</span>
+                </button>
+                <button id="menu-admin-csv-btn" type="button" onclick="window.downloadAdminSubscribersCsv()" class="hidden w-full py-2 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 font-bold border border-amber-700/50 flex items-center justify-center gap-2 transition-all shadow-sm">
+                  <span>📥 [관리자] 구독/후원 이메일 CSV</span>
                 </button>
               </div>
 
@@ -587,7 +595,7 @@ body {
         <h3 id="onboard-title" class="text-lg font-bold text-white mb-1">🎉 구글 인증 완료! 마지막 필수 단계</h3>
         <p id="onboard-sub" class="text-xs text-slate-400 leading-relaxed">
           거주 지역과 연령대를 선택하시면 회원가입이 완료됩니다.<br>
-          <span class="text-cyan-400 font-medium">※ 이름, 전화번호 등 민감 정보는 일절 수집되지 않는 100% 익명 통계입니다.</span>
+          <span class="text-cyan-400 font-medium">※ Google 계정 식별자·이메일은 인증·동기화(및 별도 동의 시 소식 안내) 목적으로만 저장되며, 통계에는 개인을 식별할 수 없는 집계 데이터만 사용됩니다.</span>
         </p>
       </div>
 
@@ -623,7 +631,7 @@ body {
         <div>
           <label id="onboard-lbl-age" class="block text-slate-300 font-semibold mb-1.5">🎂 연령대 (Age Group)</label>
           <select id="onboard-age" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
-            <option value="10s">10대 이하 (Under 20)</option>
+            <option value="10s">14~19세 (만 14세 이상)</option>
             <option value="20s">20대 (20 ~ 29세)</option>
             <option value="30s" selected>30대 (30 ~ 39세)</option>
             <option value="40s">40대 (40 ~ 49세)</option>
@@ -638,6 +646,27 @@ body {
             <button type="button" class="gender-btn py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 font-bold transition-all" data-val="M" onclick="window.setGenderSelect('M')">남성</button>
             <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="F" onclick="window.setGenderSelect('F')">여성</button>
             <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="U" onclick="window.setGenderSelect('U')">선택 안 함</button>
+          </div>
+        </div>
+
+        <!-- 5. 필수 개인정보 및 선택 이메일 수신 동의 (PIPA / 정보통신망법 준수) -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-800">
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition-colors">
+            <input type="checkbox" id="onboard-privacy-agree" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500">
+            <span class="text-[11px] text-slate-300 leading-snug">
+              <b class="text-cyan-400">[필수]</b> 만 14세 이상이며, <button type="button" onclick="window.openPolicyModal('privacy')" class="underline text-cyan-300 hover:text-white">개인정보 수집·이용 및 국외 이전(Cloudflare/Google)</button>에 동의합니다.
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-amber-500/40 transition-colors">
+            <input type="checkbox" id="onboard-email-optin" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500">
+            <span class="text-[11px] text-slate-300 leading-snug">
+              <b class="text-amber-400">[선택]</b> 신제품 DB 업데이트·재입고 레이더 소식 이메일 수신에 동의합니다.<br>
+              <span class="text-[10px] text-slate-500">목적: 업데이트 안내 | 항목: 이메일 | 보유: 수신 철회·탈퇴 시까지 | 미동의 시에도 모든 기능 이용 가능</span>
+            </span>
+          </label>
+          <div>
+            <label for="onboard-supporter-note" class="block text-[11px] text-slate-400 mb-1">☕ 후원자 응원/소식지 메모 (선택, 최대 200자 · 연락처/주소 입력 금지)</label>
+            <input type="text" id="onboard-supporter-note" maxlength="200" placeholder="예: 카카오페이 후원했어요! / RG 소식 기대합니다" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-400">
           </div>
         </div>
       </div>

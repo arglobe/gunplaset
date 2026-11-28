@@ -17,7 +17,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const ALLOWED_COUNTRIES = new Set(['KR', 'JP', 'US', 'CA', 'GB', 'FR', 'DE', 'TW', 'HK', 'SG', 'AU', 'OT']);
-const ALLOWED_AGE_GROUPS = new Set(['10s', '20s', '30s', '40s', '50s+']);
+const ALLOWED_AGE_GROUPS = new Set(['10s', '20s', '30s', '40s', '50s', '50s+', '60s+']);
 const ALLOWED_GENDERS = new Set(['M', 'F', 'U']);
 
 let cachedJwks = null;

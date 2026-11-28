@@ -5532,6 +5532,10 @@
                   try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
                 }
                 updateAuthUI();
+                state.userCollection = loadUserCollection();
+                updateGlobalStats();
+                renderKits();
+                fetchCloudCollectionAndMerge();
               }
             }
           } catch(e) {}
@@ -5829,7 +5833,7 @@
               menuRegion.textContent = cName + (authState.profile.region || '기본 권역');
             }
             if (menuAge) {
-              const ageMap = { '10s': '14~19세', '20s': '20대', '30s': '30대', '40s': '40대', '50s+': '50대 이상' };
+              const ageMap = { '10s': '14~19세', '20s': '20대', '30s': '30대', '40s': '40대', '50s': '50대', '50s+': '50대 이상', '60s+': '60대 이상' };
               menuAge.textContent = ageMap[authState.profile.age_group] || (authState.profile.age_group || '설정 안 됨');
             }
             if (optBtn) {
@@ -5908,22 +5912,20 @@
           console.warn('Backend API standby mode, active in client session mode.');
         }
 
-        // 3. Restore authenticated user's local collection & merge with Cloudflare D1
-        state.userCollection = loadUserCollection();
-        updateGlobalStats();
-        renderKits();
-        if (state.activeView === 'analytics') renderAnalytics();
-
-        // 4. Prompt Onboarding if not yet configured
+        // 3. Enforce Onboarding & Privacy Consent BEFORE any collection load/sync
         const savedProfile = localStorage.getItem(USER_STORAGE_KEY);
-        if (savedProfile) {
+        if (!authState.profile && savedProfile) {
           try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
         }
 
-        if (!authState.profile || !authState.profile.region) {
+        const isPrivacyConsented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
+        if (!isPrivacyConsented) {
           openOnboardingModal();
-          fetchCloudCollectionAndMerge();
         } else {
+          state.userCollection = loadUserCollection();
+          updateGlobalStats();
+          renderKits();
+          if (state.activeView === 'analytics') renderAnalytics();
           showToast('👋 ' + (authState.user?.name || '컬렉터') + '님 환영합니다! 로그인 성공');
           updateAuthUI();
           fetchCloudCollectionAndMerge();
@@ -6032,13 +6034,8 @@
                 try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
               }
               if (authState.user) {
-                state.userCollection = loadUserCollection();
-                updateGlobalStats();
-                renderKits();
-                if (state.activeView === 'analytics') renderAnalytics();
                 updateAuthUI();
-                fetchCloudCollectionAndMerge();
-                // Quietly verify admin status & fresh profile from server
+                // Verify admin status, privacy consent & fresh profile from server BEFORE loading/syncing collection
                 fetch('/api/auth/google', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
@@ -6051,6 +6048,16 @@
                       try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(d.profile)); } catch(e) {}
                     }
                     updateAuthUI();
+                    const consented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
+                    if (!consented) {
+                      openOnboardingModal();
+                    } else {
+                      state.userCollection = loadUserCollection();
+                      updateGlobalStats();
+                      renderKits();
+                      if (state.activeView === 'analytics') renderAnalytics();
+                      fetchCloudCollectionAndMerge();
+                    }
                   }
                 }).catch(() => {});
               }

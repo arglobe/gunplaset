@@ -9,5 +9,12 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gunplaset-db",
+      "database_id": "10cef02c-1af1-42c8-924a-f2bf633609cf"
+    }
+  ]
 }

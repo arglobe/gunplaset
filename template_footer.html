@@ -18,7 +18,7 @@
         sortBy: 'release_desc',
         page: 1,
         pageSize: 48,
-        userCollection: loadUserCollection(),
+        userCollection: {},
         selectedKit: null,
         activeImageIndex: 0
       };
@@ -39,12 +39,14 @@
 
       function saveUserCollection() {
         try {
-          // 1. Instant Synchronous Save to LocalStorage (Zero Risk of Data Loss)
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userCollection));
+          // 1. Save to LocalStorage ONLY when authenticated (prevents overwriting local backup with empty {} while logged out)
+          if (typeof authState !== 'undefined' && authState.token) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userCollection));
+          }
           updateGlobalStats();
 
-          // 2. Local-First Cloud Database Realtime Sync (Debounced Zero-Lag)
-          if (typeof syncCollectionToCloud === 'function') {
+          // 2. Cloud Database Realtime Sync (Debounced Zero-Lag)
+          if (typeof syncCollectionToCloud === 'function' && typeof authState !== 'undefined' && authState.token) {
             syncCollectionToCloud();
           }
         } catch(e) {
@@ -5381,7 +5383,11 @@
       function handleExpiredSessionPrompt(actionLabel) {
         authState.token = null;
         authState.isAdmin = false;
+        state.userCollection = {};
         try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch(e) {}
+        updateGlobalStats();
+        renderKits();
+        if (state.activeView === 'analytics') renderAnalytics();
         updateAuthUI();
         showToast('🔒 보안 세션이 만료되었습니다. ' + (actionLabel || '작업') + '을 위해 Google 다시 로그인을 진행해 주세요.');
         if (window.handleLoginClick) window.handleLoginClick();
@@ -5683,11 +5689,15 @@
         authState.user = null;
         authState.profile = null;
         authState.isAdmin = false;
+        state.userCollection = {};
         try {
           localStorage.removeItem(AUTH_STORAGE_KEY);
           localStorage.removeItem(USER_STORAGE_KEY);
           localStorage.removeItem('gunplaset_user_info_v1');
         } catch(e) {}
+        updateGlobalStats();
+        renderKits();
+        if (state.activeView === 'analytics') renderAnalytics();
         updateAuthUI();
         showToast('로그아웃되었습니다.');
       };
@@ -5898,7 +5908,13 @@
           console.warn('Backend API standby mode, active in client session mode.');
         }
 
-        // 3. Prompt Onboarding if not yet configured
+        // 3. Restore authenticated user's local collection & merge with Cloudflare D1
+        state.userCollection = loadUserCollection();
+        updateGlobalStats();
+        renderKits();
+        if (state.activeView === 'analytics') renderAnalytics();
+
+        // 4. Prompt Onboarding if not yet configured
         const savedProfile = localStorage.getItem(USER_STORAGE_KEY);
         if (savedProfile) {
           try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
@@ -5906,6 +5922,7 @@
 
         if (!authState.profile || !authState.profile.region) {
           openOnboardingModal();
+          fetchCloudCollectionAndMerge();
         } else {
           showToast('👋 ' + (authState.user?.name || '컬렉터') + '님 환영합니다! 로그인 성공');
           updateAuthUI();
@@ -6015,7 +6032,12 @@
                 try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
               }
               if (authState.user) {
+                state.userCollection = loadUserCollection();
+                updateGlobalStats();
+                renderKits();
+                if (state.activeView === 'analytics') renderAnalytics();
                 updateAuthUI();
+                fetchCloudCollectionAndMerge();
                 // Quietly verify admin status & fresh profile from server
                 fetch('/api/auth/google', {
                   method: 'POST',

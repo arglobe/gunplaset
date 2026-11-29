@@ -588,6 +588,7 @@ body {
   <!-- GLOBAL USER ONBOARDING MODAL (Cascading Country & Region Selector) -->
   <div id="onboarding-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
     <div class="glass-card max-w-md w-full rounded-3xl p-6 relative border border-cyan-500/40 shadow-2xl bg-slate-900/95">
+      <button id="onboard-close-btn" type="button" onclick="window.closeOnboardingModal()" class="hidden absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">✕</button>
       <div class="text-center mb-5">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/30 text-2xl">
           🤖
@@ -163726,6 +163727,9 @@ window.GUNPLA_MASTER_DATA = [
       function openOnboardingModal() {
         const modal = document.getElementById('onboarding-modal');
         if (modal) {
+          const closeBtn = document.getElementById('onboard-close-btn');
+          const alreadyConsented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
+          if (closeBtn) closeBtn.classList.toggle('hidden', !alreadyConsented);
           if (authState.profile) {
             const countryEl = document.getElementById('onboard-country');
             if (countryEl) countryEl.value = authState.profile.country || 'KR';
@@ -163753,11 +163757,13 @@ window.GUNPLA_MASTER_DATA = [
           modal.classList.remove('hidden');
         }
       }
+      window.openOnboardingModal = openOnboardingModal;
 
       function closeOnboardingModal() {
         const modal = document.getElementById('onboarding-modal');
         if (modal) modal.classList.add('hidden');
       }
+      window.closeOnboardingModal = closeOnboardingModal;
 
       window.submitOnboarding = async function() {
         const privEl = document.getElementById('onboard-privacy-agree');

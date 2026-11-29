@@ -5434,6 +5434,9 @@
       function openOnboardingModal() {
         const modal = document.getElementById('onboarding-modal');
         if (modal) {
+          const closeBtn = document.getElementById('onboard-close-btn');
+          const alreadyConsented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
+          if (closeBtn) closeBtn.classList.toggle('hidden', !alreadyConsented);
           if (authState.profile) {
             const countryEl = document.getElementById('onboard-country');
             if (countryEl) countryEl.value = authState.profile.country || 'KR';
@@ -5461,11 +5464,13 @@
           modal.classList.remove('hidden');
         }
       }
+      window.openOnboardingModal = openOnboardingModal;
 
       function closeOnboardingModal() {
         const modal = document.getElementById('onboarding-modal');
         if (modal) modal.classList.add('hidden');
       }
+      window.closeOnboardingModal = closeOnboardingModal;
 
       window.submitOnboarding = async function() {
         const privEl = document.getElementById('onboard-privacy-agree');

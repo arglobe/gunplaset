@@ -6161,7 +6161,7 @@
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').then((reg) => {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
             console.log('[GunplaSet PWA] Service Worker registered:', reg.scope);
           }).catch((err) => {
             console.warn('[GunplaSet PWA] Service Worker registration failed:', err);

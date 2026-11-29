@@ -38,5 +38,7 @@ images/4920_11.jpg
 archive
 archive/
 *.bak
+*.bat
 visual_audit_report.html
+qa_report_latest.html
 my_collection.js

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="gs-build" content="__GUNPLASET_BUILD_ID__">
   <meta name="referrer" content="no-referrer">
   <title>GunplaSet (건프라셋) - 마스터 건프라 아카이브 & 컬렉션 도감</title>
   
@@ -437,7 +438,7 @@ body {
         <div class="relative w-full mb-3">
           <input type="text" id="search-input" class="w-full bg-slate-900/95 border-2 border-slate-700/80 hover:border-cyan-500/60 focus:border-cyan-400 rounded-xl pl-11 pr-10 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
           <svg class="w-5 h-5 text-cyan-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          <button id="btn-search-clear" onclick="document.getElementById('search-input').value=''; state.searchQuery=''; applyFilters(); this.classList.add('hidden');" class="absolute right-3.5 top-3 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
+          <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3.5 top-3 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
         </div>
 
         <!-- Bottom Row: Filter Selects & Mode Switchers -->
@@ -839,5 +840,4 @@ body {
     </div>
   </div>
 
-  <!-- LOAD AUTO-SYNCED USER COLLECTION SCRIPT -->
-  <script src="my_collection.js"></script>
+  <!-- Cloud Collection synced via Cloudflare D1 (/api/collection) -->

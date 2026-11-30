@@ -266,6 +266,7 @@
         renderSubfacetSlider();
         renderActiveFilterChips();
         renderKits();
+        if (typeof renderRestockRadar === 'function') renderRestockRadar();
         if (state.activeView === 'analytics') {
           renderAnalytics();
         }
@@ -6138,8 +6139,135 @@
         container.innerHTML = html;
       }
 
+      // ==============================================================================
+      // 🎨 V3 LUXURY THEME ENGINE (OS AUTO + MANUAL TOGGLE), SUPPORT QR & RESTOCK RADAR
+      // ==============================================================================
+      function syncThemeButtonUI() {
+        const isLight = document.documentElement.classList.contains('theme-light');
+        const iconEl = document.getElementById('theme-toggle-icon');
+        const lblEl = document.getElementById('theme-toggle-label');
+        if (lblEl) lblEl.textContent = isLight ? 'Light' : 'Dark';
+        if (iconEl) {
+          iconEl.innerHTML = isLight
+            ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+            : '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+        }
+      }
+
+      window.toggleTheme = function() {
+        const isCurrentlyLight = document.documentElement.classList.contains('theme-light');
+        const nextLight = !isCurrentlyLight;
+        document.documentElement.classList.toggle('theme-light', nextLight);
+        document.documentElement.classList.toggle('theme-dark', !nextLight);
+        document.documentElement.classList.toggle('dark', !nextLight);
+        try { localStorage.setItem('gunplaset_theme_v1', nextLight ? 'light' : 'dark'); } catch(e) {}
+        syncThemeButtonUI();
+        showToast(nextLight ? '화이트 갤러리(Light) 모드로 전환되었습니다.' : '티타늄 옵시디언(Dark) 모드로 전환되었습니다.');
+      };
+
+      if (window.matchMedia) {
+        try {
+          window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+            if (!localStorage.getItem('gunplaset_theme_v1')) {
+              const isLight = e.matches;
+              document.documentElement.classList.toggle('theme-light', isLight);
+              document.documentElement.classList.toggle('theme-dark', !isLight);
+              document.documentElement.classList.toggle('dark', !isLight);
+              syncThemeButtonUI();
+            }
+          });
+        } catch(e) {}
+      }
+
+      window.openSupportModal = function() {
+        const modal = document.getElementById('support-qr-modal');
+        if (modal) {
+          modal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+        }
+      };
+
+      window.closeSupportModal = function(e) {
+        if (e && e.target && e.target.id !== 'support-qr-modal') return;
+        const modal = document.getElementById('support-qr-modal');
+        if (modal) {
+          modal.classList.add('hidden');
+          document.body.style.overflow = 'auto';
+        }
+      };
+
+      function renderRestockRadar() {
+        const curr = state.currency || 'KRW';
+        const krBtns = document.getElementById('support-btns-kr');
+        const glBtns = document.getElementById('support-btns-global');
+        const supBadge = document.getElementById('support-card-badge');
+        const supDesc = document.getElementById('support-card-desc');
+        const rsSub = document.getElementById('restock-radar-sub');
+        const rsNote = document.getElementById('restock-radar-note');
+        const rsList = document.getElementById('restock-radar-list');
+
+        if (krBtns && glBtns) {
+          krBtns.classList.toggle('hidden', curr !== 'KRW');
+          glBtns.classList.toggle('hidden', curr === 'KRW');
+        }
+        if (supBadge) {
+          supBadge.textContent = curr === 'USD' ? 'Voluntary Tip' : (curr === 'JPY' ? '任意サポート' : '자발적 후원');
+        }
+        if (supDesc) {
+          supDesc.textContent = curr === 'USD'
+            ? 'GunplaSet is a free, popup-free Gunpla archive. Your coffee support directly funds server hosting and weekly kit database updates.'
+            : (curr === 'JPY'
+              ? 'GunplaSetはポップアップなしで快適に使える無料ガンプラ図鑑です。皆様の応援はサーバー維持と毎週のDB更新に活用されます。'
+              : 'GunplaSet은 팝업 없이 쾌적하게 운영하는 무료 건프라 아카이브입니다. 따뜻한 커피 한 잔은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.');
+        }
+        if (rsSub) {
+          rsSub.textContent = curr === 'USD' ? 'US Restock · Reference' : (curr === 'JPY' ? '再販予定 · 参考' : '국내 재입고 예상 · 참고');
+        }
+        if (rsNote) {
+          rsNote.textContent = curr === 'USD'
+            ? '※ Reference restock estimate; actual store stock may vary. Click any item to view kit archive details.'
+            : (curr === 'JPY'
+              ? '※ 再販・再入荷の参考情報です。実際の店舗在庫とは異なる場合があります。クリックで詳細を表示します。'
+              : '※ 재입고 추정·참고 정보이며 실제 매장 재고와 다를 수 있습니다. 클릭 시 도감 상세 정보를 확인합니다.');
+        }
+
+        if (!rsList || !window.GUNPLA_RELEASE_RADAR_DATA) return;
+        const regData = window.GUNPLA_RELEASE_RADAR_DATA[curr] || window.GUNPLA_RELEASE_RADAR_DATA.KRW || {};
+        const monthKeys = Object.keys(regData).sort().reverse();
+        const collected = [];
+        for (const mk of monthKeys) {
+          const items = (regData[mk] && regData[mk].items) ? regData[mk].items : [];
+          for (const it of items) {
+            if (it && it.id && collected.length < 4 && !collected.some(x => String(x.id) === String(it.id))) {
+              collected.push({ id: it.id, name: it.name, date: it.date || mk });
+            }
+          }
+          if (collected.length >= 4) break;
+        }
+
+        if (collected.length === 0) {
+          rsList.innerHTML = '<div class="py-4 text-xs gs-muted-text text-center">' + (curr === 'USD' ? 'Awaiting official restock announcements.' : (curr === 'JPY' ? '公式再販スケジュールの発表待機中です。' : '재입고 예정 정보를 수집 대기 중입니다.')) + '</div>';
+          return;
+        }
+
+        const badgeLbl = curr === 'USD' ? 'Estimate' : (curr === 'JPY' ? '再販参考' : '재입고 추정');
+        rsList.innerHTML = collected.map(it => {
+          const safeName = typeof escapeHtml === 'function' ? escapeHtml(it.name) : String(it.name).replace(/</g, '&lt;');
+          const safeDate = typeof escapeHtml === 'function' ? escapeHtml(String(it.date).slice(0, 10)) : String(it.date).slice(0, 10);
+          return '<button type="button" onclick="window.openKitModal(\'' + String(it.id) + '\')" class="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity">' +
+            '<span class="flex items-center gap-2 min-w-0">' +
+              '<span class="font-mono text-xs font-bold gs-accent-text shrink-0">' + safeDate + '</span>' +
+              '<span class="text-sm font-semibold truncate">' + safeName + '</span>' +
+            '</span>' +
+            '<span class="text-[11px] font-semibold px-2 py-0.5 rounded gs-surface-2 border gs-muted-text shrink-0">' + badgeLbl + '</span>' +
+          '</button>';
+        }).join('');
+      }
+
       try {
         init();
+        syncThemeButtonUI();
+        renderRestockRadar();
       } catch(e) {
         console.error('GunplaSet Init Error:', e);
       }

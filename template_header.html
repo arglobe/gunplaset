@@ -45,39 +45,188 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Google Identity Services (GIS) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Early OS Theme Detection (Zero Flash: Titanium Obsidian Dark / Museum Gallery Light) -->
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('gunplaset_theme_v1');
+        var isLight = saved ? (saved === 'light') : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.classList.toggle('theme-light', isLight);
+        document.documentElement.classList.toggle('theme-dark', !isLight);
+        document.documentElement.classList.toggle('dark', !isLight);
+      } catch(e) {}
+    })();
+  </script>
   <style>
-@import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Pretendard:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  --bg-main: #0b0f19;
-  --bg-card: #131b2e;
-  --bg-card-hover: #1c2640;
-  --border-color: #23304d;
-  --accent-cyan: #00f2fe;
+  --font-sans: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --bg-main: #090b10;
+  --bg-surface: #11141c;
+  --bg-surface-2: #1a1f2b;
+  --bg-card: #11141c;
+  --bg-card-hover: #1a1f2b;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text-main: #f3f5f8;
+  --text-muted: #949db2;
+  --accent-primary: #d4af6a;
+  --accent-on: #11100c;
+  --accent-soft: rgba(212, 175, 106, 0.14);
+  --accent-line: rgba(212, 175, 106, 0.4);
+  --accent-cyan: #d4af6a;
+}
+
+html.theme-light {
+  --bg-main: #f4f5f7;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eef1f6;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --border-color: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text-main: #111827;
+  --text-muted: #5b6472;
+  --accent-primary: #1d4ed8;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --accent-line: rgba(29, 78, 216, 0.28);
+  --accent-cyan: #1d4ed8;
 }
 
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-main);
-  color: #f8fafc;
+  color: var(--text-main);
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.gs-surface {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main);
 }
-::-webkit-scrollbar-track {
-  background: #0b0f19;
+.gs-surface-2 {
+  background-color: var(--bg-surface-2) !important;
+  border-color: var(--border-strong) !important;
 }
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+.gs-support-panel {
+  background: linear-gradient(155deg, #171510 0%, #11141c 100%) !important;
+  border: 1px solid var(--accent-line) !important;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+html.theme-light .gs-support-panel {
+  background: linear-gradient(155deg, #fffdf8 0%, #ffffff 100%) !important;
+  border: 1px solid var(--accent-line) !important;
 }
+.gs-accent-btn {
+  background-color: var(--accent-primary) !important;
+  color: var(--accent-on) !important;
+}
+.gs-accent-text { color: var(--accent-primary) !important; }
+.gs-muted-text { color: var(--text-muted) !important; }
+
+/* Museum Gallery Light Mode Overrides (Comprehensive, High-Contrast Readability) */
+html.theme-light header,
+html.theme-light nav,
+html.theme-light footer {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
+  color: #111827 !important;
+}
+html.theme-light .glass-card,
+html.theme-light #radar-section,
+html.theme-light #user-dropdown-menu,
+html.theme-light #kit-modal > div,
+html.theme-light #policy-modal > div,
+html.theme-light #onboarding-modal > div,
+html.theme-light #auth-prompt-modal > div,
+html.theme-light #support-qr-modal > div {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #111827 !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06) !important;
+}
+html.theme-light .bg-slate-950,
+html.theme-light .bg-slate-950\/90,
+html.theme-light .bg-slate-950\/80,
+html.theme-light .bg-slate-950\/60,
+html.theme-light .bg-slate-900,
+html.theme-light .bg-slate-900\/95,
+html.theme-light .bg-slate-900\/90,
+html.theme-light .bg-slate-900\/80,
+html.theme-light .bg-slate-800,
+html.theme-light .bg-\[\#0c111e\] {
+  background-color: #f1f3f6 !important;
+  background-image: none !important;
+}
+html.theme-light .border-slate-800,
+html.theme-light .border-slate-800\/90,
+html.theme-light .border-slate-800\/80,
+html.theme-light .border-slate-700,
+html.theme-light .border-slate-700\/80 {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+html.theme-light .text-white,
+html.theme-light .text-slate-100,
+html.theme-light .text-slate-200 {
+  color: #111827 !important;
+}
+html.theme-light .text-slate-300,
+html.theme-light .text-slate-400 {
+  color: #4b5563 !important;
+}
+html.theme-light .text-slate-500 {
+  color: #6b7280 !important;
+}
+html.theme-light .text-cyan-400,
+html.theme-light .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+html.theme-light .text-amber-300,
+html.theme-light .text-amber-400,
+html.theme-light .text-yellow-400 {
+  color: #b45309 !important;
+}
+html.theme-light .text-emerald-300,
+html.theme-light .text-emerald-400 {
+  color: #047857 !important;
+}
+html.theme-light input,
+html.theme-light select,
+html.theme-light textarea {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+html.theme-light .card-unowned {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+html.theme-light .card-unowned:hover {
+  background: #ffffff !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09) !important;
+}
+html.theme-light .card-owned {
+  background: linear-gradient(180deg, rgba(29, 78, 216, 0.06) 0%, #ffffff 100%) !important;
+  border: 2px solid #1d4ed8 !important;
+  box-shadow: 0 6px 20px rgba(29, 78, 216, 0.14) !important;
+}
+html.theme-light #btn-login,
+html.theme-light .cat-active-keep-white {
+  color: #ffffff !important;
+}
+html.theme-light #logo-brand-img {
+  filter: invert(1) hue-rotate(180deg) contrast(1.1);
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-main); }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
 
 .glass-card {
   backdrop-filter: blur(12px);
@@ -86,37 +235,35 @@ body {
 }
 
 .card-unowned {
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(100, 116, 139, 0.45);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 .card-unowned:hover {
-  background: rgba(30, 41, 59, 0.85);
-  border-color: rgba(148, 163, 184, 0.7);
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  background: var(--bg-surface-2);
+  border-color: var(--accent-line);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
 }
 
 .card-owned {
-  background: linear-gradient(180deg, rgba(8, 51, 68, 0.45) 0%, rgba(15, 23, 42, 0.95) 100%);
-  border: 2px solid #00f2fe;
-  box-shadow: 0 0 20px rgba(0, 242, 254, 0.25), 0 8px 24px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, rgba(212, 175, 106, 0.12) 0%, #11141c 100%);
+  border: 2px solid #d4af6a;
+  box-shadow: 0 0 18px rgba(212, 175, 106, 0.22), 0 8px 24px rgba(0, 0, 0, 0.45);
   transform: scale(1.005);
 }
 .card-owned:hover {
-  background: linear-gradient(180deg, rgba(8, 51, 68, 0.6) 0%, rgba(15, 23, 42, 0.98) 100%);
-  border-color: #38bdf8;
-  box-shadow: 0 0 28px rgba(0, 242, 254, 0.4), 0 14px 32px rgba(0, 0, 0, 0.6);
-  transform: translateY(-3px) scale(1.01);
+  border-color: #e5c484;
+  transform: translateY(-2px) scale(1.01);
 }
 
-.badge-pg { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #000; font-weight: 800; }
-.badge-mg { background: linear-gradient(135deg, #ff3366, #ff007f); color: #fff; font-weight: 800; }
-.badge-rg { background: linear-gradient(135deg, #00f2fe, #4facfe); color: #000; font-weight: 800; }
-.badge-hg { background: linear-gradient(135deg, #38ef7d, #11998e); color: #000; font-weight: 800; }
-.badge-eg { background: linear-gradient(135deg, #a8ff78, #78ffd6); color: #000; font-weight: 800; }
-.badge-sd { background: linear-gradient(135deg, #f6d365, #fda085); color: #000; font-weight: 800; }
-.badge-fm { background: linear-gradient(135deg, #b224ef, #7579ff); color: #fff; font-weight: 800; }
+.badge-pg { background: linear-gradient(135deg, #d4af6a, #b88c3a); color: #11100c; font-weight: 800; }
+.badge-mg { background: linear-gradient(135deg, #be123c, #9f1239); color: #fff; font-weight: 800; }
+.badge-rg { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; font-weight: 800; }
+.badge-hg { background: linear-gradient(135deg, #047857, #065f46); color: #fff; font-weight: 800; }
+.badge-eg { background: linear-gradient(135deg, #0d9488, #0f766e); color: #fff; font-weight: 800; }
+.badge-sd { background: linear-gradient(135deg, #b45309, #92400e); color: #fff; font-weight: 800; }
+.badge-fm { background: linear-gradient(135deg, #6d28d9, #5b21b6); color: #fff; font-weight: 800; }
 .badge-default { background: #334155; color: #fff; font-weight: 800; }
 
 .year-pill, .subfacet-pill {
@@ -124,17 +271,16 @@ body {
   user-select: none;
 }
 .year-pill.active, .subfacet-pill.active {
-  background: #00f2fe !important;
-  color: #0b0f19 !important;
+  background: var(--accent-primary) !important;
+  color: var(--accent-on) !important;
   font-weight: 800 !important;
-  border-color: #00f2fe !important;
-  box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+  border-color: var(--accent-primary) !important;
 }
 
 .subfacet-mode-btn.active {
-  background: rgba(0, 242, 254, 0.15);
-  color: #00f2fe;
-  border-color: rgba(0, 242, 254, 0.4);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  border-color: var(--accent-line);
 }
   </style>
 </head>
@@ -145,17 +291,15 @@ body {
   <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
       
-      <!-- Left: Unified Brand Logo Block (Modeler Runner Gate Theme) -->
+      <!-- Left: Unified Brand Logo Block (Luxury Master Archive Theme) -->
       <a href="/" class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 shrink-0 group">
-        <img src="images/logo_brand.png" alt="GunplaSet" class="h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105" />
+        <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105" />
         <div class="flex flex-col justify-center sm:border-l sm:border-slate-800/90 sm:pl-3">
           <div class="flex items-center gap-1.5">
-            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-300 border border-amber-400/30 font-mono tracking-tight">RUNNER CRAFT</span>
-            <span class="text-[9px] font-mono text-cyan-400/90 font-bold">v2.4.3</span>
+            <span class="text-[11px] font-bold tracking-widest uppercase gs-accent-text">MASTER ARCHIVE</span>
           </div>
-          <p class="text-[10px] text-cyan-300/80 tracking-wider font-mono uppercase flex items-center gap-1 mt-0.5">
-            <span>THE MASTER BUILDER ARCHIVE</span>
-            <span class="text-amber-400 text-[8px]">❖</span>
+          <p class="text-[11px] gs-muted-text tracking-wider font-medium uppercase mt-0.5">
+            RUNNER CRAFT · COLLECTOR SUITE
           </p>
         </div>
       </a>
@@ -163,20 +307,28 @@ body {
       <!-- Right: 2-Row Stacked Dashboard Control Area (Takes all available width) -->
       <div class="flex flex-col gap-2 flex-1 w-full justify-end">
         
-        <!-- Row 1: Currency Selector & Utilities -->
+        <!-- Row 1: Currency Selector, Theme Toggle & Auth -->
         <div class="flex flex-wrap items-center justify-start md:justify-end gap-2 text-xs">
           <!-- Currency Selector Tabs -->
-          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-[11px] font-bold font-mono shrink-0 shadow-inner">
-            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-2.5 py-1 rounded-lg transition-all bg-cyan-500/20 text-cyan-400 border border-cyan-500/40" title="반다이남코코리아 공식 등록 정가 기준">
-              🇰🇷 KRW
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold font-mono shrink-0 shadow-inner">
+            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-2.5 py-1.5 rounded-lg transition-all bg-cyan-500/20 text-cyan-400 border border-cyan-500/40" title="반다이남코코리아 공식 등록 정가 기준">
+              KRW
             </button>
-            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 일본 공식 엔화(MSRP) 기준">
-              🇯🇵 JPY
+            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 일본 공식 엔화(MSRP) 기준">
+              JPY
             </button>
-            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 아메리카(BNTCA) 공식 달러 기준">
-              🇺🇸 USD
+            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 아메리카(BNTCA) 공식 달러 기준">
+              USD
             </button>
           </div>
+
+          <!-- OS-Auto Dark / Light Theme Toggle -->
+          <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme()" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0" title="다크 모드 / 라이트 모드 전환">
+            <span id="theme-toggle-icon" class="gs-accent-text flex items-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+            <span id="theme-toggle-label">Dark</span>
+          </button>
 
           <!-- Modern Google Login & User Profile Dropdown -->
           <div id="user-auth-container" class="relative">
@@ -292,61 +444,65 @@ body {
     </div>
   </header>
 
-  <!-- NAVIGATION TABS -->
-  <nav class="bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2">
-    <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto pb-1">
-      <button id="nav-tab-all" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-cyan-500/40 bg-cyan-500/20 text-cyan-400 flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
-        🔍 전체 탐색
+  <!-- NAVIGATION TABS (Refined Luxury 14px Readability, Zero Emoji) -->
+  <nav class="bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5">
+      <button id="nav-tab-all" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all border border-cyan-500/40 bg-cyan-500/20 text-cyan-400 flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
+        전체 탐색
       </button>
-      <button id="nav-tab-backlog" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
-        📦 새것 / 미개봉
+      <button id="nav-tab-backlog" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
+        새것 · 미개봉
       </button>
-      <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
-        ⚙️ 조립 중 / 부품
+      <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
+        조립 중
       </button>
-      <button id="nav-tab-built" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
-        🔨 조립 완료
+      <button id="nav-tab-built" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
+        조립 완료
       </button>
-      <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
-        💖 위시리스트
+      <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
+        위시리스트
       </button>
-      <button id="nav-tab-radar" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="radar" onclick="window.scrollToRadar()">
-        📅 출하 캘린더
-        <span class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-pulse">NEW</span>
+      <button id="nav-tab-radar" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="radar" onclick="window.scrollToRadar()">
+        출하 캘린더
       </button>
-      <button id="nav-tab-analytics" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
-        📊 컬렉션 통계
+      <button id="nav-tab-analytics" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
+        컬렉션 통계
       </button>
-      <button id="nav-tab-bigdata" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-bold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="bigdata" onclick="window.switchView('bigdata')">
-        🏆 글로벌 트렌드 TOP 50
+      <button id="nav-tab-bigdata" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="bigdata" onclick="window.switchView('bigdata')">
+        글로벌 트렌드
       </button>
     </div>
   </nav>
 
   <!-- MAIN CONTAINER -->
-  <main class="max-w-7xl mx-auto w-full px-4 lg:px-8 py-6 flex-1">
+  <main class="max-w-7xl mx-auto w-full px-4 lg:px-8 py-5 flex-1">
 
     <div id="kits-section">
 
-      <!-- 0. RELEASE & RESTOCK RADAR (월간 건프라 출하 & 재입고 레이더) -->
-      <section id="radar-section" class="mb-5 border border-cyan-500/50 rounded-2xl bg-[#0c111e] shadow-2xl overflow-hidden transition-all duration-300">
-        <!-- Radar Section Header -->
-        <div class="p-3.5 sm:p-4 bg-gradient-to-r from-slate-900 via-[#0f172a] to-slate-900 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="w-2.5 h-6 bg-cyan-400 rounded-full shadow-[0_0_12px_rgba(0,242,254,0.7)]"></span>
+      <!-- 0. BRICKSET-STYLE 2-COLUMN DASHBOARD: LEFT (OFFICIAL RELEASE) + RIGHT (BUILDER'S SUPPORT & RESTOCK RADAR) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
+
+      <!-- Left 8 cols: OFFICIAL RELEASE -->
+      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col">
+        <!-- Official Release Header -->
+        <div class="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="gs-accent-text shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
             <div>
-              <div class="flex items-center gap-2">
-                <h2 class="text-base font-black text-white heading-font tracking-wide">
-                  RELEASE & RESTOCK RADAR
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm font-extrabold tracking-widest uppercase">
+                  OFFICIAL RELEASE
                 </h2>
-                <span id="radar-header-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950 text-cyan-300 border border-cyan-500/40">
-                  월간 출하 & 재입고 레이더
+                <span id="radar-header-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 text-slate-300">
+                  반다이 공식 출하 · 예약
                 </span>
-                <span id="radar-header-wish-badge" class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-pink-950 text-pink-300 border border-pink-500/40 hidden sm:inline-block">
-                  💖 내 위시 매칭 계산 중...
+                <span id="radar-header-wish-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 gs-accent-text hidden sm:inline-block">
+                  내 위시 매칭 계산 중...
                 </span>
               </div>
-              <p id="radar-header-desc" class="text-[11px] text-slate-400 mt-0.5">
+              <p id="radar-header-desc" class="text-xs text-slate-400 mt-0.5">
                 반다이 코리아 공식 일반판 출하일, 클럽G 온라인 수주·발송, 건담베이스 한정 입고 일정
               </p>
             </div>
@@ -355,20 +511,20 @@ body {
           <!-- Controls: Month Dropdown Selector & Collapse Toggle -->
           <div class="flex items-center gap-2 shrink-0">
             <div class="flex items-center">
-              <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="bg-slate-950 text-cyan-400 font-bold font-mono border border-cyan-500/40 rounded-xl px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-cyan-400 focus:outline-none cursor-pointer shadow-lg">
-                <option value="latest" selected>⚡ Latest (최근 순 4선)</option>
-                <option value="2026-12">🗓️ 2026. 12</option>
-                <option value="2026-11">🗓️ 2026. 11 (이번 달 출하)</option>
-                <option value="2026-10">🗓️ 2026. 10 (지난 달 출하)</option>
-                <option value="2026-09">🗓️ 2026. 09</option>
-                <option value="2026-08">🗓️ 2026. 08</option>
-                <option value="2026-07">🗓️ 2026. 07</option>
-                <option value="2026-06">🗓️ 2026. 06</option>
-                <option value="2026-05">🗓️ 2026. 05</option>
-                <option value="2026-04">🗓️ 2026. 04</option>
-                <option value="2026-03">🗓️ 2026. 03</option>
-                <option value="2026-02">🗓️ 2026. 02</option>
-                <option value="2026-01">🗓️ 2026. 01</option>
+              <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="bg-slate-950 font-semibold font-mono border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer">
+                <option value="latest" selected>Latest (최근 순 4선)</option>
+                <option value="2026-12">2026. 12</option>
+                <option value="2026-11">2026. 11 (이번 달 출하)</option>
+                <option value="2026-10">2026. 10 (지난 달 출하)</option>
+                <option value="2026-09">2026. 09</option>
+                <option value="2026-08">2026. 08</option>
+                <option value="2026-07">2026. 07</option>
+                <option value="2026-06">2026. 06</option>
+                <option value="2026-05">2026. 05</option>
+                <option value="2026-04">2026. 04</option>
+                <option value="2026-03">2026. 03</option>
+                <option value="2026-02">2026. 02</option>
+                <option value="2026-01">2026. 01</option>
               </select>
             </div>
             <button onclick="window.toggleRadarCollapse()" id="radar-btn-collapse" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors" title="접기/펼치기">
@@ -377,60 +533,109 @@ body {
           </div>
         </div>
 
-        <!-- Radar Collapsible Body -->
-        <div id="radar-collapsible-body" class="p-3.5 sm:p-4 space-y-3">
+        <!-- Official Release Collapsible Body -->
+        <div id="radar-collapsible-body" class="p-4 space-y-3 flex-1 flex flex-col">
           <!-- Summary Banner & Channels Filter -->
           <div id="radar-summary-container"></div>
           
           <!-- Compact Scrollable Rows -->
-          <div id="radar-list-container" class="space-y-2.5 max-h-[295px] overflow-y-auto custom-scroll pr-1"></div>
+          <div id="radar-list-container" class="space-y-2.5 max-h-[260px] overflow-y-auto custom-scroll pr-1 flex-1"></div>
 
           <!-- Radar Update Cycle & Accuracy Disclaimer -->
-          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-start sm:items-center gap-1.5 leading-snug">
-            <span class="text-amber-400 shrink-0">ℹ️</span>
+          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 text-xs text-slate-400 flex items-start gap-1.5 leading-relaxed">
+            <span class="gs-accent-text shrink-0 font-bold">i</span>
             <span id="radar-disclaimer-text">본 출하·예약·입고 일정은 정기 업데이트 주기에 따라 공지 반영에 시차(지연)가 있거나 일부 오차가 있을 수 있으며, 제조사·유통사 사정으로 예고 없이 변동될 수 있으므로 방문 및 구매 전 반드시 공식 판매처 공지를 확인하시기 바랍니다.</span>
           </div>
         </div>
 
         <!-- Collapsed Summary Bar (1-Line View when collapsed) -->
-        <div id="radar-collapsed-summary" class="hidden p-3 bg-slate-950/90 flex items-center justify-between text-xs cursor-pointer hover:bg-slate-900/90 transition-colors" onclick="window.toggleRadarCollapse()">
+        <div id="radar-collapsed-summary" class="hidden p-3.5 bg-slate-950/90 flex items-center justify-between text-xs cursor-pointer hover:bg-slate-900/90 transition-colors" onclick="window.toggleRadarCollapse()">
           <div class="flex flex-wrap items-center gap-2" id="radar-mini-summary-content">
-            <span class="text-pink-400 font-bold">💖 위시리스트 매칭 계산 중...</span>
+            <span class="gs-accent-text font-bold">위시리스트 매칭 계산 중...</span>
           </div>
-          <button class="text-xs text-cyan-400 hover:underline font-bold flex items-center gap-1 shrink-0">
-            <span>캘린더 펼쳐보기</span>
+          <button class="text-xs gs-accent-text hover:underline font-bold flex items-center gap-1 shrink-0">
+            <span>펼쳐보기</span>
             <span>▼</span>
           </button>
         </div>
       </section>
 
-      <!-- 1. PRIMARY SEARCH & EXPLORATION BAR (Top-level, full-width, high-visibility) -->
-      <div class="glass-card p-3 sm:p-4 rounded-2xl mb-4 border border-cyan-500/40 shadow-[0_4px_24px_rgba(0,0,0,0.35)]">
+      <!-- Right 4 cols: BUILDER'S SUPPORT + RESTOCK RADAR -->
+      <div class="lg:col-span-4 flex flex-col gap-4">
+
+        <!-- Right Top: BUILDER'S SUPPORT (Zero-Popup Voluntary Support) -->
+        <div id="support-card" class="rounded-2xl p-4 sm:p-5 gs-support-panel shadow-xl">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase">
+              <span class="gs-accent-text">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+              </span>
+              <span id="support-card-title">BUILDER'S SUPPORT</span>
+            </div>
+            <span id="support-card-badge" class="text-xs gs-muted-text font-medium">자발적 후원</span>
+          </div>
+          <p id="support-card-desc" class="text-sm gs-muted-text leading-relaxed mb-3.5">
+            GunplaSet은 팝업 없이 쾌적하게 운영하는 무료 건프라 아카이브입니다. 따뜻한 커피 한 잔은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.
+          </p>
+          <div id="support-btns-kr" class="flex flex-col gap-2">
+            <button id="btn-support-kakao" type="button" onclick="window.openSupportModal()" class="w-full py-2.5 px-4 rounded-xl gs-accent-btn font-bold text-sm transition-all hover:opacity-90 flex items-center justify-center gap-2 shadow-sm">
+              <span>카카오페이로 커피 한 잔 응원하기</span>
+            </button>
+          </div>
+          <div id="support-btns-global" class="hidden">
+            <div class="w-full py-2.5 px-3 rounded-xl gs-surface-2 border text-center text-xs gs-muted-text font-medium">
+              Global Ko-fi support is opening soon. Thank you for visiting GunplaSet!
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Bottom: RESTOCK RADAR (Internal Kit Modal, Zero External Shop Links) -->
+        <div id="restock-radar-card" class="rounded-2xl p-4 sm:p-5 border gs-surface shadow-xl flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase">
+              <span class="gs-accent-text">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6a6 6 0 1 0 6 6"/><circle cx="12" cy="12" r="2"/></svg>
+              </span>
+              <span>RESTOCK RADAR</span>
+            </div>
+            <span id="restock-radar-sub" class="text-xs gs-muted-text font-medium">국내 재입고 예상 · 참고</span>
+          </div>
+          <div id="restock-radar-list" class="divide-y divide-slate-800/70 flex-1"></div>
+          <p id="restock-radar-note" class="text-xs gs-muted-text mt-2.5 pt-2 border-t border-slate-800/70 leading-snug">
+            ※ 재입고 추정·참고 정보이며 실제 매장 재고와 다를 수 있습니다. 클릭 시 도감 상세 정보를 확인합니다.
+          </p>
+        </div>
+
+      </div>
+      </div>
+
+      <!-- 1. PRIMARY SEARCH & EXPLORATION BAR (Clean Zero-Emoji Segmented Tabs & 14px Readability) -->
+      <div class="glass-card p-4 rounded-2xl mb-5 border gs-surface shadow-xl">
         <!-- Top-Level Plamo Category Switcher (Default: Gunpla Only) -->
-        <div id="main-category-bar" class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800/90">
+        <div id="main-category-bar" class="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-slate-800/80">
           <div class="flex flex-wrap items-center gap-2">
-            <span id="label-main-category" class="text-xs font-extrabold text-cyan-400 tracking-wide px-1 whitespace-nowrap shrink-0">📂 프라모델 대분류:</span>
-            <div id="main-category-tabs" class="flex flex-wrap items-center gap-1.5 bg-slate-950/90 p-1.5 rounded-2xl border border-slate-800/90">
-              <button id="cat-tab-gunpla" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/25 border border-cyan-300/40 flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-gunpla">🤖 건프라 (GUNPLA)</span>
-                <span id="cat-cnt-gunpla" class="px-1.5 py-0.5 rounded-md bg-slate-950/45 text-cyan-100 font-mono text-[11px]">2,223</span>
+            <span id="label-main-category" class="text-xs font-bold gs-muted-text tracking-wider uppercase px-1 whitespace-nowrap shrink-0">CATEGORY</span>
+            <div id="main-category-tabs" class="flex flex-wrap items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
+              <button id="cat-tab-gunpla" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn cat-active-keep-white px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-gunpla">GUNPLA</span>
+                <span id="cat-cnt-gunpla" class="font-mono text-xs opacity-80">2,223</span>
               </button>
-              <button id="cat-tab-30m" onclick="window.switchMainCategory('30m')" class="main-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-30m">⚙️ 30 MINUTES (30MM·30MS·30MF)</span>
-                <span id="cat-cnt-30m" class="px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 font-mono text-[11px]">389</span>
+              <button id="cat-tab-30m" onclick="window.switchMainCategory('30m')" class="main-cat-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-30m">30 MINUTES</span>
+                <span id="cat-cnt-30m" class="font-mono text-xs opacity-75">389</span>
               </button>
-              <button id="cat-tab-pokemon" onclick="window.switchMainCategory('pokemon')" class="main-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-pokemon">⚡ 포켓몬 프라모</span>
-                <span id="cat-cnt-pokemon" class="px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 font-mono text-[11px]">117</span>
+              <button id="cat-tab-pokemon" onclick="window.switchMainCategory('pokemon')" class="main-cat-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-pokemon">POKÉMON</span>
+                <span id="cat-cnt-pokemon" class="font-mono text-xs opacity-75">117</span>
               </button>
-              <button id="cat-tab-all" onclick="window.switchMainCategory('all')" class="main-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-all">🌐 전체 통합</span>
-                <span id="cat-cnt-all" class="px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 font-mono text-[11px]">2,729</span>
+              <button id="cat-tab-all" onclick="window.switchMainCategory('all')" class="main-cat-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-all">ALL KITS</span>
+                <span id="cat-cnt-all" class="font-mono text-xs opacity-75">2,729</span>
               </button>
             </div>
           </div>
-          <div id="main-category-status" class="text-[11px] text-emerald-300 font-mono bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-1 rounded-xl font-semibold whitespace-nowrap">
-            ✓ 기본 화면: 순수 건프라 2,223종 전용 모드
+          <div id="main-category-status" class="text-xs gs-muted-text font-medium whitespace-nowrap">
+            순수 건프라 2,223종 모드
           </div>
         </div>
 
@@ -733,6 +938,25 @@ body {
     <div class="mt-4 flex items-center gap-3">
       <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-slate-900 text-cyan-400 text-xs font-mono border border-slate-800">1 / 1</span>
       <span id="lightbox-title" class="text-xs text-slate-300 font-medium"></span>
+    </div>
+  </div>
+
+  <!-- BUILDER'S SUPPORT KAKAOPAY QR MODAL (Opened ONLY on explicit user click) -->
+  <div id="support-qr-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden" onclick="window.closeSupportModal(event)">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-6 relative border gs-surface shadow-2xl text-center" onclick="event.stopPropagation()">
+      <button type="button" onclick="window.closeSupportModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">✕</button>
+      <div class="text-xs font-extrabold tracking-widest uppercase gs-accent-text mb-1">BUILDER'S SUPPORT</div>
+      <h3 class="text-lg font-bold mb-1.5">GunplaSet 서버 유지비 응원하기</h3>
+      <p class="text-xs gs-muted-text leading-relaxed mb-4">
+        보내주시는 따뜻한 커피 한 잔 후원은 서버 호스팅 유지와 매주 신제품 DB 업데이트에 소중하게 사용됩니다.
+      </p>
+      <div class="bg-white p-3.5 rounded-2xl inline-block border border-slate-200 shadow-md mb-4">
+        <img id="kakaopay-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=192x192&margin=4&data=https%3A%2F%2Fqr.kakaopay.com%2FFTl7zF6Cp" alt="카카오페이 송금 QR 코드" class="w-44 h-44 object-contain" />
+      </div>
+      <p class="text-xs gs-muted-text mb-4">PC에서는 스마트폰 카메라로 QR을 스캔해 주세요.</p>
+      <a href="https://qr.kakaopay.com/FTl7zF6Cp" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl gs-accent-btn font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md">
+        <span>모바일 카카오페이로 바로 송금하기 ↗</span>
+      </a>
     </div>
   </div>
 

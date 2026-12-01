@@ -99,8 +99,30 @@ body {
   font-family: var(--font-sans);
   background-color: var(--bg-main);
   color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.5;
   overflow-x: hidden;
   transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Global V3 Readability Typography Scale (Min 12px · Body 14px · Titles/Prices 15-16px) */
+.text-\[9px\], .text-\[10px\], .text-\[11px\] {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+.text-xs {
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+}
+.text-sm {
+  font-size: 14.5px !important;
+  line-height: 1.5 !important;
+}
+#kits-grid h3,
+#radar-list-container .font-bold.text-white,
+#radar-list-container .font-extrabold {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
 }
 
 .gs-surface {

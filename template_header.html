@@ -124,6 +124,10 @@ body {
   font-size: 15px !important;
   line-height: 1.4 !important;
 }
+.gs-footnote {
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+}
 
 .gs-surface {
   background-color: var(--bg-surface) !important;
@@ -512,53 +516,51 @@ html.theme-light #logo-brand-img {
 
       <!-- Left 8 cols: OFFICIAL RELEASE -->
       <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col">
-        <!-- Official Release Header -->
-        <div class="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="gs-accent-text shrink-0">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            </span>
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-sm font-extrabold tracking-widest uppercase">
-                  OFFICIAL RELEASE
-                </h2>
-                <span id="radar-header-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 text-slate-300">
-                  반다이 공식 출하 · 예약
-                </span>
-                <span id="radar-header-wish-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 gs-accent-text hidden sm:inline-block">
-                  내 위시 매칭 계산 중...
-                </span>
-              </div>
-              <p id="radar-header-desc" class="text-xs text-slate-400 mt-0.5">
-                반다이 코리아 공식 일반판 출하일, 클럽G 온라인 수주·발송, 건담베이스 한정 입고 일정
-              </p>
+        <!-- Official Release Header (2-Row Full-Width Subtitle Layout: Zero Awkward Wrapping) -->
+        <div class="p-4 border-b border-slate-800 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="gs-accent-text shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <h2 class="text-sm font-extrabold tracking-widest uppercase whitespace-nowrap">
+                OFFICIAL RELEASE
+              </h2>
+              <span id="radar-header-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 text-slate-300 whitespace-nowrap">
+                반다이 공식 출하 · 예약
+              </span>
+              <span id="radar-header-wish-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 gs-accent-text hidden sm:inline-block whitespace-nowrap">
+                내 위시 매칭 계산 중...
+              </span>
             </div>
-          </div>
 
-          <!-- Controls: Month Dropdown Selector & Collapse Toggle -->
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="flex items-center">
-              <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="bg-slate-950 font-semibold font-mono border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer">
-                <option value="latest" selected>Latest (최근 순 4선)</option>
-                <option value="2026-12">2026. 12</option>
-                <option value="2026-11">2026. 11 (이번 달 출하)</option>
-                <option value="2026-10">2026. 10 (지난 달 출하)</option>
-                <option value="2026-09">2026. 09</option>
-                <option value="2026-08">2026. 08</option>
-                <option value="2026-07">2026. 07</option>
-                <option value="2026-06">2026. 06</option>
-                <option value="2026-05">2026. 05</option>
-                <option value="2026-04">2026. 04</option>
-                <option value="2026-03">2026. 03</option>
-                <option value="2026-02">2026. 02</option>
-                <option value="2026-01">2026. 01</option>
-              </select>
+            <!-- Controls: Month Dropdown Selector & Collapse Toggle -->
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center">
+                <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="bg-slate-950 font-semibold font-mono border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer">
+                  <option value="latest" selected>Latest (최근 순 4선)</option>
+                  <option value="2026-12">2026. 12</option>
+                  <option value="2026-11">2026. 11 (이번 달 출하)</option>
+                  <option value="2026-10">2026. 10 (지난 달 출하)</option>
+                  <option value="2026-09">2026. 09</option>
+                  <option value="2026-08">2026. 08</option>
+                  <option value="2026-07">2026. 07</option>
+                  <option value="2026-06">2026. 06</option>
+                  <option value="2026-05">2026. 05</option>
+                  <option value="2026-04">2026. 04</option>
+                  <option value="2026-03">2026. 03</option>
+                  <option value="2026-02">2026. 02</option>
+                  <option value="2026-01">2026. 01</option>
+                </select>
+              </div>
+              <button onclick="window.toggleRadarCollapse()" id="radar-btn-collapse" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors" title="접기/펼치기">
+                <span id="radar-collapse-arrow">▲</span>
+              </button>
             </div>
-            <button onclick="window.toggleRadarCollapse()" id="radar-btn-collapse" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors" title="접기/펼치기">
-              <span id="radar-collapse-arrow">▲</span>
-            </button>
           </div>
+          <p id="radar-header-desc" class="text-xs text-slate-400">
+            반다이 코리아 공식 일반판 출하일, 클럽G 온라인 수주·발송, 건담베이스 한정 입고 일정
+          </p>
         </div>
 
         <!-- Official Release Collapsible Body -->
@@ -570,8 +572,8 @@ html.theme-light #logo-brand-img {
           <div id="radar-list-container" class="space-y-2.5 max-h-[260px] overflow-y-auto custom-scroll pr-1 flex-1"></div>
 
           <!-- Radar Update Cycle & Accuracy Disclaimer -->
-          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 text-xs text-slate-400 flex items-start gap-1.5 leading-relaxed">
-            <span class="gs-accent-text shrink-0 font-bold">i</span>
+          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 gs-footnote text-slate-400 flex items-start gap-1.5">
+            <span class="gs-accent-text shrink-0 font-bold">※</span>
             <span id="radar-disclaimer-text">본 출하·예약·입고 일정은 정기 업데이트 주기에 따라 공지 반영에 시차(지연)가 있거나 일부 오차가 있을 수 있으며, 제조사·유통사 사정으로 예고 없이 변동될 수 있으므로 방문 및 구매 전 반드시 공식 판매처 공지를 확인하시기 바랍니다.</span>
           </div>
         </div>
@@ -629,7 +631,7 @@ html.theme-light #logo-brand-img {
             <span id="restock-radar-sub" class="text-xs gs-muted-text font-medium">국내 재입고 예상 · 참고</span>
           </div>
           <div id="restock-radar-list" class="divide-y divide-slate-800/70 max-h-[195px] overflow-y-auto custom-scroll pr-1 flex-1"></div>
-          <p id="restock-radar-note" class="text-xs gs-muted-text mt-2.5 pt-2 border-t border-slate-800/70 leading-snug">
+          <p id="restock-radar-note" class="gs-footnote gs-muted-text mt-2.5 pt-2 border-t border-slate-800/70">
             ※ 재입고 추정·참고 정보이며 실제 매장 재고와 다를 수 있습니다. 클릭 시 도감 상세 정보를 확인합니다.
           </p>
         </div>

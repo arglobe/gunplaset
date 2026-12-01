@@ -6234,15 +6234,60 @@
         if (!rsList || !window.GUNPLA_RELEASE_RADAR_DATA) return;
         const regData = window.GUNPLA_RELEASE_RADAR_DATA[curr] || window.GUNPLA_RELEASE_RADAR_DATA.KRW || {};
         const monthKeys = Object.keys(regData).sort().reverse();
-        const collected = [];
+        const allCandidates = [];
+        const seenIds = new Set();
+
+        function parseRadarSortDate(mk, rawDate, verifiedAt) {
+          const yr = (mk && /^\d{4}/.test(mk)) ? parseInt(mk.slice(0, 4), 10) : new Date().getFullYear();
+          const m = String(rawDate || '').match(/(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/);
+          if (m) {
+            const mo = parseInt(m[1], 10);
+            const dy = parseInt(m[2], 10);
+            const dt = new Date(yr, mo - 1, dy);
+            if (!isNaN(dt.getTime())) return dt.getTime();
+          }
+          if (verifiedAt) {
+            const vt = Date.parse(verifiedAt);
+            if (!isNaN(vt)) return vt;
+          }
+          if (mk && /^\d{4}-\d{2}/.test(mk)) {
+            return new Date(parseInt(mk.slice(0, 4), 10), parseInt(mk.slice(5, 7), 10) - 1, 1).getTime();
+          }
+          return 0;
+        }
+
         for (const mk of monthKeys) {
           const items = (regData[mk] && regData[mk].items) ? regData[mk].items : [];
           for (const it of items) {
-            if (it && it.id && collected.length < 4 && !collected.some(x => String(x.id) === String(it.id))) {
-              collected.push({ id: it.id, name: it.name, date: it.date || mk });
+            if (it && it.id && !seenIds.has(String(it.id))) {
+              seenIds.add(String(it.id));
+              allCandidates.push({
+                id: it.id,
+                name: it.name,
+                date: it.date || mk,
+                sortTs: parseRadarSortDate(mk, it.date, it.verifiedAt)
+              });
             }
           }
-          if (collected.length >= 4) break;
+        }
+
+        // Sort strictly newest-first (descending)
+        allCandidates.sort((a, b) => b.sortTs - a.sortTs);
+
+        // Prefer items within the last 14 days; if fewer than 6, show up to 12 most recent scrollable items
+        const cutoffTs = Date.now() - (14 * 24 * 60 * 60 * 1000);
+        const recent14 = allCandidates.filter(x => x.sortTs >= cutoffTs);
+        const collected = recent14.length >= 4 ? recent14 : allCandidates.slice(0, 12);
+
+        if (rsSub) {
+          const cntTxt = collected.length;
+          if (curr === 'USD') {
+            rsSub.textContent = (recent14.length >= 4 ? 'Last 14 Days · ' : 'Recent · ') + cntTxt + ' kits';
+          } else if (curr === 'JPY') {
+            rsSub.textContent = (recent14.length >= 4 ? '直近14日 · ' : '最新再販 · ') + cntTxt + '件';
+          } else {
+            rsSub.textContent = (recent14.length >= 4 ? '최근 14일 · ' : '최근 재입고 · ') + cntTxt + '건 (스크롤)';
+          }
         }
 
         if (collected.length === 0) {

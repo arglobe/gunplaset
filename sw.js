@@ -1,5 +1,5 @@
 // GunplaSet PWA Service Worker v3.5
-const CACHE_NAME = 'gunplaset-core-20261130-233131-8aacfd';
+const CACHE_NAME = 'gunplaset-core-20261201-032229-d1b601';
 const STATIC_ASSETS = [
   './',
   './index.html',

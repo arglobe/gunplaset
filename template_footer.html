@@ -5781,10 +5781,49 @@
 
       window.resetAccountData = window.handleAccountDeletion;
 
+      window.refreshAdminStats = async function(e) {
+        if (e) e.stopPropagation();
+        if (!authState.token || !authState.isAdmin) return;
+        const totalEl = document.getElementById('admin-stat-total');
+        const recentEl = document.getElementById('admin-stat-recent');
+        const optInEl = document.getElementById('admin-stat-optin');
+        const countryEl = document.getElementById('admin-stat-countries');
+        if (totalEl) totalEl.textContent = '조회 중...';
+        try {
+          const res = await fetch('/api/admin/stats', {
+            headers: { 'Authorization': 'Bearer ' + authState.token }
+          });
+          if (!res.ok) {
+            if (totalEl) totalEl.textContent = '오류(' + res.status + ')';
+            return;
+          }
+          const d = await res.json();
+          if (d && d.success) {
+            if (totalEl) totalEl.textContent = (Number(d.totalUsers || 0)).toLocaleString() + ' 명';
+            if (recentEl) recentEl.textContent = '+' + (Number(d.recent7dUsers || 0)).toLocaleString() + ' 명';
+            if (optInEl) optInEl.textContent = (Number(d.optInUsers || 0)).toLocaleString() + ' 명';
+            if (countryEl) {
+              const dist = Array.isArray(d.countryDistribution) && d.countryDistribution.length > 0
+                ? d.countryDistribution.map(c => (c.country || 'ETC') + ' ' + c.count).join(', ')
+                : '-';
+              countryEl.textContent = dist;
+              countryEl.title = dist;
+            }
+          }
+        } catch (err) {
+          if (totalEl) totalEl.textContent = '조회 실패';
+        }
+      };
+
       window.toggleUserMenu = function(e) {
         if (e) e.stopPropagation();
         const menu = document.getElementById('user-dropdown-menu');
-        if (menu) menu.classList.toggle('hidden');
+        if (menu) {
+          menu.classList.toggle('hidden');
+          if (!menu.classList.contains('hidden') && authState.isAdmin) {
+            window.refreshAdminStats();
+          }
+        }
       };
 
       window.closeUserMenu = function() {
@@ -5829,8 +5868,12 @@
 
           const optBtn = document.getElementById('menu-email-optin-btn');
           const adminCsvBtn = document.getElementById('menu-admin-csv-btn');
+          const adminStatsBox = document.getElementById('menu-admin-stats-box');
           if (adminCsvBtn) {
             adminCsvBtn.classList.toggle('hidden', !authState.isAdmin);
+          }
+          if (adminStatsBox) {
+            adminStatsBox.classList.toggle('hidden', !authState.isAdmin);
           }
 
           if (authState.profile) {
@@ -6104,11 +6147,19 @@
         let html = '<div class="space-y-8">';
         
         // Summary Cards Row
+        const realTotalUsers = typeof statsData.totalUsers === 'number' ? statsData.totalUsers : 0;
+        const ageLabelMap = { '10s': '10대', '20s': '20대', '30s': '30대', '40s': '40대', '50s': '50대', '50s+': '50대+', '60s+': '60대+' };
+        let topAgeText = '집계 중';
+        if (Array.isArray(statsData.ageDistribution) && statsData.ageDistribution.length > 0 && realTotalUsers > 0) {
+          const topAge = statsData.ageDistribution[0];
+          const pct = Math.round((Number(topAge.count || 0) / realTotalUsers) * 100);
+          topAgeText = (ageLabelMap[topAge.age_group] || topAge.age_group || '미지정') + ' (' + pct + '%)';
+        }
         html += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">';
-        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-cyan-400"><div class="text-xs text-slate-400 mb-1">🌍 총 활성 컬렉터</div><div class="text-2xl font-bold text-cyan-400 font-mono">' + (statsData.totalUsers || 1) + ' 명</div></div>';
+        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-cyan-400"><div class="text-xs text-slate-400 mb-1">🌍 총 활성 컬렉터</div><div class="text-2xl font-bold text-cyan-400 font-mono">' + realTotalUsers.toLocaleString() + ' 명</div></div>';
         html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-blue-500"><div class="text-xs text-slate-400 mb-1">🤖 집계 건프라 DB</div><div class="text-2xl font-bold text-blue-400 font-mono">' + (window.GUNPLA_MASTER_DATA ? window.GUNPLA_MASTER_DATA.length.toLocaleString() : '2,723') + ' 종</div></div>';
         html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-amber-400"><div class="text-xs text-slate-400 mb-1">🏆 1위 인기 시리즈</div><div class="text-xl font-bold text-amber-300 truncate">機動戦士ガンダム</div></div>';
-        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-emerald-400"><div class="text-xs text-slate-400 mb-1">✨ 주 소장 연령대</div><div class="text-2xl font-bold text-emerald-400 font-mono">30대 (58%)</div></div>';
+        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-emerald-400"><div class="text-xs text-slate-400 mb-1">✨ 주 소장 연령대</div><div class="text-2xl font-bold text-emerald-400 font-mono">' + topAgeText + '</div></div>';
         html += '</div>';
 
         // Top 12 Popular Kits Grid

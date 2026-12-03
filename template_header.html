@@ -411,6 +411,30 @@ html.theme-light #logo-brand-img {
                 <button onclick="window.exportCSV(); window.closeUserMenu();" class="w-full py-2 px-3 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 font-bold border border-emerald-800/40 flex items-center justify-center gap-2 transition-all shadow-sm">
                   <span>📊 내 소장 목록 엑셀(CSV) 받기</span>
                 </button>
+                <div id="menu-admin-stats-box" class="hidden rounded-xl bg-amber-950/35 border border-amber-700/45 p-2.5 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-amber-300">👥 [관리자] 실시간 회원 현황</span>
+                    <button id="menu-admin-stats-refresh" type="button" onclick="window.refreshAdminStats(event)" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 text-amber-200 border border-amber-700/50 transition-colors">↻ 새로고침</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">총 가입 회원</div>
+                      <div id="admin-stat-total" class="font-bold text-cyan-300 font-mono">- 명</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">최근 7일 신규</div>
+                      <div id="admin-stat-recent" class="font-bold text-emerald-300 font-mono">- 명</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">메일 수신동의</div>
+                      <div id="admin-stat-optin" class="font-bold text-amber-300 font-mono">- 명</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">국가별 분포</div>
+                      <div id="admin-stat-countries" class="font-semibold text-slate-200 truncate">-</div>
+                    </div>
+                  </div>
+                </div>
                 <button id="menu-admin-csv-btn" type="button" onclick="window.downloadAdminSubscribersCsv()" class="hidden w-full py-2 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 font-bold border border-amber-700/50 flex items-center justify-center gap-2 transition-all shadow-sm">
                   <span>📥 [관리자] 구독/후원 이메일 CSV</span>
                 </button>

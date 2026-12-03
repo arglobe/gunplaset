@@ -641,6 +641,48 @@ export default {
       }
     }
 
+    // 8.5. Admin-Only Live Member Stats (GET /api/admin/stats) - Zero PII
+    if (url.pathname === '/api/admin/stats' && request.method === 'GET') {
+      const authHeader = request.headers.get('Authorization') || '';
+      const token = authHeader.replace(/^Bearer\s+/i, '');
+      const verifiedUser = await verifyGoogleToken(token, env);
+      if (!verifiedUser) {
+        return jsonResponse(request, { error: 'Unauthorized' }, 401);
+      }
+      if (!isAdminUser(verifiedUser, env)) {
+        return jsonResponse(request, { error: 'Forbidden' }, 403);
+      }
+      if (!env || !env.DB) {
+        return jsonResponse(request, { error: 'Database not bound' }, 503);
+      }
+
+      try {
+        await ensureSchema(env.DB);
+        const [totalRes, recentRes, optInRes, activeRes, countryRes] = await env.DB.batch([
+          env.DB.prepare('SELECT COUNT(*) as count FROM users'),
+          env.DB.prepare("SELECT COUNT(*) as count FROM users WHERE created_at >= datetime('now', '-7 days')"),
+          env.DB.prepare('SELECT COUNT(*) as count FROM users WHERE email_opt_in = 1'),
+          env.DB.prepare('SELECT COUNT(*) as count FROM user_collections WHERE total_owned_count > 0'),
+          env.DB.prepare('SELECT country, COUNT(*) as count FROM users GROUP BY country ORDER BY count DESC LIMIT 5')
+        ]);
+
+        return jsonResponse(request, {
+          success: true,
+          totalUsers: (totalRes.results && totalRes.results[0]) ? Number(totalRes.results[0].count || 0) : 0,
+          recent7dUsers: (recentRes.results && recentRes.results[0]) ? Number(recentRes.results[0].count || 0) : 0,
+          optInUsers: (optInRes.results && optInRes.results[0]) ? Number(optInRes.results[0].count || 0) : 0,
+          activeCollectors: (activeRes.results && activeRes.results[0]) ? Number(activeRes.results[0].count || 0) : 0,
+          countryDistribution: countryRes.results || [],
+          checkedAt: new Date().toISOString()
+        }, 200, {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, private'
+        });
+      } catch (e) {
+        console.error('Admin Stats Error:', e);
+        return jsonResponse(request, { error: 'Internal Server Error' }, 500);
+      }
+    }
+
     // 9. Global Anonymized Big Data Stats (GET /api/stats/rankings) - Zero PII
     if (url.pathname === '/api/stats/rankings' && request.method === 'GET') {
       if (!env || !env.DB) {

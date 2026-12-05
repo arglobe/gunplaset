@@ -3472,7 +3472,7 @@
                                           ]
                             },
                 "2026-10":  {
-                                "label":  "2026. 10 (지난 달 출하)",
+                                "label":  "2026. 10",
                                 "items":  [
                                               {
                                                   "id":  "5287",
@@ -4355,7 +4355,7 @@
                                           ]
                             },
                 "2026-10":  {
-                                "label":  "2026年 10月 (先月の出荷)",
+                                "label":  "2026年 10月",
                                 "items":  [
                                               {
                                                   "id":  "5290",
@@ -5133,13 +5133,22 @@
         }
         const sortedMonths = Array.from(allMonths).sort().reverse();
 
+        const now = new Date();
+        const thisMonthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const lastMonthKey = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+        const nextDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        const nextMonthKey = nextDate.getFullYear() + '-' + String(nextDate.getMonth() + 1).padStart(2, '0');
+
         const currentVal = radarState.currentMonthKey || 'latest';
         let html = '<option value="latest"' + (currentVal === 'latest' ? ' selected' : '') + '>⚡ Latest (최근 순 4선)</option>';
         sortedMonths.forEach(m => {
-          const isThisMonth = m === '2026-11';
-          const isLastMonth = m === '2026-10';
+          const isThisMonth = m === thisMonthKey;
+          const isLastMonth = m === lastMonthKey;
+          const isNextMonth = m === nextMonthKey;
           const suffix = isThisMonth ? (curr === 'USD' ? ' (This Month)' : (curr === 'JPY' ? ' (今月)' : ' (이번 달 출하)'))
-                       : (isLastMonth ? (curr === 'USD' ? ' (Last Month)' : (curr === 'JPY' ? ' (先月)' : ' (지난 달 출하)')) : '');
+                       : (isLastMonth ? (curr === 'USD' ? ' (Last Month)' : (curr === 'JPY' ? ' (先月)' : ' (지난 달 출하)'))
+                       : (isNextMonth ? (curr === 'USD' ? ' (Next Month)' : (curr === 'JPY' ? ' (来月予定)' : ' (다음 달 예정)')) : ''));
           const label = '🗓️ ' + m.replace('-', '. ') + (suffix ? ' ' + suffix : '');
           html += '<option value="' + m + '"' + (currentVal === m ? ' selected' : '') + '>' + label + '</option>';
         });
@@ -5391,10 +5400,12 @@
         let allItems = [];
 
         if (isLatestMode) {
+          const nowLatest = new Date();
+          const currentYmKey = nowLatest.getFullYear() + '-' + String(nowLatest.getMonth() + 1).padStart(2, '0');
           const seenIds = new Set();
           const aggregated = [];
           Object.entries(localeRadar).forEach(([mKey, m]) => {
-            if (m && Array.isArray(m.items) && mKey <= '2026-11') {
+            if (m && Array.isArray(m.items) && mKey <= currentYmKey) {
               m.items.forEach(it => {
                 if (!seenIds.has(it.id)) {
                   seenIds.add(it.id);

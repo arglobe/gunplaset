@@ -881,20 +881,7 @@
         if (tabAnalytics) tabAnalytics.textContent = t.navAnalytics;
 
         // 3. Year Bar
-        const yearTitle = document.getElementById('label-year-title');
-        if (yearTitle) yearTitle.textContent = t.yearBarTitle;
-        const yearSub = document.getElementById('label-year-sub');
-        if (yearSub) yearSub.textContent = t.yearBarSub;
-
-        // 4. Quick Filter Bar
-        const qTitle = document.getElementById('label-quickfilter-title');
-        if (qTitle) qTitle.textContent = t.quickFilterTitle;
-        const qGrade = document.getElementById('subfacet-btn-grade');
-        if (qGrade) qGrade.textContent = t.quickFilterGrade;
-        const qSeries = document.getElementById('subfacet-btn-series');
-        if (qSeries) qSeries.textContent = t.quickFilterSeries;
-        const qSub = document.getElementById('label-quickfilter-sub');
-        if (qSub) qSub.textContent = t.quickFilterSub;
+        // 4. Applied Filter Reset Bar
         const appFilters = document.getElementById('label-applied-filters');
         if (appFilters) appFilters.textContent = t.appliedFilters;
         const btnReset = document.getElementById('btn-reset-filters');
@@ -915,7 +902,6 @@
         const elCnt30m = document.getElementById('cat-cnt-30m');
         const elCntPoke = document.getElementById('cat-cnt-pokemon');
         const elCntAll = document.getElementById('cat-cnt-all');
-        const elCatStatus = document.getElementById('main-category-status');
 
         if (elCntGunpla) elCntGunpla.textContent = gunplaCnt.toLocaleString();
         if (elCnt30m) elCnt30m.textContent = m30Cnt.toLocaleString();
@@ -942,30 +928,6 @@
           if (elCatAll) elCatAll.textContent = '🌐 전체 통합';
         }
 
-        if (elCatStatus) {
-          if (state.mainCategory === 'gunpla') {
-            elCatStatus.className = 'text-[11px] text-emerald-300 font-mono bg-emerald-950/50 border border-emerald-500/30 px-2.5 py-1 rounded-xl font-semibold whitespace-nowrap';
-            elCatStatus.textContent = state.currency === 'USD'
-              ? ('✓ Pure Gunpla Mode (' + gunplaCnt.toLocaleString() + ' kits)')
-              : (state.currency === 'JPY' ? ('✓ ガンプラ専用モード (' + gunplaCnt.toLocaleString() + '種)') : ('✓ 기본 화면: 순수 건프라 ' + gunplaCnt.toLocaleString() + '종 전용 모드'));
-          } else if (state.mainCategory === '30m') {
-            elCatStatus.className = 'text-[11px] text-indigo-300 font-mono bg-indigo-950/60 border border-indigo-500/40 px-2.5 py-1 rounded-xl font-semibold whitespace-nowrap';
-            elCatStatus.textContent = state.currency === 'USD'
-              ? ('⚙️ 30 MINUTES Dedicated Mode (' + m30Cnt.toLocaleString() + ' kits)')
-              : (state.currency === 'JPY' ? ('⚙️ 30 MINUTES 専用モード (' + m30Cnt.toLocaleString() + '種)') : ('⚙️ 30 MINUTES 전용 탐색 모드 (' + m30Cnt.toLocaleString() + '종)'));
-          } else if (state.mainCategory === 'pokemon') {
-            elCatStatus.className = 'text-[11px] text-amber-300 font-mono bg-amber-950/60 border border-amber-500/40 px-2.5 py-1 rounded-xl font-semibold whitespace-nowrap';
-            elCatStatus.textContent = state.currency === 'USD'
-              ? ('⚡ Pokemon Plamo Mode (' + pokeCnt.toLocaleString() + ' kits)')
-              : (state.currency === 'JPY' ? ('⚡ ポケプラ専用モード (' + pokeCnt.toLocaleString() + '種)') : ('⚡ 포켓몬 프라모 전용 탐색 모드 (' + pokeCnt.toLocaleString() + '종)'));
-          } else {
-            elCatStatus.className = 'text-[11px] text-cyan-300 font-mono bg-cyan-950/50 border border-cyan-500/30 px-2.5 py-1 rounded-xl font-semibold whitespace-nowrap';
-            elCatStatus.textContent = state.currency === 'USD'
-              ? ('🌐 All Plamo Combined (' + allCnt.toLocaleString() + ' kits)')
-              : (state.currency === 'JPY' ? ('🌐 全プラモデル統合表示 (' + allCnt.toLocaleString() + '種)') : ('🌐 건프라 + 30M + 포켓프라 전체 통합 (' + allCnt.toLocaleString() + '종)'));
-          }
-        }
-
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
           if (state.mainCategory === '30m') {
@@ -980,10 +942,6 @@
             searchInput.placeholder = t.searchPlaceholder;
           }
         }
-        const imgProd = document.getElementById('img-mode-product');
-        if (imgProd) imgProd.textContent = t.imgModeProduct;
-        const imgBox = document.getElementById('img-mode-boxart');
-        if (imgBox) imgBox.textContent = t.imgModeBoxart;
 
         // 6. Run & Sort Selects
         const runSelect = document.getElementById('filter-run');

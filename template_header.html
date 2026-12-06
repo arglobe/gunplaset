@@ -323,9 +323,10 @@ html.theme-light #logo-brand-img {
   <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-2">
     <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2">
       
-      <!-- Left: Clean GunplaSet Logo Only (Maximum Horizontal Space, Zero Overlap) -->
-      <a href="/" class="flex items-center shrink-0 group">
+      <!-- Left: GunplaSet Logo + MASTER ARCHIVE (Clean Single-Line Brand) -->
+      <a href="/" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
         <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105" />
+        <span class="hidden sm:inline-block border-l border-slate-800/90 pl-3 text-[11px] font-bold tracking-widest uppercase gs-accent-text whitespace-nowrap">MASTER ARCHIVE</span>
       </a>
 
       <!-- Right: Compact 2-Row Controls + Stats Strip -->
@@ -678,25 +679,18 @@ html.theme-light #logo-brand-img {
               </button>
             </div>
           </div>
-          <div id="main-category-status" class="hidden"></div>
+          <span class="text-xs text-cyan-400 font-mono whitespace-nowrap" id="filtered-count">0 개의 건프라 카탈로그</span>
         </div>
 
-        <!-- Search Input + Inline Filter Selects -->
-        <div class="flex flex-col lg:flex-row lg:items-center gap-2">
-          <div class="relative flex-1 min-w-0">
-            <input type="text" id="search-input" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-cyan-500/60 focus:border-cyan-400 rounded-xl pl-10 pr-9 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
-            <svg class="w-4 h-4 text-cyan-400 absolute left-3.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
-          </div>
+        <!-- Row 1: Full-Width Search Input -->
+        <div class="relative w-full mb-2.5">
+          <input type="text" id="search-input" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-cyan-500/60 focus:border-cyan-400 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
+          <svg class="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2.5 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
+        </div>
 
-          <!-- Hidden legacy view mode buttons (kept for JS safety, 0px height) -->
-          <div class="hidden">
-            <button id="img-mode-product" onclick="window.setImageMode('product')"></button>
-            <button id="img-mode-boxart" onclick="window.setImageMode('boxart')"></button>
-          </div>
-
-          <!-- Filter Selects -->
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <!-- Row 2: Filter Selects -->
+        <div class="flex flex-wrap items-center gap-2">
             <select id="filter-year-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
               <option value="all">모든 연도 (All Years)</option>
             </select>
@@ -734,49 +728,7 @@ html.theme-light #logo-brand-img {
               <option value="msrp_asc">가격 낮은순 (Price: Low)</option>
               <option value="owned_desc">내 보유 많은순</option>
             </select>
-          </div>
-
         </div>
-      </div>
-
-      <!-- 2. DEDICATED RELEASE YEAR DECADE & TIMELINE BAR (Multi-Select Enabled) -->
-      <div class="mb-4 glass-card p-3 rounded-2xl border border-slate-800/90">
-        <div class="text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span id="label-year-title">📅 시대 및 연도별 발매 탐색</span>
-            <span id="label-year-sub" class="text-[11px] text-cyan-400/80 font-normal font-sans">(10년 단위 탭 & 여러 연도 복수 선택 가능)</span>
-          </div>
-          <span class="text-[11px] text-cyan-400 font-mono" id="filtered-count">0 개의 건프라 카탈로그</span>
-        </div>
-        
-        <!-- Decade Tabs Row -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-slate-800/70 scrollbar-none" id="decade-tabs"></div>
-        
-        <!-- Sub-row of Individual Years for Active Decade -->
-        <div class="flex flex-wrap items-center gap-1.5 pt-2" id="year-slider"></div>
-      </div>
-
-      <!-- 3. QUICK FILTER MODE BAR (Grade & Series Quick Filters - Multi-Select Enabled) -->
-      <div class="mb-5 glass-card p-3.5 rounded-2xl border border-slate-800/90">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-800/80 mb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-300" id="label-quickfilter-title">⚡ 빠른 필터:</span>
-            <div class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-              <button id="subfacet-btn-grade" class="subfacet-mode-btn active px-3 py-1 rounded-lg text-xs font-bold transition-all" onclick="window.switchSubfacetMode('grade')">
-                🏷️ 등급별
-              </button>
-              <button id="subfacet-btn-series" class="subfacet-mode-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all" onclick="window.switchSubfacetMode('series')">
-                🎬 시리즈별
-              </button>
-            </div>
-          </div>
-          <div class="text-[11px] text-slate-400 font-mono" id="label-quickfilter-sub">
-            연도 + 등급 + 시리즈 복수 선택 결합 가능
-          </div>
-        </div>
-
-        <!-- Grade & Series Horizontal Pill Slider -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" id="subfacet-slider"></div>
 
         <!-- Active Compound Filter Chips -->
         <div id="active-filters-bar" class="flex flex-wrap items-center gap-2 pt-2.5 mt-2.5 border-t border-slate-800/60 hidden">

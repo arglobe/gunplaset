@@ -321,26 +321,23 @@ html.theme-light #logo-brand-img {
   <!-- TOP APP HEADER -->
   <!-- TOP APP HEADER -->
   <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-2.5">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
       
-      <!-- Left: Unified Brand Logo Block (Luxury Master Archive Theme) -->
-      <a href="/" class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 shrink-0 group">
-        <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105" />
-        <div class="flex flex-col justify-center sm:border-l sm:border-slate-800/90 sm:pl-3">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-bold tracking-widest uppercase gs-accent-text">MASTER ARCHIVE</span>
+      <!-- Row 1: Brand Logo (Left) & Currency / Theme / Auth Controls (Right) -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Left: Unified Brand Logo Block (Luxury Master Archive Theme) -->
+        <a href="/" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+          <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-8 md:h-9 w-auto object-contain transition-transform group-hover:scale-105" />
+          <div class="hidden sm:flex flex-col justify-center border-l border-slate-800/90 pl-3">
+            <span class="text-[11px] font-bold tracking-widest uppercase gs-accent-text leading-tight">MASTER ARCHIVE</span>
+            <p class="text-[11px] gs-muted-text tracking-wider font-medium uppercase leading-tight mt-0.5">
+              RUNNER CRAFT · COLLECTOR SUITE
+            </p>
           </div>
-          <p class="text-[11px] gs-muted-text tracking-wider font-medium uppercase mt-0.5">
-            RUNNER CRAFT · COLLECTOR SUITE
-          </p>
-        </div>
-      </a>
+        </a>
 
-      <!-- Right: 2-Row Stacked Dashboard Control Area (Takes all available width) -->
-      <div class="flex flex-col gap-2 flex-1 w-full justify-end">
-        
-        <!-- Row 1: Currency Selector, Theme Toggle & Auth -->
-        <div class="flex flex-wrap items-center justify-start md:justify-end gap-2 text-xs">
+        <!-- Right: Currency Selector, Theme Toggle & Auth -->
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
           <!-- Currency Selector Tabs -->
           <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold font-mono shrink-0 shadow-inner">
             <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-2.5 py-1.5 rounded-lg transition-all bg-cyan-500/20 text-cyan-400 border border-cyan-500/40" title="반다이남코코리아 공식 등록 정가 기준">
@@ -461,40 +458,39 @@ html.theme-light #logo-brand-img {
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Row 2: 5 Stats Metric Badges (Full Natural Width, Zero Wrapping) -->
-        <div class="flex flex-nowrap items-center justify-start md:justify-end gap-1.5 md:gap-2 text-xs font-mono overflow-x-auto md:overflow-x-visible scrollbar-none">
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
-            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
-            <span class="text-slate-400" id="header-label-total">총 보유:</span>
-            <span class="text-white font-bold" id="header-total-all">0 개</span>
-          </div>
-
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
-            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-            <span class="text-slate-400" id="header-label-backlog">새것(미개봉):</span>
-            <span class="text-cyan-400 font-bold" id="header-backlog-count">0 박스</span>
-          </div>
-
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span class="text-slate-400" id="header-label-inprogress">조립중/부품:</span>
-            <span class="text-amber-400 font-bold" id="header-inprogress-count">0 개</span>
-          </div>
-
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span class="text-slate-400" id="header-label-built">조립완료:</span>
-            <span class="text-emerald-400 font-bold" id="header-built-count">0 개</span>
-          </div>
-
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
-            <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
-            <span class="text-slate-400" id="header-label-value">미개봉 가치:</span>
-            <span class="text-yellow-400 font-bold font-mono" id="header-total-value">₩0</span>
-          </div>
+      <!-- Row 2: 5 Stats Metric Badges (Full Width Strip — Zero Overlap with Brand Logo) -->
+      <div class="flex flex-nowrap items-center justify-start md:justify-end gap-1.5 md:gap-2 text-xs font-mono overflow-x-auto scrollbar-none pt-1 border-t border-slate-800/50">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+          <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+          <span class="text-slate-400" id="header-label-total">총 보유:</span>
+          <span class="text-white font-bold" id="header-total-all">0 개</span>
         </div>
 
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <span class="text-slate-400" id="header-label-backlog">새것(미개봉):</span>
+          <span class="text-cyan-400 font-bold" id="header-backlog-count">0 박스</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="text-slate-400" id="header-label-inprogress">조립중/부품:</span>
+          <span class="text-amber-400 font-bold" id="header-inprogress-count">0 개</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-slate-400" id="header-label-built">조립완료:</span>
+          <span class="text-emerald-400 font-bold" id="header-built-count">0 개</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+          <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+          <span class="text-slate-400" id="header-label-value">미개봉 가치:</span>
+          <span class="text-yellow-400 font-bold font-mono" id="header-total-value">₩0</span>
+        </div>
       </div>
 
     </div>
@@ -536,7 +532,7 @@ html.theme-light #logo-brand-img {
     <div id="kits-section">
 
       <!-- 0. BRICKSET-STYLE 2-COLUMN DASHBOARD: LEFT (OFFICIAL RELEASE) + RIGHT (BUILDER'S SUPPORT & RESTOCK RADAR) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
+      <div id="top-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
 
       <!-- Left 8 cols: OFFICIAL RELEASE -->
       <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col">
@@ -553,9 +549,7 @@ html.theme-light #logo-brand-img {
               <span id="radar-header-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 text-slate-300 whitespace-nowrap">
                 반다이 공식 출하 · 예약
               </span>
-              <span id="radar-header-wish-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 gs-accent-text hidden sm:inline-block whitespace-nowrap">
-                내 위시 매칭 계산 중...
-              </span>
+              <span id="radar-header-wish-badge" class="hidden"></span>
             </div>
 
             <!-- Controls: Month Dropdown Selector & Collapse Toggle -->

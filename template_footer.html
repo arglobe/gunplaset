@@ -2608,6 +2608,8 @@
           if (analyticsSection) analyticsSection.classList.add('hidden');
           if (bigdataSection) bigdataSection.classList.add('hidden');
           if (kitsSection) kitsSection.classList.remove('hidden');
+          const topDash = document.getElementById('top-dashboard-grid');
+          if (topDash) topDash.classList.toggle('hidden', viewName !== 'all');
           renderKits();
         }
       };
@@ -5497,45 +5499,19 @@
           }
         }
 
-        // Summary Banner Container
+        // Category Filter Bar (Clean 4-Pill Bar — Redundant Wishlist & .ics Removed)
         const summaryContainer = document.getElementById('radar-summary-container');
         if (summaryContainer) {
-          const btnWishClass = radarState.onlyWishlist 
-            ? 'bg-pink-500 text-slate-950 font-black' 
-            : 'bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 border border-pink-500/40';
-
           const chipAllClass = radarState.selectedCategory === 'all' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
           const chipRetailClass = radarState.selectedCategory === 'retail' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
           const chipClubgClass = radarState.selectedCategory === 'clubg' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
           const chipGbaseClass = radarState.selectedCategory === 'gbase' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
 
-          summaryContainer.innerHTML = '<div class="p-3 rounded-xl bg-gradient-to-r from-pink-950/30 via-purple-950/20 to-slate-950 border border-pink-500/30 flex flex-col gap-2.5">' +
-            '<div class="flex items-center gap-2.5">' +
-              '<div class="w-8 h-8 rounded-xl bg-pink-500/20 border border-pink-500/40 flex items-center justify-center text-sm shadow-sm shrink-0">💖</div>' +
-              '<div>' +
-                '<div class="text-xs font-bold text-white flex items-center gap-1.5 flex-wrap">' +
-                  '<span>' + (isLatestMode ? (curr === 'USD' ? 'Latest Wishlist Releases:' : (curr === 'JPY' ? '最新の欲しいもの出荷:' : '최근 순 내 위시리스트 출하:')) : (curr === 'USD' ? 'My Wishlist Releases:' : (curr === 'JPY' ? '今月の欲しいもの出荷:' : '이번 달 내 위시리스트 출하:'))) + '</span>' +
-                  '<span class="text-pink-400 font-mono text-sm font-black">' + wishItems.length + ' ' + (curr === 'USD' ? 'kits' : (curr === 'JPY' ? '件' : '건')) + '</span>' +
-                  '<span class="text-slate-600">|</span>' +
-                  '<span>' + (t.radarTotalBudget || 'Budget:') + '</span>' +
-                  '<span class="text-yellow-400 font-mono font-bold">' + budgetFormatted + '</span>' +
-                  unconfirmedSuffix +
-                  '<span class="text-slate-500 text-[10px] font-mono hidden sm:inline">' + (t.radarOfficialPriceStd || '') + '</span>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">' +
-              '<button onclick="window.setRadarCategory(\'all\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipAllClass + '">' + (typeof t.radarFilterAll === 'function' ? t.radarFilterAll(allItems.length) : 'All') + '</button>' +
-              '<button onclick="window.setRadarCategory(\'retail\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipRetailClass + '">' + (t.radarFilterRetail || 'Standard') + '</button>' +
-              '<button onclick="window.setRadarCategory(\'clubg\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipClubgClass + '">' + (t.radarFilterClubG || 'P-Bandai') + '</button>' +
-              '<button onclick="window.setRadarCategory(\'gbase\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipGbaseClass + '">' + (t.radarFilterGBase || 'Gundam Base') + '</button>' +
-              '<button onclick="window.toggleRadarOnlyWishlist()" class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap ' + btnWishClass + '">' +
-                (radarState.onlyWishlist ? (t.radarWishFilterOn || 'View All') : (typeof t.radarWishFilterOff === 'function' ? t.radarWishFilterOff(wishItems.length) : 'Wishlist Only')) +
-              '</button>' +
-              '<button onclick="window.exportWishlistIcs()" class="px-2.5 py-1 rounded-lg border border-pink-500/40 bg-pink-950/40 hover:bg-pink-900/60 text-pink-300 transition-all whitespace-nowrap flex items-center gap-1 shadow-sm" title="' + (curr === 'USD' ? 'Export Wishlist releases to Calendar (.ics)' : (curr === 'JPY' ? '欲しいもの出荷日程を一括カレンダー出力 (.ics)' : '내 위시 출하 일정을 스마트폰 캘린더(.ics)로 일괄 내보내기')) + '">' +
-                '<span>📅 ' + (curr === 'USD' ? '.ics Export' : (curr === 'JPY' ? '.ics 出力' : '.ics 내보내기')) + '</span>' +
-              '</button>' +
-            '</div>' +
+          summaryContainer.innerHTML = '<div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">' +
+            '<button onclick="window.setRadarCategory(\'all\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipAllClass + '">' + (typeof t.radarFilterAll === 'function' ? t.radarFilterAll(allItems.length) : 'All') + '</button>' +
+            '<button onclick="window.setRadarCategory(\'retail\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipRetailClass + '">' + (t.radarFilterRetail || 'Standard') + '</button>' +
+            '<button onclick="window.setRadarCategory(\'clubg\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipClubgClass + '">' + (t.radarFilterClubG || 'P-Bandai') + '</button>' +
+            '<button onclick="window.setRadarCategory(\'gbase\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipGbaseClass + '">' + (t.radarFilterGBase || 'Gundam Base') + '</button>' +
           '</div>';
         }
 

@@ -6591,15 +6591,63 @@
         }
       };
 
+      const GBASE_STORE_STORAGE_KEY = 'gunplaset_fav_gbase_store';
+      const GBASE_ALLOWED_STORES = ['all','판교점','아이파크점','코엑스점','고양점','수원점','대전점','대구점','센텀시티점','서면점','펀스퀘어'];
+      let rightRadarTab = 'store';
+      let selectedGbaseStore = 'all';
+      try {
+        const savedStore = localStorage.getItem(GBASE_STORE_STORAGE_KEY);
+        if (savedStore && GBASE_ALLOWED_STORES.includes(savedStore)) selectedGbaseStore = savedStore;
+      } catch(e) {}
+
+      // Official Gundam Base Korea Naver Cafe Store Notices & Arrivals (Verified 2026-12-11)
+      window.GUNPLASET_STORE_NOTICES = [
+        { store: '센텀시티점', type: '입고', date: '12/11', title: '[센텀시티점] 금주 입고 신상품 (12월 11일)', url: 'https://cafe.naver.com/gbasekorea/37058', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '아이파크점', type: '입고', date: '12/10', title: '[IPARK점] 입고 예정 상품 - 12월 11일(금)', url: 'https://cafe.naver.com/gbasekorea/37057', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '판교점', type: '입고', date: '12/10', title: '[판교점] 입고 예정 상품 - 12월 11일 (금)', url: 'https://cafe.naver.com/gbasekorea/37056', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '수원점', type: '입고', date: '12/09', title: '[수원점] 금주 입고 신상품 (12월 09일) - 캡슐', url: 'https://cafe.naver.com/gbasekorea/37055', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '서면점', type: '입고', date: '12/09', title: '[서면점] 12월 9일(수) 신상품 발매 목록', url: 'https://cafe.naver.com/gbasekorea/37054', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '고양점', type: '입고', date: '12/07', title: '[고양점] 다마고치 파라다이스 네온 플래닛츠 신상품 입고 안내', url: 'https://cafe.naver.com/gbasekorea/37053', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '코엑스점', type: '입고', date: '12/04', title: '[코엑스점] 금주 입고 신상품 (12월 05일)', url: 'https://cafe.naver.com/gbasekorea/37052', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '고양점', type: '대기', date: '12/04', title: '[고양점] 프라모델 EG 우키요에 등 신상품 입고 및 대기줄 안내 (12/5)', url: 'https://cafe.naver.com/gbasekorea/37051', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '아이파크점', type: '입고', date: '12/04', title: '[IPARK점] 입고 예정 상품 - 12월 05일(토)', url: 'https://cafe.naver.com/gbasekorea/37049', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '대구점', type: '입고', date: '12/04', title: '[대구점] 금주 입고 신상품(12월 5일)', url: 'https://cafe.naver.com/gbasekorea/37047', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '수원점', type: '입고', date: '12/04', title: '[수원점] 금주 입고 신상품 (12월 05일) - 프라모델', url: 'https://cafe.naver.com/gbasekorea/37045', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '서면점', type: '대기', date: '12/04', title: '[서면점] 12/05(토) 서면점 입장권 배포 안내', url: 'https://cafe.naver.com/gbasekorea/37040', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '대전점', type: '입고', date: '12/04', title: '[대전점] 금주 입고 예정 상품 (12월 05일)', url: 'https://cafe.naver.com/gbasekorea/37039', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '판교점', type: '입고', date: '12/04', title: '[판교점] 입고 예정 상품 - 12월 05일 (토)', url: 'https://cafe.naver.com/gbasekorea/37038', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '센텀시티점', type: '대기', date: '12/04', title: '[센텀시티점] 12월 5일 입장 대기표 배포 안내', url: 'https://cafe.naver.com/gbasekorea/37035', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '판교점', type: '휴무', date: '11/15', title: '[판교점] 11월 16일 (월) 매장 휴무 안내', url: 'https://cafe.naver.com/gbasekorea/36978', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '판교점', type: '대기', date: '10/16', title: '[판교점] 사전 대기열 변경 공지 (26년 10월 16일부터 적용)', url: 'https://cafe.naver.com/gbasekorea/36853', verifiedAt: '2026-12-11T03:35:00Z' },
+        { store: '펀스퀘어', type: '대기', date: '08/20', title: '[펀스퀘어 롯데월드몰점] 매장 오픈 전 대기 공지 사항', url: 'https://cafe.naver.com/gbasekorea/36680', verifiedAt: '2026-12-11T03:35:00Z' }
+      ];
+
+      window.switchRightRadarTab = function(tab) {
+        rightRadarTab = (tab === 'restock') ? 'restock' : 'store';
+        renderRestockRadar();
+      };
+
+      window.selectGbaseStore = function(storeVal) {
+        selectedGbaseStore = GBASE_ALLOWED_STORES.includes(storeVal) ? storeVal : 'all';
+        try { localStorage.setItem(GBASE_STORE_STORAGE_KEY, selectedGbaseStore); } catch(e) {}
+        renderRestockRadar();
+      };
+
       function renderRestockRadar() {
         const curr = state.currency || 'KRW';
         const krBtns = document.getElementById('support-btns-kr');
         const glBtns = document.getElementById('support-btns-global');
         const supBadge = document.getElementById('support-card-badge');
         const supDesc = document.getElementById('support-card-desc');
+        const rsTitle = document.getElementById('restock-radar-title');
         const rsSub = document.getElementById('restock-radar-sub');
         const rsNote = document.getElementById('restock-radar-note');
         const rsList = document.getElementById('restock-radar-list');
+        const tabsWrap = document.getElementById('right-radar-tabs');
+        const storeControls = document.getElementById('gbase-store-controls');
+        const storeSelect = document.getElementById('gbase-store-select');
+        const tabStoreBtn = document.getElementById('tab-btn-store-notice');
+        const tabRestockBtn = document.getElementById('tab-btn-restock-est');
 
         if (krBtns && glBtns) {
           krBtns.classList.toggle('hidden', curr !== 'KRW');
@@ -6615,6 +6663,70 @@
               ? 'ポップアップなしの無料ガンプラ図鑑です。応援はサーバー維持・毎週のDB更新に活用されます。'
               : '팝업 없는 무료 건프라 아카이브입니다. 커피 한 잔은 서버 유지·DB 갱신에 쓰입니다.');
         }
+
+        const isKrStoreTab = (curr === 'KRW' && rightRadarTab === 'store');
+        if (rsTitle) {
+          rsTitle.textContent = curr === 'KRW' ? 'STORE & RESTOCK' : 'RESTOCK RADAR';
+        }
+        if (tabsWrap) {
+          tabsWrap.classList.toggle('hidden', curr !== 'KRW');
+        }
+        if (storeControls) {
+          storeControls.classList.toggle('hidden', !isKrStoreTab);
+        }
+        if (storeSelect) {
+          storeSelect.value = selectedGbaseStore;
+        }
+        if (tabStoreBtn && tabRestockBtn) {
+          if (rightRadarTab === 'store') {
+            tabStoreBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn';
+            tabRestockBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-muted-text hover:opacity-90';
+          } else {
+            tabStoreBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-muted-text hover:opacity-90';
+            tabRestockBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn';
+          }
+        }
+
+        if (isKrStoreTab && rsList) {
+          const allNotices = Array.isArray(window.GUNPLASET_STORE_NOTICES) ? window.GUNPLASET_STORE_NOTICES : [];
+          const filtered = selectedGbaseStore === 'all'
+            ? allNotices
+            : allNotices.filter(n => n.store === selectedGbaseStore);
+          if (rsSub) {
+            rsSub.textContent = (selectedGbaseStore === 'all' ? '전국 공식 공지 · ' : selectedGbaseStore + ' · ') + filtered.length + '건';
+          }
+          if (rsNote) {
+            rsNote.textContent = '※ 건담베이스 코리아 공식 네이버 카페 원문으로 연결됩니다. 방문 전 대기줄·휴무 안내를 확인해 주세요.';
+          }
+          if (filtered.length === 0) {
+            rsList.innerHTML = '<div class="py-4 text-xs gs-muted-text text-center">선택한 지점의 최근 공지가 없습니다.</div>';
+            return;
+          }
+          rsList.innerHTML = filtered.map(n => {
+            const safeUrl = /^https:\/\/cafe\.naver\.com\/gbasekorea\/\d+$/.test(String(n.url || '')) ? n.url : 'https://cafe.naver.com/gbasekorea';
+            const safeStore = typeof escapeHtml === 'function' ? escapeHtml(n.store) : String(n.store);
+            const safeType = typeof escapeHtml === 'function' ? escapeHtml(n.type) : String(n.type);
+            const safeDate = typeof escapeHtml === 'function' ? escapeHtml(n.date) : String(n.date);
+            const safeTitle = typeof escapeHtml === 'function' ? escapeHtml(n.title) : String(n.title);
+            const typeClass = n.type === '대기'
+              ? 'bg-amber-500/15 text-amber-500 border-amber-500/40'
+              : (n.type === '휴무'
+                ? 'bg-rose-500/15 text-rose-500 border-rose-500/40'
+                : 'bg-sky-500/15 text-sky-500 border-sky-500/40');
+            return '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" class="block py-2 px-1 hover:opacity-85 transition-opacity">' +
+              '<div class="flex items-center justify-between gap-2 mb-0.5">' +
+                '<span class="flex items-center gap-1.5 min-w-0">' +
+                  '<span class="text-[11px] font-bold px-1.5 py-0.5 rounded border shrink-0 ' + typeClass + '">' + safeType + '</span>' +
+                  '<span class="text-xs font-extrabold truncate">' + safeStore + '</span>' +
+                '</span>' +
+                '<span class="font-mono text-xs gs-muted-text shrink-0">' + safeDate + '</span>' +
+              '</div>' +
+              '<div class="text-xs font-medium leading-snug line-clamp-2">' + safeTitle + '</div>' +
+            '</a>';
+          }).join('');
+          return;
+        }
+
         if (rsSub) {
           rsSub.textContent = curr === 'USD' ? 'US Restock · Reference' : (curr === 'JPY' ? '再販予定 · 参考' : '국내 재입고 예상 · 참고');
         }

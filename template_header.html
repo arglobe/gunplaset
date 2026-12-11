@@ -150,6 +150,13 @@ html.theme-light #nav-support-popover {
   color: #111827 !important;
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14) !important;
 }
+@media (min-width: 1024px) {
+  #radar-section.is-radar-collapsed {
+    height: auto !important;
+    max-height: none !important;
+    align-self: start !important;
+  }
+}
 .gs-accent-btn {
   background-color: var(--accent-primary) !important;
   color: var(--accent-on) !important;
@@ -561,7 +568,7 @@ html.theme-light #logo-brand-img {
       <div id="top-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
 
       <!-- Left 8 cols: OFFICIAL RELEASE -->
-      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col lg:h-[396px]">
+      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col lg:h-[396px] lg:max-h-[396px]">
         <!-- Official Release Header (Single Compact Row, 1:1 Aligned with Right Card) -->
         <div class="px-4 py-3 border-b border-slate-800 shrink-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -637,10 +644,10 @@ html.theme-light #logo-brand-img {
       </section>
 
       <!-- Right 4 cols: STORE & RESTOCK RADAR (1:1 Height-Aligned with OFFICIAL RELEASE) -->
-      <div class="lg:col-span-4 flex flex-col">
+      <div class="lg:col-span-4 flex flex-col lg:h-[396px] lg:max-h-[396px] min-h-0">
 
         <!-- STORE & RESTOCK RADAR (Option A: Tabbed Store Notices + Restock Estimates) -->
-        <div id="restock-radar-card" class="rounded-2xl border gs-surface shadow-xl flex-1 flex flex-col overflow-hidden lg:h-[396px]">
+        <div id="restock-radar-card" class="rounded-2xl border gs-surface shadow-xl flex flex-col overflow-hidden lg:h-[396px] lg:max-h-[396px] min-h-0">
           <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase min-w-0">
               <span class="gs-accent-text shrink-0">

@@ -5188,7 +5188,11 @@
         const arrow = document.getElementById('radar-collapse-arrow');
         if (!body || !summary || !arrow) return;
 
-        if (section) section.classList.toggle('lg:h-[396px]', !radarState.isCollapsed);
+        if (section) {
+          section.classList.toggle('lg:h-[396px]', !radarState.isCollapsed);
+          section.classList.toggle('lg:max-h-[396px]', !radarState.isCollapsed);
+          section.classList.toggle('is-radar-collapsed', radarState.isCollapsed);
+        }
         if (radarState.isCollapsed) {
           body.classList.add('hidden');
           summary.classList.remove('hidden');

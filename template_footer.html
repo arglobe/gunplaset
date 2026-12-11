@@ -6517,6 +6517,7 @@
         const curr = state.currency || 'KRW';
         const lblFull = document.getElementById('nav-support-label');
         const lblShort = document.getElementById('nav-support-label-short');
+        const popTitle = document.getElementById('nav-support-pop-title');
         const popBadge = document.getElementById('nav-support-pop-badge');
         const popDesc = document.getElementById('nav-support-pop-desc');
         const popKr = document.getElementById('nav-support-pop-kr');
@@ -6525,20 +6526,23 @@
         const globalTxt = document.getElementById('nav-support-pop-global-text');
 
         if (curr === 'USD') {
-          if (lblFull) lblFull.textContent = 'Support';
+          if (lblFull) lblFull.textContent = 'Support GunplaSet';
           if (lblShort) lblShort.textContent = 'Tip';
+          if (popTitle) popTitle.textContent = 'Support GunplaSet';
           if (popBadge) popBadge.textContent = 'Voluntary Support';
           if (popDesc) popDesc.textContent = 'Free, popup-free Gunpla archive. Your support helps cover hosting and weekly DB updates.';
           if (globalTxt) globalTxt.textContent = 'Global support (Ko-fi / Buy Me a Coffee) is opening soon. Thank you!';
         } else if (curr === 'JPY') {
-          if (lblFull) lblFull.textContent = '応援する';
+          if (lblFull) lblFull.textContent = 'GunplaSetを応援';
           if (lblShort) lblShort.textContent = '応援';
+          if (popTitle) popTitle.textContent = 'GunplaSetを応援する';
           if (popBadge) popBadge.textContent = '任意サポート';
           if (popDesc) popDesc.textContent = 'ポップアップ・広告なしの無料ガンプラ図鑑を運営しています。応援はサーバー維持と毎週のDB更新に活用されます。';
           if (globalTxt) globalTxt.textContent = 'グローバル応援（Ko-fi / Buy Me a Coffee）は近日公開予定です。いつもありがとうございます！';
         } else {
-          if (lblFull) lblFull.textContent = "BUILDER'S SUPPORT";
+          if (lblFull) lblFull.textContent = '건프라셋 후원하기';
           if (lblShort) lblShort.textContent = '후원';
+          if (popTitle) popTitle.textContent = '건프라셋 후원하기';
           if (popBadge) popBadge.textContent = '자발적 후원';
           if (popDesc) popDesc.textContent = '팝업·광고 없는 무료 건프라 아카이브를 운영하고 있습니다. 커피 한 잔의 응원은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.';
           if (qrLbl) qrLbl.textContent = '카카오페이 QR 보기';

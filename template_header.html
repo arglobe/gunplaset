@@ -138,13 +138,17 @@ body {
   background-color: var(--bg-surface-2) !important;
   border-color: var(--border-strong) !important;
 }
-.gs-support-panel {
+#nav-support-popover {
   background: linear-gradient(155deg, #171510 0%, #11141c 100%) !important;
   border: 1px solid var(--accent-line) !important;
+  color: var(--text-main);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62) !important;
 }
-html.theme-light .gs-support-panel {
-  background: linear-gradient(155deg, #fffdf8 0%, #ffffff 100%) !important;
-  border: 1px solid var(--accent-line) !important;
+html.theme-light #nav-support-popover {
+  background: #ffffff !important;
+  border: 1px solid rgba(29, 78, 216, 0.28) !important;
+  color: #111827 !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14) !important;
 }
 .gs-accent-btn {
   background-color: var(--accent-primary) !important;
@@ -492,32 +496,59 @@ html.theme-light #logo-brand-img {
   </header>
 
   <!-- NAVIGATION TABS (Refined Luxury 14px Readability, Zero Emoji) -->
-  <nav class="bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2.5">
-    <div class="max-w-7xl mx-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5">
-      <button id="nav-tab-all" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all border border-cyan-500/40 bg-cyan-500/20 text-cyan-400 flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
-        전체 탐색
-      </button>
-      <button id="nav-tab-backlog" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
-        새것 · 미개봉
-      </button>
-      <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
-        조립 중
-      </button>
-      <button id="nav-tab-built" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
-        조립 완료
-      </button>
-      <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
-        위시리스트
-      </button>
-      <button id="nav-tab-radar" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="radar" onclick="window.scrollToRadar()">
-        출하 캘린더
-      </button>
-      <button id="nav-tab-analytics" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
-        컬렉션 통계
-      </button>
-      <button id="nav-tab-bigdata" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="bigdata" onclick="window.switchView('bigdata')">
-        글로벌 트렌드
-      </button>
+  <nav class="relative z-30 bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <!-- Left: Core 6 Navigation Tabs -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 overflow-x-auto pb-0.5">
+        <button id="nav-tab-all" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all border border-cyan-500/40 bg-cyan-500/20 text-cyan-400 flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
+          전체 탐색
+        </button>
+        <button id="nav-tab-backlog" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
+          새것 · 미개봉
+        </button>
+        <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
+          조립 중
+        </button>
+        <button id="nav-tab-built" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
+          조립 완료
+        </button>
+        <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
+          위시리스트
+        </button>
+        <button id="nav-tab-analytics" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
+          컬렉션 통계
+        </button>
+      </div>
+
+      <!-- Right: Builder's Support Accent Pill + Mini Popover (Option B) -->
+      <div id="nav-support-wrap" class="relative shrink-0">
+        <button id="btn-nav-support" type="button" aria-expanded="false" aria-controls="nav-support-popover" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold gs-accent-btn hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm whitespace-nowrap cursor-pointer">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+          <span id="nav-support-label" class="hidden sm:inline">BUILDER'S SUPPORT</span>
+          <span id="nav-support-label-short" class="sm:hidden">후원</span>
+          <span class="text-[10px] opacity-80" aria-hidden="true">▾</span>
+        </button>
+
+        <div id="nav-support-popover" class="hidden absolute right-0 top-full mt-2 w-[300px] max-w-[calc(100vw-24px)] z-50 rounded-2xl p-4 shadow-2xl" role="dialog" aria-label="Builder's Support">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-extrabold tracking-wider uppercase gs-accent-text">BUILDER'S SUPPORT</span>
+            <span id="nav-support-pop-badge" class="text-[11px] gs-muted-text font-medium">자발적 후원</span>
+          </div>
+          <p id="nav-support-pop-desc" class="text-xs gs-muted-text leading-relaxed mb-3">
+            팝업·광고 없는 무료 건프라 아카이브를 운영하고 있습니다. 커피 한 잔의 응원은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.
+          </p>
+          <div id="nav-support-pop-kr">
+            <button id="btn-nav-support-qr" type="button" class="w-full py-2 px-3 rounded-xl gs-accent-btn font-bold text-xs hover:opacity-90 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+              <span id="nav-support-qr-label">카카오페이 QR 보기</span>
+            </button>
+          </div>
+          <div id="nav-support-pop-global" class="hidden">
+            <div id="nav-support-pop-global-text" class="w-full py-2 px-3 rounded-xl gs-surface-2 border text-center text-xs gs-muted-text font-medium leading-snug">
+              Global support (Ko-fi / Buy Me a Coffee) is opening soon. Thank you!
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </nav>
 
@@ -526,13 +557,13 @@ html.theme-light #logo-brand-img {
 
     <div id="kits-section">
 
-      <!-- 0. BRICKSET-STYLE 2-COLUMN DASHBOARD: LEFT (OFFICIAL RELEASE) + RIGHT (BUILDER'S SUPPORT & RESTOCK RADAR) -->
+      <!-- 0. BRICKSET-STYLE 2-COLUMN DASHBOARD: LEFT (OFFICIAL RELEASE) + RIGHT (STORE & RESTOCK RADAR, 1:1 ALIGNED) -->
       <div id="top-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
 
       <!-- Left 8 cols: OFFICIAL RELEASE -->
-      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col">
-        <!-- Official Release Header (Single Compact Row) -->
-        <div class="px-4 py-3 border-b border-slate-800">
+      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col lg:h-[396px]">
+        <!-- Official Release Header (Single Compact Row, 1:1 Aligned with Right Card) -->
+        <div class="px-4 py-3 border-b border-slate-800 shrink-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="gs-accent-text shrink-0">
@@ -574,15 +605,15 @@ html.theme-light #logo-brand-img {
         </div>
 
         <!-- Official Release Collapsible Body -->
-        <div id="radar-collapsible-body" class="p-3.5 space-y-2.5 flex-1 flex flex-col">
+        <div id="radar-collapsible-body" class="p-3.5 space-y-2.5 flex-1 flex flex-col min-h-0">
           <!-- Summary Banner & Channels Filter -->
-          <div id="radar-summary-container"></div>
+          <div id="radar-summary-container" class="shrink-0"></div>
           
           <!-- Compact Scrollable Rows -->
-          <div id="radar-list-container" class="space-y-2 max-h-[250px] overflow-y-auto custom-scroll pr-1 flex-1"></div>
+          <div id="radar-list-container" class="space-y-2 overflow-y-auto custom-scroll pr-1 flex-1 min-h-0 max-h-[260px] lg:max-h-none"></div>
 
           <!-- Radar Scope & Accuracy Disclaimer (Compact Footnotes) -->
-          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 space-y-1 gs-footnote text-slate-400">
+          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 space-y-1 gs-footnote text-slate-400 shrink-0">
             <p id="radar-header-desc" class="gs-footnote text-slate-400">
               반다이 코리아 공식 일반판 출하일, 클럽G 온라인 수주·발송, 건담베이스 한정 입고 일정
             </p>
@@ -605,49 +636,24 @@ html.theme-light #logo-brand-img {
         </div>
       </section>
 
-      <!-- Right 4 cols: BUILDER'S SUPPORT + RESTOCK RADAR -->
-      <div class="lg:col-span-4 flex flex-col gap-4">
+      <!-- Right 4 cols: STORE & RESTOCK RADAR (1:1 Height-Aligned with OFFICIAL RELEASE) -->
+      <div class="lg:col-span-4 flex flex-col">
 
-        <!-- Right Top: BUILDER'S SUPPORT (Compact Voluntary Support) -->
-        <div id="support-card" class="rounded-2xl p-3.5 gs-support-panel shadow-xl">
-          <div class="flex items-center justify-between mb-1.5">
-            <div class="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase">
-              <span class="gs-accent-text">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-              </span>
-              <span id="support-card-title">BUILDER'S SUPPORT</span>
-            </div>
-            <span id="support-card-badge" class="text-[11px] gs-muted-text font-medium">자발적 후원</span>
-          </div>
-          <p id="support-card-desc" class="text-xs gs-muted-text leading-snug mb-2.5">
-            팝업 없는 무료 건프라 아카이브입니다. 커피 한 잔은 서버 유지·DB 갱신에 쓰입니다.
-          </p>
-          <div id="support-btns-kr" class="flex flex-col gap-1.5">
-            <button id="btn-support-kakao" type="button" onclick="window.openSupportModal()" class="w-full py-2 px-3 rounded-xl gs-accent-btn font-bold text-xs transition-all hover:opacity-90 flex items-center justify-center gap-1.5 shadow-sm">
-              <span>카카오페이로 커피 한 잔 응원하기</span>
-            </button>
-          </div>
-          <div id="support-btns-global" class="hidden">
-            <div class="w-full py-2 px-3 rounded-xl gs-surface-2 border text-center text-xs gs-muted-text font-medium">
-              Global Ko-fi support is opening soon. Thank you!
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Bottom: STORE & RESTOCK RADAR (Option A: Tabbed Store Notices + Restock Estimates) -->
-        <div id="restock-radar-card" class="rounded-2xl p-4 sm:p-5 border gs-surface shadow-xl flex-1 flex flex-col">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase">
-              <span class="gs-accent-text">
+        <!-- STORE & RESTOCK RADAR (Option A: Tabbed Store Notices + Restock Estimates) -->
+        <div id="restock-radar-card" class="rounded-2xl border gs-surface shadow-xl flex-1 flex flex-col overflow-hidden lg:h-[396px]">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase min-w-0">
+              <span class="gs-accent-text shrink-0">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6a6 6 0 1 0 6 6"/><circle cx="12" cy="12" r="2"/></svg>
               </span>
-              <span id="restock-radar-title">STORE &amp; RESTOCK</span>
+              <span id="restock-radar-title" class="truncate">STORE &amp; RESTOCK</span>
             </div>
-            <span id="restock-radar-sub" class="text-xs gs-muted-text font-medium">지점 공지 · 입고</span>
+            <span id="restock-radar-sub" class="text-xs gs-muted-text font-medium shrink-0">지점 공지 · 입고</span>
           </div>
 
+          <div class="p-3.5 flex-1 flex flex-col min-h-0">
           <!-- KRW-Only Tab Switcher -->
-          <div id="right-radar-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl gs-surface-2 border border-slate-800/80 mb-2">
+          <div id="right-radar-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl gs-surface-2 border border-slate-800/80 mb-2 shrink-0">
             <button id="tab-btn-store-notice" type="button" onclick="window.switchRightRadarTab('store')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn">
               지점 공지 · 입고
             </button>
@@ -657,7 +663,7 @@ html.theme-light #logo-brand-img {
           </div>
 
           <!-- KRW-Only Store Selector + Official Cafe Link -->
-          <div id="gbase-store-controls" class="flex items-center justify-between gap-2 mb-2">
+          <div id="gbase-store-controls" class="flex items-center justify-between gap-2 mb-2 shrink-0">
             <select id="gbase-store-select" onchange="window.selectGbaseStore(this.value)" aria-label="건담베이스 지점 선택" class="flex-1 bg-slate-950 font-semibold border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer">
               <option value="all">전국 전체 (10개 지점)</option>
               <option value="판교점">판교점</option>
@@ -676,10 +682,11 @@ html.theme-light #logo-brand-img {
             </a>
           </div>
 
-          <div id="restock-radar-list" class="divide-y divide-slate-800/70 max-h-[195px] overflow-y-auto custom-scroll pr-1 flex-1"></div>
-          <p id="restock-radar-note" class="gs-footnote gs-muted-text mt-2.5 pt-2 border-t border-slate-800/70">
+          <div id="restock-radar-list" class="divide-y divide-slate-800/70 overflow-y-auto custom-scroll pr-1 flex-1 min-h-0 max-h-[260px] lg:max-h-none"></div>
+          <p id="restock-radar-note" class="gs-footnote gs-muted-text mt-2 pt-2 border-t border-slate-800/70 shrink-0">
             ※ 건담베이스 코리아 공식 네이버 카페 공지 원문으로 연결됩니다. 방문 전 대기줄·휴무 안내를 확인해 주세요.
           </p>
+          </div>
         </div>
 
       </div>
@@ -791,21 +798,6 @@ html.theme-light #logo-brand-img {
         </button>
       </div>
       <div id="analytics-view"></div>
-    </div>
-
-    <!-- 3. GLOBAL BIG DATA RANKINGS SECTION -->
-    <div id="bigdata-section" class="hidden">
-      <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-xl font-bold text-white mb-1">🏆 전 세계 건프라 빅데이터 트렌드 & 랭킹</h2>
-          <p class="text-xs text-cyan-400 font-mono">Global Gunpla Collector Trends & Popularity Index</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-slate-400">실시간 유저 소장 데이터 기반 집계</span>
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        </div>
-      </div>
-      <div id="bigdata-view"></div>
     </div>
 
   </main>
@@ -970,7 +962,7 @@ html.theme-light #logo-brand-img {
         보내주시는 따뜻한 커피 한 잔 후원은 서버 호스팅 유지와 매주 신제품 DB 업데이트에 소중하게 사용됩니다.
       </p>
       <div class="bg-white p-3.5 rounded-2xl inline-block border border-slate-200 shadow-md mb-4">
-        <img id="kakaopay-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=192x192&margin=4&data=https%3A%2F%2Fqr.kakaopay.com%2FFTl7zF6Cp" alt="카카오페이 송금 QR 코드" class="w-44 h-44 object-contain" />
+        <img id="kakaopay-qr-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E" data-qr-src="https://api.qrserver.com/v1/create-qr-code/?size=192x192&margin=4&data=https%3A%2F%2Fqr.kakaopay.com%2FFTl7zF6Cp" alt="카카오페이 송금 QR 코드" class="w-44 h-44 object-contain" />
       </div>
       <p class="text-xs gs-muted-text mb-4">PC에서는 스마트폰 카메라로 QR을 스캔해 주세요.</p>
       <a href="https://qr.kakaopay.com/FTl7zF6Cp" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl gs-accent-btn font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md">

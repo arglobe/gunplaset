@@ -2546,25 +2546,15 @@
         });
         const kitsSection = document.getElementById('kits-section');
         const analyticsSection = document.getElementById('analytics-section');
-        const bigdataSection = document.getElementById('bigdata-section');
 
         if (viewName === 'analytics') {
           if (kitsSection) kitsSection.classList.add('hidden');
-          if (bigdataSection) bigdataSection.classList.add('hidden');
           if (analyticsSection) {
             analyticsSection.classList.remove('hidden');
             renderAnalytics();
           }
-        } else if (viewName === 'bigdata') {
-          if (kitsSection) kitsSection.classList.add('hidden');
-          if (analyticsSection) analyticsSection.classList.add('hidden');
-          if (bigdataSection) {
-            bigdataSection.classList.remove('hidden');
-            renderBigData();
-          }
         } else {
           if (analyticsSection) analyticsSection.classList.add('hidden');
-          if (bigdataSection) bigdataSection.classList.add('hidden');
           if (kitsSection) kitsSection.classList.remove('hidden');
           const topDash = document.getElementById('top-dashboard-grid');
           if (topDash) topDash.classList.toggle('hidden', viewName !== 'all');
@@ -5192,11 +5182,13 @@
       }
 
       function applyRadarCollapseUI() {
+        const section = document.getElementById('radar-section');
         const body = document.getElementById('radar-collapsible-body');
         const summary = document.getElementById('radar-collapsed-summary');
         const arrow = document.getElementById('radar-collapse-arrow');
         if (!body || !summary || !arrow) return;
 
+        if (section) section.classList.toggle('lg:h-[396px]', !radarState.isCollapsed);
         if (radarState.isCollapsed) {
           body.classList.add('hidden');
           summary.classList.remove('hidden');
@@ -5235,20 +5227,6 @@
         const curr = state.currency || 'KRW';
         const t = UI_I18N[curr] || UI_I18N.KRW;
         showToast(newWishlist ? (curr === 'USD' ? '💖 Added to Wishlist!' : (curr === 'JPY' ? '💖 欲しいものに追加しました！' : '💖 위시리스트에 담겼습니다!')) : (curr === 'USD' ? '🤍 Removed from Wishlist.' : (curr === 'JPY' ? '🤍 欲しいものから削除しました。' : '🤍 위시리스트에서 제외되었습니다.')));
-      };
-
-      window.scrollToRadar = function() {
-        const radar = document.getElementById('radar-section');
-        if (!radar) return;
-        if (state.activeView !== 'all') {
-          window.switchView('all');
-        }
-        if (radarState.isCollapsed) {
-          window.toggleRadarCollapse();
-        }
-        radar.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        radar.classList.add('ring-2', 'ring-cyan-400');
-        setTimeout(() => radar.classList.remove('ring-2', 'ring-cyan-400'), 1500);
       };
 
       function updateRadarWishlistUI() {
@@ -6118,7 +6096,6 @@
         renderKits();
         updateAuthUI();
         if (state.activeView === 'analytics') renderAnalytics();
-        if (state.activeView === 'bigdata') renderBigDataTrends();
 
         showToast('🗑️ 회원 탈퇴가 완료되었습니다. 모든 데이터가 안전하게 삭제되었습니다.');
       };
@@ -6464,77 +6441,6 @@
       }
 
       // ==============================================================================
-      // BIG DATA TRENDS & GLOBAL RANKINGS RENDERER
-      // ==============================================================================
-      async function renderBigData() {
-        const container = document.getElementById('bigdata-view');
-        if (!container) return;
-
-        container.innerHTML = '<div class="text-center py-16"><div class="inline-block w-8 h-8 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin"></div><p class="text-xs text-slate-400 mt-3 font-mono">전 세계 건프라 빅데이터 집계 중...</p></div>';
-
-        let statsData = { totalUsers: 1, countryDistribution: [{ country: 'KR', count: 1 }], ageDistribution: [{ age_group: '30s', count: 1 }] };
-        try {
-          const res = await fetch('/api/stats/rankings');
-          if (res.ok) {
-            const json = await res.json();
-            if (json.success) statsData = json;
-          }
-        } catch(e) {}
-
-        // Calculate rankings from master kits
-        const popularKits = [...KITS].sort((a, b) => {
-          const aPop = (a.grade === 'RG' ? 50 : 0) + (a.name.includes('건담') ? 30 : 10);
-          const bPop = (b.grade === 'RG' ? 50 : 0) + (b.name.includes('건담') ? 30 : 10);
-          return bPop - aPop;
-        }).slice(0, 12);
-
-        let html = '<div class="space-y-8">';
-        
-        // Summary Cards Row
-        const realTotalUsers = typeof statsData.totalUsers === 'number' ? statsData.totalUsers : 0;
-        const ageLabelMap = { '10s': '10대', '20s': '20대', '30s': '30대', '40s': '40대', '50s': '50대', '50s+': '50대+', '60s+': '60대+' };
-        let topAgeText = '집계 중';
-        if (Array.isArray(statsData.ageDistribution) && statsData.ageDistribution.length > 0 && realTotalUsers > 0) {
-          const topAge = statsData.ageDistribution[0];
-          const pct = Math.round((Number(topAge.count || 0) / realTotalUsers) * 100);
-          topAgeText = (ageLabelMap[topAge.age_group] || topAge.age_group || '미지정') + ' (' + pct + '%)';
-        }
-        html += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">';
-        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-cyan-400"><div class="text-xs text-slate-400 mb-1">🌍 총 활성 컬렉터</div><div class="text-2xl font-bold text-cyan-400 font-mono">' + realTotalUsers.toLocaleString() + ' 명</div></div>';
-        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-blue-500"><div class="text-xs text-slate-400 mb-1">🤖 집계 건프라 DB</div><div class="text-2xl font-bold text-blue-400 font-mono">' + (window.GUNPLA_MASTER_DATA ? window.GUNPLA_MASTER_DATA.length.toLocaleString() : '2,723') + ' 종</div></div>';
-        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-amber-400"><div class="text-xs text-slate-400 mb-1">🏆 1위 인기 시리즈</div><div class="text-xl font-bold text-amber-300 truncate">機動戦士ガンダム</div></div>';
-        html += '<div class="glass-card p-4 rounded-2xl border-l-4 border-emerald-400"><div class="text-xs text-slate-400 mb-1">✨ 주 소장 연령대</div><div class="text-2xl font-bold text-emerald-400 font-mono">' + topAgeText + '</div></div>';
-        html += '</div>';
-
-        // Top 12 Popular Kits Grid
-        html += '<div>';
-        html += '<h3 class="text-base font-bold text-white mb-3 flex items-center gap-2"><span>🥇 전 세계 컬렉터 소장 랭킹 TOP 12</span><span class="text-xs font-normal text-slate-400 font-mono">(Global Collector Choice)</span></h3>';
-        html += '<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">';
-        popularKits.forEach((kit, idx) => {
-          const rank = idx + 1;
-          const rankBadge = rank === 1 ? 'bg-amber-400 text-slate-950 font-black' : (rank === 2 ? 'bg-slate-300 text-slate-950 font-black' : (rank === 3 ? 'bg-amber-700 text-white font-black' : 'bg-slate-800 text-slate-300'));
-          const imgUrl = getKitImage(kit, 'product');
-          const localizedTitle = getLocalizedTitle(kit, state.currency);
-          const pInfo = getKitPriceInfo(kit, state.currency);
-
-          html += '<div class="glass-card rounded-2xl p-2.5 border border-slate-800 hover:border-cyan-500/50 transition-all cursor-pointer group" onclick="window.openKitModal(\'' + kit.id + '\')">';
-          html += '<div class="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-950 mb-2">';
-          html += '<span class="absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-lg text-[10px] ' + rankBadge + ' shadow-md">#' + rank + '</span>';
-          html += '<img src="' + imgUrl + '" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null; if(kit.boxart_url && kit.boxart_url !== this.src){ this.src = kit.boxart_url; } else { this.style.display=\'none\'; }">';
-          html += '</div>';
-          html += '<div class="text-[10px] font-bold text-cyan-400 font-mono">' + (kit.grade || 'ETC') + '</div>';
-          html += '<div class="text-xs font-medium text-slate-200 line-clamp-1 group-hover:text-cyan-300 transition-colors" title="' + localizedTitle + '">' + localizedTitle + '</div>';
-          html += '<div class="text-xs font-bold text-yellow-400 font-mono mt-1">' + pInfo.display + '</div>';
-          html += '</div>';
-        });
-        html += '</div>';
-        html += '</div>';
-
-        html += '</div>';
-        container.innerHTML = html;
-      }
-
-      // ==============================================================================
       // 🎨 V3 LUXURY THEME ENGINE (OS AUTO + MANUAL TOGGLE), SUPPORT QR & RESTOCK RADAR
       // ==============================================================================
       function syncThemeButtonUI() {
@@ -6575,6 +6481,10 @@
       }
 
       window.openSupportModal = function() {
+        const qrImg = document.getElementById('kakaopay-qr-img');
+        if (qrImg && qrImg.dataset && qrImg.dataset.qrSrc && qrImg.getAttribute('src') !== qrImg.dataset.qrSrc) {
+          qrImg.src = qrImg.dataset.qrSrc;
+        }
         const modal = document.getElementById('support-qr-modal');
         if (modal) {
           modal.classList.remove('hidden');
@@ -6590,6 +6500,90 @@
           document.body.style.overflow = 'auto';
         }
       };
+
+      function setNavSupportPopoverOpen(isOpen) {
+        const btn = document.getElementById('btn-nav-support');
+        const pop = document.getElementById('nav-support-popover');
+        if (!btn || !pop) return;
+        pop.classList.toggle('hidden', !isOpen);
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      function updateNavSupportUI() {
+        const curr = state.currency || 'KRW';
+        const lblFull = document.getElementById('nav-support-label');
+        const lblShort = document.getElementById('nav-support-label-short');
+        const popBadge = document.getElementById('nav-support-pop-badge');
+        const popDesc = document.getElementById('nav-support-pop-desc');
+        const popKr = document.getElementById('nav-support-pop-kr');
+        const popGlobal = document.getElementById('nav-support-pop-global');
+        const qrLbl = document.getElementById('nav-support-qr-label');
+        const globalTxt = document.getElementById('nav-support-pop-global-text');
+
+        if (curr === 'USD') {
+          if (lblFull) lblFull.textContent = 'Support';
+          if (lblShort) lblShort.textContent = 'Tip';
+          if (popBadge) popBadge.textContent = 'Voluntary Support';
+          if (popDesc) popDesc.textContent = 'Free, popup-free Gunpla archive. Your support helps cover hosting and weekly DB updates.';
+          if (globalTxt) globalTxt.textContent = 'Global support (Ko-fi / Buy Me a Coffee) is opening soon. Thank you!';
+        } else if (curr === 'JPY') {
+          if (lblFull) lblFull.textContent = '応援する';
+          if (lblShort) lblShort.textContent = '応援';
+          if (popBadge) popBadge.textContent = '任意サポート';
+          if (popDesc) popDesc.textContent = 'ポップアップ・広告なしの無料ガンプラ図鑑を運営しています。応援はサーバー維持と毎週のDB更新に活用されます。';
+          if (globalTxt) globalTxt.textContent = 'グローバル応援（Ko-fi / Buy Me a Coffee）は近日公開予定です。いつもありがとうございます！';
+        } else {
+          if (lblFull) lblFull.textContent = "BUILDER'S SUPPORT";
+          if (lblShort) lblShort.textContent = '후원';
+          if (popBadge) popBadge.textContent = '자발적 후원';
+          if (popDesc) popDesc.textContent = '팝업·광고 없는 무료 건프라 아카이브를 운영하고 있습니다. 커피 한 잔의 응원은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.';
+          if (qrLbl) qrLbl.textContent = '카카오페이 QR 보기';
+        }
+
+        if (popKr && popGlobal) {
+          popKr.classList.toggle('hidden', curr !== 'KRW');
+          popGlobal.classList.toggle('hidden', curr === 'KRW');
+        }
+      }
+
+      let navSupportPopoverBound = false;
+      function bindNavSupportPopover() {
+        if (navSupportPopoverBound) return;
+        const wrap = document.getElementById('nav-support-wrap');
+        const btn = document.getElementById('btn-nav-support');
+        const pop = document.getElementById('nav-support-popover');
+        const qrBtn = document.getElementById('btn-nav-support-qr');
+        if (!wrap || !btn || !pop) return;
+        navSupportPopoverBound = true;
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = pop.classList.contains('hidden');
+          setNavSupportPopoverOpen(willOpen);
+        });
+
+        if (qrBtn) {
+          qrBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setNavSupportPopoverOpen(false);
+            if ((state.currency || 'KRW') === 'KRW') {
+              window.openSupportModal();
+            }
+          });
+        }
+
+        document.addEventListener('click', (e) => {
+          if (!pop.classList.contains('hidden') && !wrap.contains(e.target)) {
+            setNavSupportPopoverOpen(false);
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !pop.classList.contains('hidden')) {
+            setNavSupportPopoverOpen(false);
+          }
+        });
+      }
 
       const GBASE_STORE_STORAGE_KEY = 'gunplaset_fav_gbase_store';
       const GBASE_ALLOWED_STORES = ['all','판교점','아이파크점','코엑스점','고양점','수원점','대전점','대구점','센텀시티점','서면점','펀스퀘어'];
@@ -6635,10 +6629,6 @@
 
       function renderRestockRadar() {
         const curr = state.currency || 'KRW';
-        const krBtns = document.getElementById('support-btns-kr');
-        const glBtns = document.getElementById('support-btns-global');
-        const supBadge = document.getElementById('support-card-badge');
-        const supDesc = document.getElementById('support-card-desc');
         const rsTitle = document.getElementById('restock-radar-title');
         const rsSub = document.getElementById('restock-radar-sub');
         const rsNote = document.getElementById('restock-radar-note');
@@ -6649,20 +6639,7 @@
         const tabStoreBtn = document.getElementById('tab-btn-store-notice');
         const tabRestockBtn = document.getElementById('tab-btn-restock-est');
 
-        if (krBtns && glBtns) {
-          krBtns.classList.toggle('hidden', curr !== 'KRW');
-          glBtns.classList.toggle('hidden', curr === 'KRW');
-        }
-        if (supBadge) {
-          supBadge.textContent = curr === 'USD' ? 'Voluntary Tip' : (curr === 'JPY' ? '任意サポート' : '자발적 후원');
-        }
-        if (supDesc) {
-          supDesc.textContent = curr === 'USD'
-            ? 'Free, popup-free Gunpla archive. Your coffee supports hosting & weekly DB updates.'
-            : (curr === 'JPY'
-              ? 'ポップアップなしの無料ガンプラ図鑑です。応援はサーバー維持・毎週のDB更新に活用されます。'
-              : '팝업 없는 무료 건프라 아카이브입니다. 커피 한 잔은 서버 유지·DB 갱신에 쓰입니다.');
-        }
+        updateNavSupportUI();
 
         const isKrStoreTab = (curr === 'KRW' && rightRadarTab === 'store');
         if (rsTitle) {
@@ -6819,12 +6796,16 @@
       try {
         init();
         syncThemeButtonUI();
+        bindNavSupportPopover();
         renderRestockRadar();
       } catch(e) {
         console.error('GunplaSet Init Error:', e);
       }
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', () => {
+          init();
+          bindNavSupportPopover();
+        });
       }
       window.addEventListener('load', () => {
         if (!document.querySelector('#kits-grid > div')) {

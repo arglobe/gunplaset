@@ -64,18 +64,6 @@
           "sizes": "192x192"
         }
       ]
-    },
-    {
-      "name": "글로벌 랭킹",
-      "short_name": "랭킹",
-      "description": "글로벌 트렌드 소장 랭킹 TOP 50",
-      "url": "./index.html?view=bigdata",
-      "icons": [
-        {
-          "src": "images/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
     }
   ]
 }

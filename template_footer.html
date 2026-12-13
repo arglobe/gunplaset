@@ -465,7 +465,7 @@
           modalStatusTitle: '현재 내 보유 현황',
           modalTotal: (cnt) => '총 ' + cnt + '개',
           modalBacklog: '📦 새것:',
-          modalInProgress: '⚙️ 조립/부품:',
+          modalInProgress: '⚙️ 조립중:',
           modalBuilt: '🔨 완료:',
           modalNotesLabel: '소장품 개인 메모 / 보관 장소',
           modalNotesPlaceholder: '예: 창고 2번 박스 보관, 도색/개조 부품용 등',
@@ -564,7 +564,7 @@
           modalStatusTitle: '現在の所蔵状況',
           modalTotal: (cnt) => '計 ' + cnt + '個',
           modalBacklog: '📦 新品:',
-          modalInProgress: '⚙️ 組立/パーツ:',
+          modalInProgress: '⚙️ 組立中:',
           modalBuilt: '🔨 完了:',
           modalNotesLabel: '個人メモ / 保管場所',
           modalNotesPlaceholder: '例: 押入れ2番箱、改造・塗装用など',
@@ -2507,7 +2507,7 @@
                     '<span id="modal-qty-total" class="text-white font-mono font-bold">' + t.modalTotal(total) + '</span>' +
                   '</div>' +
                   '<div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-[11px] font-mono">' +
-                    '<div class="bg-slate-950 px-1.5 py-2 rounded-lg border border-cyan-500/20 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-cyan-500/20 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="text-[10px] leading-tight truncate max-w-full">' + lblModalBacklog + '</span>' +
                       '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
                         '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
@@ -2515,7 +2515,7 @@
                         '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-5 h-5 rounded-md bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
-                    '<div class="bg-slate-950 px-1.5 py-2 rounded-lg border border-amber-500/20 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-amber-500/20 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="text-[10px] leading-tight truncate max-w-full">' + lblModalInProgress + '</span>' +
                       '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
                         '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
@@ -2523,7 +2523,7 @@
                         '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-5 h-5 rounded-md bg-amber-600/30 hover:bg-amber-500/40 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
-                    '<div class="bg-slate-950 px-1.5 py-2 rounded-lg border border-emerald-500/20 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-emerald-500/20 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="text-[10px] leading-tight truncate max-w-full">' + lblModalBuilt + '</span>' +
                       '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
                         '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +

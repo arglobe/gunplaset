@@ -1,0 +1,25 @@
+name: GunplaSet Cloud Reachability PoC
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test BNKR, Bandai Hobby JP, and Joyhobby from GitHub Actions
+        run: |
+          echo "=== 1. BNKR Mall Club-G (p_category.do) ==="
+          HTTP_BNKR=$(curl -sS --max-time 15 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" -o bnkr.html -w "%{http_code}" "https://www.bnkrmall.co.kr/premium/p_category.do" || echo "TIMEOUT_OR_ERR")
+          echo "BNKR HTTP: $HTTP_BNKR"
+          if [ -f bnkr.html ]; then
+            echo "BNKR Bytes: $(wc -c < bnkr.html)"
+            echo "BNKR Cards: $(grep -o '\.\./goods/detail\.do?gno=' bnkr.html | wc -l)"
+          fi
+
+          echo "=== 2. Bandai Hobby JP Schedule ==="
+          HTTP_JP=$(curl -sS --max-time 15 -A "Mozilla/5.0" -o jp.html -w "%{http_code}" "https://bandai-hobby.net/schedule/202612/" || echo "TIMEOUT_OR_ERR")
+          echo "Bandai JP HTTP: $HTTP_JP"
+
+          echo "=== 3. Joyhobby ==="
+          HTTP_JOY=$(curl -sS --max-time 15 -A "Mozilla/5.0" -o joy.html -w "%{http_code}" "https://www.joyhobby.co.kr/" || echo "TIMEOUT_OR_ERR")
+          echo "Joyhobby HTTP: $HTTP_JOY"

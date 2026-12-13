@@ -23,6 +23,341 @@ const ALLOWED_GENDERS = new Set(['M', 'F', 'U']);
 let cachedJwks = null;
 let cachedJwksExpiresAt = 0;
 let schemaInitialized = false;
+let radarSchemaReady = false;
+
+const RADAR_OVERLAY_CACHE_KEY = 'tier1_overlay_v1';
+const RADAR_EDGE_CACHE_URL = 'https://internal.gunplaset.cache/api/radar-overlay/v1';
+const RADAR_FETCH_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const GBASE_MENU_TO_STORE = Object.freeze({
+  97: '판교점', 98: '판교점',
+  17: '아이파크점', 18: '아이파크점',
+  12: '코엑스점', 13: '코엑스점',
+  85: '고양점', 86: '고양점',
+  57: '수원점', 58: '수원점',
+  61: '대전점', 62: '대전점',
+  49: '대구점', 50: '대구점',
+  41: '센텀시티점', 42: '센텀시티점',
+  45: '서면점', 46: '서면점',
+  106: '펀스퀘어'
+});
+const CAFE_EXCLUDE_ONLY_RE = /캡슐|이치방쿠지|다마고치|가샤폰|가챠|쿠지|치이카와|산리오|포켓몬|디지몬/;
+const CAFE_GUNPLA_KEEP_RE = /건프라|프라모델|건담|입고|발매|입장|대기|휴무|신상품|재입고/;
+const CAFE_URL_RE = /^https:\/\/cafe\.naver\.com\/gbasekorea\/\d{1,10}$/;
+const GNO_RE = /^\d{1,12}$/;
+
+function decodeHtmlEntitiesOnce(str) {
+  return str
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : '';
+    });
+}
+
+function cleanRadarText(raw, maxLen = 160) {
+  if (typeof raw !== 'string') return '';
+  let s = decodeHtmlEntitiesOnce(decodeHtmlEntitiesOnce(raw));
+  s = s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ' ');
+  for (let i = 0; i < 5 && /<[^>]*>/.test(s); i++) {
+    s = s.replace(/<[^>]*>/g, ' ');
+  }
+  s = s.replace(/[<>`]/g, '').replace(/\s+/g, ' ').trim();
+  return s.slice(0, maxLen);
+}
+
+function formatKstMonthDay(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return '';
+  const kst = new Date(ms + 9 * 60 * 60 * 1000);
+  const mm = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(kst.getUTCDate()).padStart(2, '0');
+  return `${mm}/${dd}`;
+}
+
+async function fetchTextWithCaps(targetUrl, { allowedHost, maxBytes, headers = {}, timeoutMs = 8000 }) {
+  const parsed = new URL(targetUrl);
+  if (parsed.protocol !== 'https:' || parsed.hostname !== allowedHost) {
+    throw new Error('DISALLOWED_OUTBOUND_HOST');
+  }
+  const res = await fetch(parsed.toString(), {
+    method: 'GET',
+    redirect: 'manual',
+    headers,
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const status = res.status;
+  if (status !== 200) {
+    try { await res.body?.cancel(); } catch (_) {}
+    return { ok: false, status, text: '' };
+  }
+  const reader = res.body ? res.body.getReader() : null;
+  if (!reader) {
+    const fallbackText = await res.text();
+    if (new TextEncoder().encode(fallbackText).byteLength > maxBytes) {
+      throw new Error('RESPONSE_TOO_LARGE');
+    }
+    return { ok: true, status, text: fallbackText };
+  }
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new Error('RESPONSE_TOO_LARGE');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch (_) {}
+  }
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, status, text: new TextDecoder('utf-8').decode(merged) };
+}
+
+async function ensureRadarOverlayTable(db) {
+  if (radarSchemaReady || !db) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS radar_overlay_cache (
+    cache_key TEXT PRIMARY KEY,
+    payload_json TEXT NOT NULL,
+    source_health TEXT DEFAULT '',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  )`).run();
+  radarSchemaReady = true;
+}
+
+function parseNaverStoreNotices(rawJsonText, nowIso) {
+  const parsed = JSON.parse(rawJsonText);
+  const list = parsed && parsed.message && parsed.message.result && Array.isArray(parsed.message.result.articleList)
+    ? parsed.message.result.articleList
+    : [];
+  const cutoffMs = Date.now() - 21 * 24 * 60 * 60 * 1000;
+  const seenUrls = new Set();
+  const notices = [];
+
+  for (const a of list) {
+    if (!a || typeof a !== 'object') continue;
+    const menuId = Number(a.menuId);
+    const store = GBASE_MENU_TO_STORE[menuId];
+    if (!store) continue;
+
+    const aid = Number(a.articleId);
+    if (!Number.isInteger(aid) || aid <= 0) continue;
+    const artUrl = `https://cafe.naver.com/gbasekorea/${aid}`;
+    if (!CAFE_URL_RE.test(artUrl) || seenUrls.has(artUrl)) continue;
+
+    const ts = Number(a.writeDateTimestamp);
+    if (!Number.isFinite(ts) || ts < cutoffMs) continue;
+
+    const title = cleanRadarText(String(a.subject || ''), 160);
+    if (!title) continue;
+
+    const isNonGunplaOnly = CAFE_EXCLUDE_ONLY_RE.test(title) && !/건프라|프라모델|건담|입장|대기|휴무/.test(title);
+    if (isNonGunplaOnly || !CAFE_GUNPLA_KEEP_RE.test(title)) continue;
+
+    const type = /휴무|영업시간|단축/.test(title)
+      ? '휴무'
+      : (/대기|입장|번호표|줄/.test(title) ? '대기' : '입고');
+
+    seenUrls.add(artUrl);
+    notices.push({
+      store,
+      type,
+      date: formatKstMonthDay(ts),
+      title,
+      url: artUrl,
+      articleId: aid,
+      verifiedAt: nowIso
+    });
+    if (notices.length >= 30) break;
+  }
+
+  notices.sort((x, y) => y.articleId - x.articleId);
+  return notices;
+}
+
+function parseBnkrCategoryStatuses(htmlText, nowIso) {
+  const overrides = Object.create(null);
+  const marker = '<a href="../goods/detail.do?gno=';
+  const parts = htmlText.split(marker);
+  let count = 0;
+
+  for (let i = 1; i < parts.length; i++) {
+    const seg = parts[i];
+    const quoteIdx = seg.indexOf('"');
+    if (quoteIdx <= 0 || quoteIdx > 12) continue;
+    const gno = seg.slice(0, quoteIdx);
+    if (!GNO_RE.test(gno) || gno === '__proto__' || gno === 'constructor' || gno === 'prototype') continue;
+
+    const closeIdx = seg.indexOf('</a>');
+    const card = closeIdx > 0 ? seg.slice(0, closeIdx) : seg.slice(0, 1200);
+    const isSoldOut = card.includes('item soldOut') || card.includes('>품절<') || card.includes('>예약마감<') || card.includes('SOLD OUT');
+    const isInStock = !isSoldOut && (card.includes('item ing') || card.includes('>구매진행중<') || card.includes('예약구매하기'));
+    if (!isSoldOut && !isInStock) continue;
+
+    if (!overrides[gno]) count++;
+    overrides[gno] = {
+      status: isSoldOut ? 'SOLD_OUT' : 'IN_STOCK',
+      officialSourceUrl: `https://www.bnkrmall.co.kr/goods/detail.do?gno=${gno}`,
+      verifiedAt: nowIso
+    };
+  }
+  return { overrides, count };
+}
+
+async function runScheduledRadarSync(env) {
+  if (!env || !env.DB) return;
+  const nowIso = new Date().toISOString();
+  await ensureRadarOverlayTable(env.DB);
+
+  // Load previous D1 snapshot for source-independent Keep-Last-Good circuit breaker
+  let prevPayload = { schemaVersion: 1, generatedAt: null, storeNotices: [], statusOverrides: Object.create(null) };
+  try {
+    const row = await env.DB.prepare(
+      'SELECT payload_json FROM radar_overlay_cache WHERE cache_key = ?'
+    ).bind(RADAR_OVERLAY_CACHE_KEY).first();
+    if (row && row.payload_json) {
+      const parsedPrev = JSON.parse(row.payload_json);
+      if (parsedPrev && typeof parsedPrev === 'object') {
+        prevPayload.generatedAt = parsedPrev.generatedAt || null;
+        prevPayload.storeNotices = Array.isArray(parsedPrev.storeNotices) ? parsedPrev.storeNotices : [];
+        const prevMap = Object.create(null);
+        if (parsedPrev.statusOverrides && typeof parsedPrev.statusOverrides === 'object') {
+          for (const [k, v] of Object.entries(parsedPrev.statusOverrides)) {
+            if (GNO_RE.test(k) && v && (v.status === 'IN_STOCK' || v.status === 'SOLD_OUT')) {
+              prevMap[k] = v;
+            }
+          }
+        }
+        prevPayload.statusOverrides = prevMap;
+      }
+    }
+  } catch (e) {
+    console.error('RadarSync prev snapshot read error:', e);
+  }
+
+  const health = {
+    checkedAt: nowIso,
+    naverHttpStatus: 0,
+    naverCount: 0,
+    naverFallback: false,
+    bnkrHttpStatus: 0,
+    bnkrCount: 0,
+    bnkrFlips: 0,
+    bnkrFallback: false
+  };
+
+  // 1. Naver Cafe (1 fetch, 512KB cap, 19 official menuIds)
+  let nextNotices = prevPayload.storeNotices;
+  try {
+    const naverRes = await fetchTextWithCaps(
+      'https://apis.naver.com/cafe-web/cafe2/ArticleListV2dot1.json?search.clubid=30514382&search.page=1&search.perPage=30',
+      {
+        allowedHost: 'apis.naver.com',
+        maxBytes: 512 * 1024,
+        timeoutMs: 8000,
+        headers: {
+          'User-Agent': RADAR_FETCH_UA,
+          'Referer': 'https://cafe.naver.com/gbasekorea',
+          'Accept': 'application/json'
+        }
+      }
+    );
+    health.naverHttpStatus = naverRes.status;
+    if (naverRes.ok) {
+      const parsedNotices = parseNaverStoreNotices(naverRes.text, nowIso);
+      health.naverCount = parsedNotices.length;
+      if (parsedNotices.length > 0) {
+        nextNotices = parsedNotices;
+      } else {
+        health.naverFallback = true;
+      }
+    } else {
+      health.naverFallback = true;
+    }
+  } catch (e) {
+    health.naverFallback = true;
+    console.error('RadarSync Naver fetch error:', e && e.message ? e.message : e);
+  }
+
+  // 2. BNKR Mall Club-G p_category.do (1 fetch, 1MB cap, linear O(n) parse)
+  let nextOverrides = prevPayload.statusOverrides;
+  try {
+    const bnkrRes = await fetchTextWithCaps(
+      'https://www.bnkrmall.co.kr/premium/p_category.do',
+      {
+        allowedHost: 'www.bnkrmall.co.kr',
+        maxBytes: 1024 * 1024,
+        timeoutMs: 8000,
+        headers: {
+          'User-Agent': RADAR_FETCH_UA,
+          'Accept': 'text/html,application/xhtml+xml'
+        }
+      }
+    );
+    health.bnkrHttpStatus = bnkrRes.status;
+    if (bnkrRes.ok) {
+      const { overrides, count } = parseBnkrCategoryStatuses(bnkrRes.text, nowIso);
+      health.bnkrCount = count;
+      let flipCount = 0;
+      for (const gno of Object.keys(overrides)) {
+        const prev = prevPayload.statusOverrides[gno];
+        if (prev && prev.status && prev.status !== overrides[gno].status) {
+          flipCount++;
+        }
+      }
+      health.bnkrFlips = flipCount;
+      // Circuit breaker: require >= 5 items and < 5 sudden status flips
+      if (count >= 5 && flipCount < 5) {
+        nextOverrides = overrides;
+      } else {
+        health.bnkrFallback = true;
+      }
+    } else {
+      health.bnkrFallback = true;
+    }
+  } catch (e) {
+    health.bnkrFallback = true;
+    console.error('RadarSync BNKR fetch error:', e && e.message ? e.message : e);
+  }
+
+  // Persist to D1 if at least one source succeeded (or first-time bootstrap)
+  const anySourceFresh = !health.naverFallback || !health.bnkrFallback;
+  if (anySourceFresh) {
+    const payloadObj = {
+      schemaVersion: 1,
+      generatedAt: nowIso,
+      storeNotices: nextNotices,
+      statusOverrides: nextOverrides
+    };
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO radar_overlay_cache (cache_key, payload_json, source_health, updated_at)
+       VALUES (?, ?, ?, CURRENT_TIMESTAMP)`
+    ).bind(RADAR_OVERLAY_CACHE_KEY, JSON.stringify(payloadObj), JSON.stringify(health)).run();
+
+    try {
+      await caches.default.delete(new Request(RADAR_EDGE_CACHE_URL));
+    } catch (_) {}
+  }
+
+  console.log('RadarSync complete:', JSON.stringify(health));
+}
 
 function getCorsHeaders(request) {
   const origin = request.headers.get('Origin') || '';
@@ -716,7 +1051,111 @@ export default {
       }
     }
 
+    // 10. Public 24/7 Tier-1 Radar Overlay (GET /api/radar-overlay) - Zero DDL, Zero PII
+    if (url.pathname === '/api/radar-overlay') {
+      if (request.method !== 'GET') {
+        return jsonResponse(request, { error: 'Method Not Allowed' }, 405, { 'Allow': 'GET, OPTIONS' });
+      }
+      const emptyOverlay = {
+        success: true,
+        empty: true,
+        schemaVersion: 1,
+        generatedAt: null,
+        storeNotices: [],
+        statusOverrides: {}
+      };
+      if (!env || !env.DB) {
+        return jsonResponse(request, emptyOverlay, 200, { 'Cache-Control': 'no-store' });
+      }
+
+      const cacheReq = new Request(RADAR_EDGE_CACHE_URL, { method: 'GET' });
+      try {
+        const cached = await caches.default.match(cacheReq);
+        if (cached) {
+          const cachedBody = await cached.text();
+          return new Response(cachedBody, {
+            status: 200,
+            headers: {
+              ...getCorsHeaders(request),
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=60'
+            }
+          });
+        }
+      } catch (_) {}
+
+      try {
+        const row = await env.DB.prepare(
+          'SELECT payload_json, updated_at FROM radar_overlay_cache WHERE cache_key = ?'
+        ).bind(RADAR_OVERLAY_CACHE_KEY).first();
+
+        if (!row || !row.payload_json) {
+          return jsonResponse(request, emptyOverlay, 200, { 'Cache-Control': 'no-store' });
+        }
+
+        const parsed = JSON.parse(row.payload_json);
+        const bodyObj = {
+          success: true,
+          empty: false,
+          schemaVersion: 1,
+          generatedAt: parsed && parsed.generatedAt ? parsed.generatedAt : (row.updated_at || null),
+          storeNotices: Array.isArray(parsed && parsed.storeNotices) ? parsed.storeNotices : [],
+          statusOverrides: (parsed && parsed.statusOverrides && typeof parsed.statusOverrides === 'object') ? parsed.statusOverrides : {}
+        };
+        const jsonBody = JSON.stringify(bodyObj);
+
+        if (ctx && typeof ctx.waitUntil === 'function') {
+          ctx.waitUntil(
+            caches.default.put(
+              cacheReq,
+              new Response(jsonBody, {
+                status: 200,
+                headers: {
+                  'Content-Type': 'application/json; charset=utf-8',
+                  'Cache-Control': 'public, max-age=300'
+                }
+              })
+            ).catch(() => {})
+          );
+        }
+
+        return new Response(jsonBody, {
+          status: 200,
+          headers: {
+            ...getCorsHeaders(request),
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=60'
+          }
+        });
+      } catch (e) {
+        const errMsg = String(e && e.message ? e.message : e);
+        if (/no such table/i.test(errMsg)) {
+          return jsonResponse(request, emptyOverlay, 200, { 'Cache-Control': 'no-store' });
+        }
+        console.error('Radar Overlay D1 Read Error:', e);
+        return jsonResponse(request, {
+          success: false,
+          error: 'Service Unavailable',
+          schemaVersion: 1,
+          generatedAt: null,
+          storeNotices: [],
+          statusOverrides: {}
+        }, 503, { 'Cache-Control': 'no-store' });
+      }
+    }
+
     // Default API 404
     return jsonResponse(request, { error: 'Endpoint Not Found' }, 404);
+  },
+
+  async scheduled(event, env, ctx) {
+    const job = runScheduledRadarSync(env).catch((err) => {
+      console.error('Scheduled RadarSync Fatal Error:', err);
+    });
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(job);
+    } else {
+      await job;
+    }
   }
 };

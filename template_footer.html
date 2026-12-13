@@ -6809,9 +6809,10 @@
 
         const badgeLbl = curr === 'USD' ? 'Estimate' : (curr === 'JPY' ? '再販参考' : '재입고 추정');
         rsList.innerHTML = collected.map(it => {
+          const safeItemId = String(it.id || '').replace(/[^A-Za-z0-9_-]/g, '');
           const safeName = typeof escapeHtml === 'function' ? escapeHtml(it.name) : String(it.name).replace(/</g, '&lt;');
           const safeDate = typeof escapeHtml === 'function' ? escapeHtml(String(it.date).slice(0, 10)) : String(it.date).slice(0, 10);
-          return '<button type="button" onclick="window.openKitModal(\'' + String(it.id) + '\')" class="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity">' +
+          return '<button type="button" onclick="window.openKitModal(\'' + safeItemId + '\')" class="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity">' +
             '<span class="flex items-center gap-2 min-w-0">' +
               '<span class="font-mono text-xs font-bold gs-accent-text shrink-0">' + safeDate + '</span>' +
               '<span class="text-sm font-semibold truncate">' + safeName + '</span>' +
@@ -6821,11 +6822,141 @@
         }).join('');
       }
 
+      async function hydrateRadarOverlay() {
+        if (typeof fetch !== 'function') return;
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timerId = controller ? setTimeout(() => { try { controller.abort(); } catch(_) {} }, 4000) : null;
+        try {
+          const res = await fetch('/api/radar-overlay', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            signal: controller ? controller.signal : undefined
+          });
+          if (!res || !res.ok) return;
+          const data = await res.json();
+          if (!data || data.success !== true || data.empty === true || !Array.isArray(data.storeNotices)) return;
+
+          const nowMs = Date.now();
+          const maxFutureMs = nowMs + 5 * 60 * 1000;
+          const minFreshMs = nowMs - 72 * 60 * 60 * 1000;
+          const isValidFreshTs = (iso) => {
+            if (typeof iso !== 'string') return false;
+            const t = Date.parse(iso);
+            return Number.isFinite(t) && t <= maxFutureMs && t >= minFreshMs;
+          };
+
+          // 1. Merge KRW Store Notices (static baseline URLs take priority)
+          const allowedStores = new Set(['판교점', '아이파크점', '코엑스점', '고양점', '수원점', '대전점', '대구점', '센텀시티점', '서면점', '펀스퀘어']);
+          const allowedTypes = new Set(['입고', '대기', '휴무']);
+          const cafeUrlRe = /^https:\/\/cafe\.naver\.com\/gbasekorea\/(\d{1,10})$/;
+          const existingNotices = Array.isArray(window.GUNPLASET_STORE_NOTICES) ? window.GUNPLASET_STORE_NOTICES : [];
+          const seenUrls = new Set(existingNotices.map(n => String((n && n.url) || '').trim()));
+          const incomingValid = [];
+
+          for (const n of data.storeNotices) {
+            if (!n || typeof n !== 'object') continue;
+            const url = String(n.url || '').trim();
+            if (!cafeUrlRe.test(url) || seenUrls.has(url)) continue;
+            if (!allowedStores.has(n.store) || !allowedTypes.has(n.type)) continue;
+            if (!isValidFreshTs(n.verifiedAt)) continue;
+            const title = String(n.title || '').replace(/[\x00-\x1F\x7F<>`]/g, '').trim().slice(0, 160);
+            const dateStr = String(n.date || '').replace(/[^0-9/.-]/g, '').slice(0, 10);
+            if (!title || !dateStr) continue;
+            seenUrls.add(url);
+            incomingValid.push({
+              store: n.store,
+              type: n.type,
+              date: dateStr,
+              title,
+              url,
+              verifiedAt: n.verifiedAt
+            });
+          }
+
+          let addedNotices = 0;
+          if (incomingValid.length > 0) {
+            const getAid = (u) => {
+              const m = String(u || '').match(cafeUrlRe);
+              return m ? parseInt(m[1], 10) : 0;
+            };
+            const merged = incomingValid.concat(existingNotices);
+            merged.sort((a, b) => getAid(b && b.url) - getAid(a && a.url));
+            window.GUNPLASET_STORE_NOTICES = merged.slice(0, 30);
+            addedNotices = incomingValid.length;
+          }
+
+          // 2. Merge KRW Club-G Status Overrides (strict KRW-only, prototype-safe)
+          let updatedStatuses = 0;
+          const rawOverrides = data.statusOverrides;
+          if (rawOverrides && typeof rawOverrides === 'object' && !Array.isArray(rawOverrides) &&
+              window.GUNPLA_RELEASE_RADAR_DATA && window.GUNPLA_RELEASE_RADAR_DATA.KRW) {
+            const safeOverrides = Object.create(null);
+            for (const key of Object.keys(rawOverrides)) {
+              if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+              if (!/^\d{1,12}$/.test(key)) continue;
+              const ov = rawOverrides[key];
+              if (!ov || typeof ov !== 'object') continue;
+              if (ov.status !== 'IN_STOCK' && ov.status !== 'SOLD_OUT') continue;
+              if (!isValidFreshTs(ov.verifiedAt)) continue;
+              safeOverrides[key] = ov;
+            }
+
+            const krwRadar = window.GUNPLA_RELEASE_RADAR_DATA.KRW;
+            for (const mKey of Object.keys(krwRadar)) {
+              const items = krwRadar[mKey] && Array.isArray(krwRadar[mKey].items) ? krwRadar[mKey].items : [];
+              for (const item of items) {
+                if (!item || typeof item.officialSourceUrl !== 'string') continue;
+                const gm = item.officialSourceUrl.match(/gno=(\d{1,12})/);
+                if (!gm) continue;
+                const ov = safeOverrides[gm[1]];
+                if (!ov) continue;
+
+                const ovTs = Date.parse(ov.verifiedAt);
+                const prevTs = Date.parse(item.verifiedAt || '');
+                if (Number.isFinite(prevTs) && ovTs <= prevTs) continue;
+
+                const prevSoldOut = /품절|마감|SOLD OUT/i.test(String(item.time || '') + ' ' + String(item.note || ''));
+                if (ov.status === 'SOLD_OUT' && !prevSoldOut) {
+                  item.time = '예약 품절';
+                  item.note = item.note ? (String(item.note) + ' (현재 품절)') : '현재 품절';
+                  item.verifiedAt = ov.verifiedAt;
+                  updatedStatuses++;
+                } else if (ov.status === 'IN_STOCK' && prevSoldOut) {
+                  item.time = '예약 진행 중';
+                  item.note = String(item.note || '').replace(/현재 품절|품절 마감|품절/g, '예약 가능');
+                  item.verifiedAt = ov.verifiedAt;
+                  updatedStatuses++;
+                }
+              }
+            }
+          }
+
+          // 3. Panel-level NO-OP skip with scrollTop preservation (never re-invoke init/setCurrency)
+          if (addedNotices > 0) {
+            const rsEl = document.getElementById('restock-radar-list');
+            const prevRsScroll = rsEl ? rsEl.scrollTop : 0;
+            renderRestockRadar();
+            if (rsEl) rsEl.scrollTop = prevRsScroll;
+          }
+          if (updatedStatuses > 0) {
+            const rlEl = document.getElementById('radar-list-container');
+            const prevRlScroll = rlEl ? rlEl.scrollTop : 0;
+            renderReleaseRadar();
+            if (rlEl) rlEl.scrollTop = prevRlScroll;
+          }
+        } catch (_) {
+          // Silent graceful fallback to static baseline
+        } finally {
+          if (timerId !== null) clearTimeout(timerId);
+        }
+      }
+
       try {
         init();
         syncThemeButtonUI();
         bindNavSupportPopover();
         renderRestockRadar();
+        hydrateRadarOverlay();
       } catch(e) {
         console.error('GunplaSet Init Error:', e);
       }

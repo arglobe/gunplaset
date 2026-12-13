@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS global_kit_stats (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 4. 24/7 Cloudflare Workers Cron 기반 Tier-1 레이더 오버레이 캐시 테이블 (Zero-PII 공개 읽기 전용)
+CREATE TABLE IF NOT EXISTS radar_overlay_cache (
+    cache_key TEXT PRIMARY KEY,               -- 예: 'tier1_overlay_v1'
+    payload_json TEXT NOT NULL,               -- storeNotices[] + statusOverrides{} + generatedAt JSON
+    source_health TEXT DEFAULT '',            -- 소스별 HTTP 상태/수집 건수/회로차단기 진단 JSON
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 성능 및 보안 색인(Index)
 CREATE INDEX IF NOT EXISTS idx_users_country ON users(country);
 CREATE INDEX IF NOT EXISTS idx_users_age ON users(age_group);

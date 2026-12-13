@@ -16,5 +16,8 @@
       "database_name": "gunplaset-db",
       "database_id": "10cef02c-1af1-42c8-924a-f2bf633609cf"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": ["0 */3 * * *"]
+  }
 }

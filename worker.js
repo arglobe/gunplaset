@@ -296,49 +296,55 @@ async function runScheduledRadarSync(env) {
     console.error('RadarSync Naver fetch error:', e && e.message ? e.message : e);
   }
 
-  // 2. BNKR Mall Club-G p_category.do (1 fetch, 1MB cap, linear O(n) parse)
+  // 2. BNKR Mall Club-G p_category.do (Optional cloud sync; disabled by default due to overseas geo-block)
   let nextOverrides = prevPayload.statusOverrides;
-  try {
-    const bnkrRes = await fetchTextWithCaps(
-      'https://www.bnkrmall.co.kr/premium/p_category.do',
-      {
-        allowedHost: 'www.bnkrmall.co.kr',
-        maxBytes: 1024 * 1024,
-        timeoutMs: 8000,
-        headers: {
-          'User-Agent': RADAR_FETCH_UA,
-          'Accept': 'text/html,application/xhtml+xml'
+  const bnkrSyncEnabled = Boolean(env && env.ENABLE_CLOUD_BNKR_SYNC === 'true');
+  if (bnkrSyncEnabled) {
+    try {
+      const bnkrRes = await fetchTextWithCaps(
+        'https://www.bnkrmall.co.kr/premium/p_category.do',
+        {
+          allowedHost: 'www.bnkrmall.co.kr',
+          maxBytes: 1024 * 1024,
+          timeoutMs: 8000,
+          headers: {
+            'User-Agent': RADAR_FETCH_UA,
+            'Accept': 'text/html,application/xhtml+xml'
+          }
         }
-      }
-    );
-    health.bnkrHttpStatus = bnkrRes.status;
-    if (bnkrRes.ok) {
-      const { overrides, count } = parseBnkrCategoryStatuses(bnkrRes.text, nowIso);
-      health.bnkrCount = count;
-      let flipCount = 0;
-      for (const gno of Object.keys(overrides)) {
-        const prev = prevPayload.statusOverrides[gno];
-        if (prev && prev.status && prev.status !== overrides[gno].status) {
-          flipCount++;
+      );
+      health.bnkrHttpStatus = bnkrRes.status;
+      if (bnkrRes.ok) {
+        const { overrides, count } = parseBnkrCategoryStatuses(bnkrRes.text, nowIso);
+        health.bnkrCount = count;
+        let flipCount = 0;
+        for (const gno of Object.keys(overrides)) {
+          const prev = prevPayload.statusOverrides[gno];
+          if (prev && prev.status && prev.status !== overrides[gno].status) {
+            flipCount++;
+          }
         }
-      }
-      health.bnkrFlips = flipCount;
-      // Circuit breaker: require >= 5 items and < 5 sudden status flips
-      if (count >= 5 && flipCount < 5) {
-        nextOverrides = overrides;
+        health.bnkrFlips = flipCount;
+        // Circuit breaker: require >= 5 items and < 5 sudden status flips
+        if (count >= 5 && flipCount < 5) {
+          nextOverrides = overrides;
+        } else {
+          health.bnkrFallback = true;
+        }
       } else {
         health.bnkrFallback = true;
       }
-    } else {
+    } catch (e) {
       health.bnkrFallback = true;
+      console.error('RadarSync BNKR fetch error:', e && e.message ? e.message : e);
     }
-  } catch (e) {
+  } else {
+    health.bnkrHttpStatus = 'SKIPPED_GEO_BLOCK';
     health.bnkrFallback = true;
-    console.error('RadarSync BNKR fetch error:', e && e.message ? e.message : e);
   }
 
-  // Persist to D1 if at least one source succeeded (or first-time bootstrap)
-  const anySourceFresh = !health.naverFallback || !health.bnkrFallback;
+  // Persist to D1 if at least one active source succeeded (or first-time bootstrap)
+  const anySourceFresh = !health.naverFallback || (bnkrSyncEnabled && !health.bnkrFallback);
   if (anySourceFresh) {
     const payloadObj = {
       schemaVersion: 1,

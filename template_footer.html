@@ -5570,11 +5570,11 @@
                   (item.jpy ? '<span class="text-slate-500 whitespace-nowrap shrink-0">(' + item.jpy.toLocaleString() + '엔)</span>' : '');
               }
             } else if (curr === 'JPY') {
-              priceHtml = '<span class="text-yellow-400 font-bold">¥' + (item.jpy ? item.jpy.toLocaleString() : '未定') + '</span>' +
-                '<span class="text-slate-500 text-[10px]">(税込)</span>';
+              priceHtml = '<span class="text-yellow-400 font-bold whitespace-nowrap shrink-0">¥' + (item.jpy ? item.jpy.toLocaleString() : '未定') + '</span>' +
+                '<span class="text-slate-500 text-[10px] whitespace-nowrap shrink-0">(税込)</span>';
             } else { // USD
-              priceHtml = '<span class="text-yellow-400 font-bold">$' + (item.usd ? item.usd.toFixed(2) : 'TBD') + '</span>' +
-                '<span class="text-slate-500 text-[10px]">(MSRP)</span>';
+              priceHtml = '<span class="text-yellow-400 font-bold whitespace-nowrap shrink-0">$' + (item.usd ? item.usd.toFixed(2) : 'TBD') + '</span>' +
+                '<span class="text-slate-500 text-[10px] whitespace-nowrap shrink-0">(MSRP)</span>';
             }
 
             const safeItemId = String(item.id || '').replace(/[^A-Za-z0-9_-]/g, '');
@@ -5603,35 +5603,35 @@
             const safeName = escapeHtml(item.name);
             const safeNote = escapeHtml(item.note);
 
-            html += '<div class="group p-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ' + cardBg + '">' +
-              '<div class="flex items-center gap-3 min-w-0">' +
+            html += '<div class="group p-2.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 ' + cardBg + '">' +
+              '<div class="flex items-center gap-3 min-w-0 flex-1">' +
                 '<div class="relative w-14 h-14 rounded-lg overflow-hidden bg-slate-900 border ' + (isWish ? 'border-pink-500/40' : 'border-slate-800') + ' shrink-0 p-1 flex items-center justify-center cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
                   '<img src="' + safeImgSrc + '" data-fallback="' + safeFallbackSrc + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; }">' +
-                  '<span class="absolute bottom-0.5 left-0.5 px-1 rounded text-[8px] font-mono font-bold bg-slate-950/90 text-cyan-300 border border-slate-800">' + safeGrade + '</span>' +
+                  '<span class="absolute bottom-0.5 left-0.5 px-1 rounded text-[8px] font-mono font-bold bg-slate-950/90 text-cyan-300 border border-slate-800 whitespace-nowrap shrink-0">' + safeGrade + '</span>' +
                 '</div>' +
-                '<div class="min-w-0">' +
+                '<div class="min-w-0 flex-1">' +
                   '<div class="flex flex-wrap items-center gap-1.5 mb-1">' +
-                    '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 text-cyan-300">' + safeDate + '</span>' +
-                    '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border ' + catBadgeClass + '">' + safeCatName + '</span>' +
-                    (isWish ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-pink-950 text-pink-300 border border-pink-500/50">' + (curr === 'USD' ? '💖 Wishlist' : (curr === 'JPY' ? '💖 欲しいもの' : '💖 내 위시리스트')) + '</span>' : '') +
-                    '<span class="text-[11px] text-slate-500 font-mono hidden sm:inline">' + safeTime + '</span>' +
+                    '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 text-cyan-300 whitespace-nowrap shrink-0">' + safeDate + '</span>' +
+                    '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border whitespace-nowrap shrink-0 ' + catBadgeClass + '">' + safeCatName + '</span>' +
+                    (isWish ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-pink-950 text-pink-300 border border-pink-500/50 whitespace-nowrap shrink-0">' + (curr === 'USD' ? '💖 Wishlist' : (curr === 'JPY' ? '💖 欲しいもの' : '💖 내 위시리스트')) + '</span>' : '') +
+                    '<span class="text-[11px] text-slate-500 font-mono hidden sm:inline whitespace-nowrap">' + safeTime + '</span>' +
                   '</div>' +
-                  '<div class="text-xs sm:text-sm font-bold ' + (isWish ? 'text-pink-200' : 'text-white') + ' group-hover:text-cyan-300 transition-colors truncate cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
+                  '<div class="text-xs sm:text-sm font-bold leading-snug ' + (isWish ? 'text-pink-200' : 'text-white') + ' group-hover:text-cyan-300 transition-colors line-clamp-2 sm:line-clamp-1 cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
                     safeName +
                   '</div>' +
-                  '<div class="text-[11px] text-slate-400 mt-0.5 font-mono flex items-center gap-2">' +
+                  '<div class="text-[11px] text-slate-400 mt-0.5 font-mono flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-0.5">' +
                     priceHtml +
                     '<span class="text-slate-600 hidden sm:inline">•</span>' +
                     '<span class="text-slate-500 hidden sm:inline truncate" title="' + safeNote + '">' + safeNote + '</span>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="flex items-center gap-1.5 shrink-0">' +
-                '<button onclick="window.addToGoogleCalendar(\'' + safeItemId + '\', event)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950/80 text-slate-400 hover:text-cyan-300 text-xs border border-slate-800 hover:border-cyan-500/40 transition-colors" title="' + (curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록')) + '">📅</button>' +
-                '<button onclick="window.toggleRadarWishlist(\'' + safeItemId + '\', event)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ' + wishBtnClass + '">' +
+              '<div class="flex items-center justify-end gap-1.5 shrink-0 pt-2 border-t border-slate-800/80 sm:pt-0 sm:border-t-0">' +
+                '<button onclick="window.addToGoogleCalendar(\'' + safeItemId + '\', event)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950/80 text-slate-400 hover:text-cyan-300 text-xs border border-slate-800 hover:border-cyan-500/40 transition-colors whitespace-nowrap shrink-0" title="' + (curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록')) + '">📅</button>' +
+                '<button onclick="window.toggleRadarWishlist(\'' + safeItemId + '\', event)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all whitespace-nowrap shrink-0 ' + wishBtnClass + '">' +
                   (isWish ? '<span>' + (t.radarWishDone || '💖 찜 완료') + '</span>' : '<span>' + (t.radarWishDo || '🤍 찜하기') + '</span>') +
                 '</button>' +
-                '<button onclick="window.openKitModal(\'' + safeItemId + '\')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition-colors" title="도감 상세 모달 열기">' +
+                '<button onclick="window.openKitModal(\'' + safeItemId + '\')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition-colors whitespace-nowrap shrink-0" title="도감 상세 모달 열기">' +
                   (t.radarDexBtn || '도감 ›') +
                 '</button>' +
               '</div>' +
@@ -6807,14 +6807,29 @@
           return;
         }
 
+        function formatRestockDate(rawDate, curr) {
+          const s = String(rawDate || '').trim();
+          if (!s) return '';
+          let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (m) return m[2] + '/' + m[3];
+          m = s.match(/^(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/);
+          if (m) return String(m[1]).padStart(2, '0') + '/' + String(m[2]).padStart(2, '0');
+          m = s.match(/^(\d{1,2})月(\d{1,2})日/);
+          if (m) return String(m[1]).padStart(2, '0') + '/' + String(m[2]).padStart(2, '0');
+          m = s.match(/^([A-Za-z]{3,9}\.?\s+\d{1,2})(?:\s*\([^)]*\))?/);
+          if (m) return m[1];
+          return s;
+        }
+
         const badgeLbl = curr === 'USD' ? 'Estimate' : (curr === 'JPY' ? '再販参考' : '재입고 추정');
         rsList.innerHTML = collected.map(it => {
           const safeItemId = String(it.id || '').replace(/[^A-Za-z0-9_-]/g, '');
           const safeName = typeof escapeHtml === 'function' ? escapeHtml(it.name) : String(it.name).replace(/</g, '&lt;');
-          const safeDate = typeof escapeHtml === 'function' ? escapeHtml(String(it.date).slice(0, 10)) : String(it.date).slice(0, 10);
+          const fmtDate = formatRestockDate(it.date, curr);
+          const safeDate = typeof escapeHtml === 'function' ? escapeHtml(fmtDate) : fmtDate;
           return '<button type="button" onclick="window.openKitModal(\'' + safeItemId + '\')" class="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity">' +
             '<span class="flex items-center gap-2 min-w-0">' +
-              '<span class="font-mono text-xs font-bold gs-accent-text shrink-0">' + safeDate + '</span>' +
+              '<span class="font-mono text-xs font-bold gs-accent-text shrink-0 whitespace-nowrap">' + safeDate + '</span>' +
               '<span class="text-sm font-semibold truncate">' + safeName + '</span>' +
             '</span>' +
             '<span class="text-[11px] font-semibold px-2 py-0.5 rounded gs-surface-2 border gs-muted-text shrink-0">' + badgeLbl + '</span>' +

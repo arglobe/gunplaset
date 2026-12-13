@@ -5316,7 +5316,7 @@
           '&details=' + encodeURIComponent(eventDetails) +
           '&location=' + encodeURIComponent(locationStr);
 
-        window.open(gCalUrl, '_blank');
+        window.open(gCalUrl, '_blank', 'noopener,noreferrer');
         showToast(curr === 'USD' ? '📅 Google Calendar event opened in new tab!' : (curr === 'JPY' ? '📅 Googleカレンダーの登録画面を開きました' : '📅 구글 캘린더 일정 등록 창이 열렸습니다.'));
       };
 
@@ -5493,11 +5493,11 @@
             const collapsedWishText = typeof t.radarWishCollapsed === 'function' ? t.radarWishCollapsed(wishItems.length) : ('💖 ' + wishItems.length);
             miniSummary.innerHTML = '<span class="text-pink-400 font-bold">' + collapsedWishText + '</span>' +
               '<span class="text-slate-500">|</span>' +
-              '<span class="text-slate-400">' + (t.radarTotalBudget || 'Budget:') + ' <strong class="text-yellow-400 font-mono">' + budgetFormatted + '</strong>' + unconfirmedSuffix + '</span>' +
+              '<span class="text-slate-400">' + (t.radarTotalBudget || 'Budget:') + ' <strong class="text-yellow-400 font-mono">' + escapeHtml(budgetFormatted) + '</strong>' + unconfirmedSuffix + '</span>' +
               '<span class="text-slate-500 hidden sm:inline">|</span>' +
-              '<span class="text-slate-400 hidden sm:inline">' + (t.radarEarliest || 'Earliest:') + ' <strong class="text-cyan-400 font-mono">' + wishItems[0].date + ' ' + wishItems[0].name.slice(0, 20) + '...</strong></span>';
+              '<span class="text-slate-400 hidden sm:inline">' + (t.radarEarliest || 'Earliest:') + ' <strong class="text-cyan-400 font-mono">' + escapeHtml(wishItems[0].date) + ' ' + escapeHtml(String(wishItems[0].name || '').slice(0, 20)) + '...</strong></span>';
           } else {
-            miniSummary.innerHTML = '<span class="text-cyan-400 font-bold">' + monthData.label + '</span>' +
+            miniSummary.innerHTML = '<span class="text-cyan-400 font-bold">' + escapeHtml(monthData.label) + '</span>' +
               '<span class="text-slate-500">|</span>' +
               '<span class="text-slate-400">' + (allItems.length > 0 ? (allItems.length + ' items') : (curr === 'USD' ? 'Official schedule pending' : (curr === 'JPY' ? '公式スケジュール発表待ち' : '공식 스케줄 발표 대기 중'))) + '</span>';
           }
@@ -5577,41 +5577,61 @@
                 '<span class="text-slate-500 text-[10px]">(MSRP)</span>';
             }
 
-            const itemIdNum = parseInt(item.id, 10);
-            const defaultBoxartCdn = (itemIdNum < 5000) ? ('https://gunpla.fyi/images/boxarts/' + item.id + '.jpeg') : (item.img || '');
-            const isWeb = window.location.protocol.startsWith('http');
-            const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[item.id];
-            let radarImgUrl = item.img || (dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url)) || defaultBoxartCdn;
+            const safeItemId = String(item.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+            const itemIdNum = parseInt(safeItemId, 10);
+            const isSafeImgPath = (u) => {
+              if (!u || typeof u !== 'string') return false;
+              const s = u.trim();
+              if (/^images\/[A-Za-z0-9._/-]+$/.test(s)) return true;
+              try {
+                const parsed = new URL(s);
+                return parsed.protocol === 'https:';
+              } catch (e) { return false; }
+            };
+            const rawItemImg = isSafeImgPath(item.img) ? item.img.trim() : '';
+            const defaultBoxartCdn = (itemIdNum < 5000 && safeItemId) ? ('https://gunpla.fyi/images/boxarts/' + safeItemId + '.jpeg') : rawItemImg;
+            const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[safeItemId];
+            const dbCandidate = dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url);
+            const safeDbImg = isSafeImgPath(dbCandidate) ? dbCandidate.trim() : '';
+            const radarImgUrl = rawItemImg || safeDbImg || defaultBoxartCdn;
+            const safeImgSrc = escapeHtml(radarImgUrl);
+            const safeFallbackSrc = escapeHtml(defaultBoxartCdn !== radarImgUrl ? defaultBoxartCdn : '');
+            const safeGrade = escapeHtml(item.grade);
+            const safeDate = escapeHtml(item.date);
+            const safeCatName = escapeHtml(item.catName);
+            const safeTime = escapeHtml(item.time);
+            const safeName = escapeHtml(item.name);
+            const safeNote = escapeHtml(item.note);
 
             html += '<div class="group p-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ' + cardBg + '">' +
               '<div class="flex items-center gap-3 min-w-0">' +
-                '<div class="relative w-14 h-14 rounded-lg overflow-hidden bg-slate-900 border ' + (isWish ? 'border-pink-500/40' : 'border-slate-800') + ' shrink-0 p-1 flex items-center justify-center cursor-pointer" onclick="window.openKitModal(\'' + item.id + '\')">' +
-                  '<img src="' + radarImgUrl + '" data-fallback="' + (defaultBoxartCdn !== radarImgUrl ? defaultBoxartCdn : '') + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; }">' +
-                  '<span class="absolute bottom-0.5 left-0.5 px-1 rounded text-[8px] font-mono font-bold bg-slate-950/90 text-cyan-300 border border-slate-800">' + item.grade + '</span>' +
+                '<div class="relative w-14 h-14 rounded-lg overflow-hidden bg-slate-900 border ' + (isWish ? 'border-pink-500/40' : 'border-slate-800') + ' shrink-0 p-1 flex items-center justify-center cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
+                  '<img src="' + safeImgSrc + '" data-fallback="' + safeFallbackSrc + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; }">' +
+                  '<span class="absolute bottom-0.5 left-0.5 px-1 rounded text-[8px] font-mono font-bold bg-slate-950/90 text-cyan-300 border border-slate-800">' + safeGrade + '</span>' +
                 '</div>' +
                 '<div class="min-w-0">' +
                   '<div class="flex flex-wrap items-center gap-1.5 mb-1">' +
-                    '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 text-cyan-300">' + item.date + '</span>' +
-                    '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border ' + catBadgeClass + '">' + item.catName + '</span>' +
+                    '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 text-cyan-300">' + safeDate + '</span>' +
+                    '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border ' + catBadgeClass + '">' + safeCatName + '</span>' +
                     (isWish ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-pink-950 text-pink-300 border border-pink-500/50">' + (curr === 'USD' ? '💖 Wishlist' : (curr === 'JPY' ? '💖 欲しいもの' : '💖 내 위시리스트')) + '</span>' : '') +
-                    '<span class="text-[11px] text-slate-500 font-mono hidden sm:inline">' + item.time + '</span>' +
+                    '<span class="text-[11px] text-slate-500 font-mono hidden sm:inline">' + safeTime + '</span>' +
                   '</div>' +
-                  '<div class="text-xs sm:text-sm font-bold ' + (isWish ? 'text-pink-200' : 'text-white') + ' group-hover:text-cyan-300 transition-colors truncate cursor-pointer" onclick="window.openKitModal(\'' + item.id + '\')">' +
-                    item.name +
+                  '<div class="text-xs sm:text-sm font-bold ' + (isWish ? 'text-pink-200' : 'text-white') + ' group-hover:text-cyan-300 transition-colors truncate cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
+                    safeName +
                   '</div>' +
                   '<div class="text-[11px] text-slate-400 mt-0.5 font-mono flex items-center gap-2">' +
                     priceHtml +
                     '<span class="text-slate-600 hidden sm:inline">•</span>' +
-                    '<span class="text-slate-500 hidden sm:inline truncate" title="' + item.note + '">' + item.note + '</span>' +
+                    '<span class="text-slate-500 hidden sm:inline truncate" title="' + safeNote + '">' + safeNote + '</span>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="flex items-center gap-1.5 shrink-0">' +
-                '<button onclick="window.addToGoogleCalendar(\'' + item.id + '\', event)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950/80 text-slate-400 hover:text-cyan-300 text-xs border border-slate-800 hover:border-cyan-500/40 transition-colors" title="' + (curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록')) + '">📅</button>' +
-                '<button onclick="window.toggleRadarWishlist(\'' + item.id + '\', event)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ' + wishBtnClass + '">' +
+                '<button onclick="window.addToGoogleCalendar(\'' + safeItemId + '\', event)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950/80 text-slate-400 hover:text-cyan-300 text-xs border border-slate-800 hover:border-cyan-500/40 transition-colors" title="' + (curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록')) + '">📅</button>' +
+                '<button onclick="window.toggleRadarWishlist(\'' + safeItemId + '\', event)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ' + wishBtnClass + '">' +
                   (isWish ? '<span>' + (t.radarWishDone || '💖 찜 완료') + '</span>' : '<span>' + (t.radarWishDo || '🤍 찜하기') + '</span>') +
                 '</button>' +
-                '<button onclick="window.openKitModal(\'' + item.id + '\')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition-colors" title="도감 상세 모달 열기">' +
+                '<button onclick="window.openKitModal(\'' + safeItemId + '\')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition-colors" title="도감 상세 모달 열기">' +
                   (t.radarDexBtn || '도감 ›') +
                 '</button>' +
               '</div>' +

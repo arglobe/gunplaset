@@ -6564,115 +6564,6 @@
         } catch(e) {}
       }
 
-      window.openSupportModal = function() {
-        const qrImg = document.getElementById('kakaopay-qr-img');
-        if (qrImg && qrImg.dataset && qrImg.dataset.qrSrc && qrImg.getAttribute('src') !== qrImg.dataset.qrSrc) {
-          qrImg.src = qrImg.dataset.qrSrc;
-        }
-        const modal = document.getElementById('support-qr-modal');
-        if (modal) {
-          modal.classList.remove('hidden');
-          document.body.style.overflow = 'hidden';
-        }
-      };
-
-      window.closeSupportModal = function(e) {
-        if (e && e.target && e.target.id !== 'support-qr-modal') return;
-        const modal = document.getElementById('support-qr-modal');
-        if (modal) {
-          modal.classList.add('hidden');
-          document.body.style.overflow = 'auto';
-        }
-      };
-
-      function setNavSupportPopoverOpen(isOpen) {
-        const btn = document.getElementById('btn-nav-support');
-        const pop = document.getElementById('nav-support-popover');
-        if (!btn || !pop) return;
-        pop.classList.toggle('hidden', !isOpen);
-        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      }
-
-      function updateNavSupportUI() {
-        const curr = state.currency || 'KRW';
-        const lblFull = document.getElementById('nav-support-label');
-        const lblShort = document.getElementById('nav-support-label-short');
-        const popTitle = document.getElementById('nav-support-pop-title');
-        const popBadge = document.getElementById('nav-support-pop-badge');
-        const popDesc = document.getElementById('nav-support-pop-desc');
-        const popKr = document.getElementById('nav-support-pop-kr');
-        const popGlobal = document.getElementById('nav-support-pop-global');
-        const qrLbl = document.getElementById('nav-support-qr-label');
-        const globalTxt = document.getElementById('nav-support-pop-global-text');
-
-        if (curr === 'USD') {
-          if (lblFull) lblFull.textContent = 'Support GunplaSet';
-          if (lblShort) lblShort.textContent = 'Tip';
-          if (popTitle) popTitle.textContent = 'Support GunplaSet';
-          if (popBadge) popBadge.textContent = 'Voluntary Support';
-          if (popDesc) popDesc.textContent = 'Free, popup-free Gunpla archive. Your support helps cover hosting and weekly DB updates.';
-          if (globalTxt) globalTxt.textContent = 'Global support (Ko-fi / Buy Me a Coffee) is opening soon. Thank you!';
-        } else if (curr === 'JPY') {
-          if (lblFull) lblFull.textContent = 'GunplaSetを応援';
-          if (lblShort) lblShort.textContent = '応援';
-          if (popTitle) popTitle.textContent = 'GunplaSetを応援する';
-          if (popBadge) popBadge.textContent = '任意サポート';
-          if (popDesc) popDesc.textContent = 'ポップアップ・広告なしの無料ガンプラ図鑑を運営しています。応援はサーバー維持と毎週のDB更新に活用されます。';
-          if (globalTxt) globalTxt.textContent = 'グローバル応援（Ko-fi / Buy Me a Coffee）は近日公開予定です。いつもありがとうございます！';
-        } else {
-          if (lblFull) lblFull.textContent = '건프라셋 후원하기';
-          if (lblShort) lblShort.textContent = '후원';
-          if (popTitle) popTitle.textContent = '건프라셋 후원하기';
-          if (popBadge) popBadge.textContent = '자발적 후원';
-          if (popDesc) popDesc.textContent = '팝업·광고 없는 무료 건프라 아카이브를 운영하고 있습니다. 커피 한 잔의 응원은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.';
-          if (qrLbl) qrLbl.textContent = '카카오페이 QR 보기';
-        }
-
-        if (popKr && popGlobal) {
-          popKr.classList.toggle('hidden', curr !== 'KRW');
-          popGlobal.classList.toggle('hidden', curr === 'KRW');
-        }
-      }
-
-      let navSupportPopoverBound = false;
-      function bindNavSupportPopover() {
-        if (navSupportPopoverBound) return;
-        const wrap = document.getElementById('nav-support-wrap');
-        const btn = document.getElementById('btn-nav-support');
-        const pop = document.getElementById('nav-support-popover');
-        const qrBtn = document.getElementById('btn-nav-support-qr');
-        if (!wrap || !btn || !pop) return;
-        navSupportPopoverBound = true;
-
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const willOpen = pop.classList.contains('hidden');
-          setNavSupportPopoverOpen(willOpen);
-        });
-
-        if (qrBtn) {
-          qrBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setNavSupportPopoverOpen(false);
-            if ((state.currency || 'KRW') === 'KRW') {
-              window.openSupportModal();
-            }
-          });
-        }
-
-        document.addEventListener('click', (e) => {
-          if (!pop.classList.contains('hidden') && !wrap.contains(e.target)) {
-            setNavSupportPopoverOpen(false);
-          }
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !pop.classList.contains('hidden')) {
-            setNavSupportPopoverOpen(false);
-          }
-        });
-      }
-
       const GBASE_STORE_STORAGE_KEY = 'gunplaset_fav_gbase_store';
       const GBASE_ALLOWED_STORES = ['all','판교점','아이파크점','코엑스점','고양점','수원점','대전점','대구점','센텀시티점','서면점','펀스퀘어'];
       let rightRadarTab = 'store';
@@ -6737,8 +6628,6 @@
         const storeSelect = document.getElementById('gbase-store-select');
         const tabStoreBtn = document.getElementById('tab-btn-store-notice');
         const tabRestockBtn = document.getElementById('tab-btn-restock-est');
-
-        updateNavSupportUI();
 
         const isKrStoreTab = (curr === 'KRW' && rightRadarTab === 'store');
         if (rsTitle) {
@@ -7040,7 +6929,6 @@
       try {
         init();
         syncThemeButtonUI();
-        bindNavSupportPopover();
         renderRestockRadar();
         hydrateRadarOverlay();
       } catch(e) {
@@ -7049,7 +6937,6 @@
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
           init();
-          bindNavSupportPopover();
         });
       }
       window.addEventListener('load', () => {

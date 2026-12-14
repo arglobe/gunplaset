@@ -79,6 +79,41 @@
         if (state.activeView === 'analytics') {
           renderAnalytics();
         }
+        if (state.selectedKit && String(state.selectedKit.id) === String(id)) {
+          syncModalQtyDisplay(id);
+        }
+      }
+
+      function syncModalQtyDisplay(id) {
+        const modal = document.getElementById('kit-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (!state.selectedKit || String(state.selectedKit.id) !== String(id)) return;
+        const item = getItem(id);
+        const b = item.backlog || 0;
+        const p = item.inProgress || 0;
+        const u = item.built || 0;
+        const total = b + p + u;
+        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+
+        const elTotal = document.getElementById('modal-qty-total');
+        if (elTotal) elTotal.textContent = t.modalTotal(total);
+
+        const pairs = [
+          { qtyId: 'modal-qty-backlog', btnId: 'modal-btn-backlog-minus', val: b },
+          { qtyId: 'modal-qty-inprogress', btnId: 'modal-btn-inprogress-minus', val: p },
+          { qtyId: 'modal-qty-built', btnId: 'modal-btn-built-minus', val: u }
+        ];
+        pairs.forEach(entry => {
+          const qEl = document.getElementById(entry.qtyId);
+          if (qEl) qEl.textContent = String(entry.val);
+          const mBtn = document.getElementById(entry.btnId);
+          if (mBtn) {
+            const isZero = entry.val <= 0;
+            mBtn.disabled = isZero;
+            mBtn.classList.toggle('opacity-30', isZero);
+            mBtn.classList.toggle('cursor-not-allowed', isZero);
+          }
+        });
       }
 
       window.openAuthPromptModal = function() {
@@ -430,7 +465,7 @@
           modalStatusTitle: '현재 내 보유 현황',
           modalTotal: (cnt) => '총 ' + cnt + '개',
           modalBacklog: '📦 새것:',
-          modalInProgress: '⚙️ 조립/부품:',
+          modalInProgress: '⚙️ 조립중:',
           modalBuilt: '🔨 완료:',
           modalNotesLabel: '소장품 개인 메모 / 보관 장소',
           modalNotesPlaceholder: '예: 창고 2번 박스 보관, 도색/개조 부품용 등',
@@ -529,7 +564,7 @@
           modalStatusTitle: '現在の所蔵状況',
           modalTotal: (cnt) => '計 ' + cnt + '個',
           modalBacklog: '📦 新品:',
-          modalInProgress: '⚙️ 組立/パーツ:',
+          modalInProgress: '⚙️ 組立中:',
           modalBuilt: '🔨 完了:',
           modalNotesLabel: '個人メモ / 保管場所',
           modalNotesPlaceholder: '例: 押入れ2番箱、改造・塗装用など',
@@ -2378,6 +2413,10 @@
         const p = item.inProgress || 0;
         const u = item.built || 0;
         const total = b + p + u;
+        const safeItemId = String(kit.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+        const lblModalBacklog = String(t.modalBacklog || '').replace(/:\s*$/, '');
+        const lblModalInProgress = String(t.modalInProgress || '').replace(/:\s*$/, '');
+        const lblModalBuilt = String(t.modalBuilt || '').replace(/:\s*$/, '');
 
         const krwInfo = getKitPriceInfo(kit, 'KRW');
         const jpyInfo = getKitPriceInfo(kit, 'JPY');
@@ -2465,12 +2504,33 @@
                 ('<div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 mb-3 text-xs">' +
                   '<div class="font-bold text-cyan-400 mb-1.5 flex justify-between">' +
                     '<span>' + t.modalStatusTitle + '</span>' +
-                    '<span class="text-white font-mono font-bold">' + t.modalTotal(total) + '</span>' +
+                    '<span id="modal-qty-total" class="text-white font-mono font-bold">' + t.modalTotal(total) + '</span>' +
                   '</div>' +
-                  '<div class="grid grid-cols-3 gap-2 text-center text-[11px] font-mono">' +
-                    '<div class="bg-slate-950 p-1.5 rounded-lg border border-cyan-500/20 text-cyan-300">' + t.modalBacklog + ' <b>' + b + '</b></div>' +
-                    '<div class="bg-slate-950 p-1.5 rounded-lg border border-amber-500/20 text-amber-300">' + t.modalInProgress + ' <b>' + p + '</b></div>' +
-                    '<div class="bg-slate-950 p-1.5 rounded-lg border border-emerald-500/20 text-emerald-300">' + t.modalBuilt + ' <b>' + u + '</b></div>' +
+                  '<div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-[11px] font-mono">' +
+                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-cyan-500/20 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + lblModalBacklog + '</span>' +
+                      '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
+                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<b id="modal-qty-backlog" class="min-w-[1.1rem] text-center text-xs font-mono">' + b + '</b>' +
+                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-5 h-5 rounded-md bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-amber-500/20 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + lblModalInProgress + '</span>' +
+                      '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
+                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<b id="modal-qty-inprogress" class="min-w-[1.1rem] text-center text-xs font-mono">' + p + '</b>' +
+                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-5 h-5 rounded-md bg-amber-600/30 hover:bg-amber-500/40 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-emerald-500/20 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + lblModalBuilt + '</span>' +
+                      '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
+                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<b id="modal-qty-built" class="min-w-[1.1rem] text-center text-xs font-mono">' + u + '</b>' +
+                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-5 h-5 rounded-md bg-emerald-600/30 hover:bg-emerald-500/40 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
+                      '</div>' +
+                    '</div>' +
                   '</div>' +
                 '</div>')) +
               '<div class="space-y-2">' +
@@ -2733,14 +2793,14 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "12.03 (목) 오픈",
-                                                  "time":  "예약 품절 (27년 2월 출고)",
+                                                  "time":  "예약 접수중 (27년 2월 출고)",
                                                   "krw":  40800,
                                                   "jpy":  3740,
                                                   "usd":  34,
-                                                  "note":  "반다이남코코리아몰 12/03 예약 오픈 (현재 품절, 27년 2월 출고 예정)",
+                                                  "note":  "반다이남코코리아몰 12/03 예약 오픈 (현재 예약 가능, 27년 2월 출고 예정)",
                                                   "img":  "images/5288_1.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=94426696",
-                                                  "verifiedAt":  "2026-12-06T08:33:00Z"
+                                                  "verifiedAt":  "2026-12-14T05:32:36Z"
                                               },
                                               {
                                                   "id":  "2267",
@@ -2994,14 +3054,14 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "11.12 (목) 오픈",
-                                                  "time":  "예약 마감 (품절)",
+                                                  "time":  "예약 예약 접수중 (예약 접수중)",
                                                   "krw":  128400,
                                                   "jpy":  11770,
                                                   "usd":  107,
                                                   "note":  "반다이남코코리아몰 11/12 예약 오픈 (품절 마감, 27년 2월 출고 예정)",
                                                   "img":  "images/5295_1.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=81917816",
-                                                  "verifiedAt":  "2026-11-14T04:05:00Z"
+                                                  "verifiedAt":  "2026-12-14T05:32:36Z"
                                               },
                                               {
                                                   "id":  "4004",
@@ -6504,115 +6564,6 @@
         } catch(e) {}
       }
 
-      window.openSupportModal = function() {
-        const qrImg = document.getElementById('kakaopay-qr-img');
-        if (qrImg && qrImg.dataset && qrImg.dataset.qrSrc && qrImg.getAttribute('src') !== qrImg.dataset.qrSrc) {
-          qrImg.src = qrImg.dataset.qrSrc;
-        }
-        const modal = document.getElementById('support-qr-modal');
-        if (modal) {
-          modal.classList.remove('hidden');
-          document.body.style.overflow = 'hidden';
-        }
-      };
-
-      window.closeSupportModal = function(e) {
-        if (e && e.target && e.target.id !== 'support-qr-modal') return;
-        const modal = document.getElementById('support-qr-modal');
-        if (modal) {
-          modal.classList.add('hidden');
-          document.body.style.overflow = 'auto';
-        }
-      };
-
-      function setNavSupportPopoverOpen(isOpen) {
-        const btn = document.getElementById('btn-nav-support');
-        const pop = document.getElementById('nav-support-popover');
-        if (!btn || !pop) return;
-        pop.classList.toggle('hidden', !isOpen);
-        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      }
-
-      function updateNavSupportUI() {
-        const curr = state.currency || 'KRW';
-        const lblFull = document.getElementById('nav-support-label');
-        const lblShort = document.getElementById('nav-support-label-short');
-        const popTitle = document.getElementById('nav-support-pop-title');
-        const popBadge = document.getElementById('nav-support-pop-badge');
-        const popDesc = document.getElementById('nav-support-pop-desc');
-        const popKr = document.getElementById('nav-support-pop-kr');
-        const popGlobal = document.getElementById('nav-support-pop-global');
-        const qrLbl = document.getElementById('nav-support-qr-label');
-        const globalTxt = document.getElementById('nav-support-pop-global-text');
-
-        if (curr === 'USD') {
-          if (lblFull) lblFull.textContent = 'Support GunplaSet';
-          if (lblShort) lblShort.textContent = 'Tip';
-          if (popTitle) popTitle.textContent = 'Support GunplaSet';
-          if (popBadge) popBadge.textContent = 'Voluntary Support';
-          if (popDesc) popDesc.textContent = 'Free, popup-free Gunpla archive. Your support helps cover hosting and weekly DB updates.';
-          if (globalTxt) globalTxt.textContent = 'Global support (Ko-fi / Buy Me a Coffee) is opening soon. Thank you!';
-        } else if (curr === 'JPY') {
-          if (lblFull) lblFull.textContent = 'GunplaSetを応援';
-          if (lblShort) lblShort.textContent = '応援';
-          if (popTitle) popTitle.textContent = 'GunplaSetを応援する';
-          if (popBadge) popBadge.textContent = '任意サポート';
-          if (popDesc) popDesc.textContent = 'ポップアップ・広告なしの無料ガンプラ図鑑を運営しています。応援はサーバー維持と毎週のDB更新に活用されます。';
-          if (globalTxt) globalTxt.textContent = 'グローバル応援（Ko-fi / Buy Me a Coffee）は近日公開予定です。いつもありがとうございます！';
-        } else {
-          if (lblFull) lblFull.textContent = '건프라셋 후원하기';
-          if (lblShort) lblShort.textContent = '후원';
-          if (popTitle) popTitle.textContent = '건프라셋 후원하기';
-          if (popBadge) popBadge.textContent = '자발적 후원';
-          if (popDesc) popDesc.textContent = '팝업·광고 없는 무료 건프라 아카이브를 운영하고 있습니다. 커피 한 잔의 응원은 서버 유지와 매주 신제품 DB 갱신에 쓰입니다.';
-          if (qrLbl) qrLbl.textContent = '카카오페이 QR 보기';
-        }
-
-        if (popKr && popGlobal) {
-          popKr.classList.toggle('hidden', curr !== 'KRW');
-          popGlobal.classList.toggle('hidden', curr === 'KRW');
-        }
-      }
-
-      let navSupportPopoverBound = false;
-      function bindNavSupportPopover() {
-        if (navSupportPopoverBound) return;
-        const wrap = document.getElementById('nav-support-wrap');
-        const btn = document.getElementById('btn-nav-support');
-        const pop = document.getElementById('nav-support-popover');
-        const qrBtn = document.getElementById('btn-nav-support-qr');
-        if (!wrap || !btn || !pop) return;
-        navSupportPopoverBound = true;
-
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const willOpen = pop.classList.contains('hidden');
-          setNavSupportPopoverOpen(willOpen);
-        });
-
-        if (qrBtn) {
-          qrBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setNavSupportPopoverOpen(false);
-            if ((state.currency || 'KRW') === 'KRW') {
-              window.openSupportModal();
-            }
-          });
-        }
-
-        document.addEventListener('click', (e) => {
-          if (!pop.classList.contains('hidden') && !wrap.contains(e.target)) {
-            setNavSupportPopoverOpen(false);
-          }
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !pop.classList.contains('hidden')) {
-            setNavSupportPopoverOpen(false);
-          }
-        });
-      }
-
       const GBASE_STORE_STORAGE_KEY = 'gunplaset_fav_gbase_store';
       const GBASE_ALLOWED_STORES = ['all','판교점','아이파크점','코엑스점','고양점','수원점','대전점','대구점','센텀시티점','서면점','펀스퀘어'];
       let rightRadarTab = 'store';
@@ -6677,8 +6628,6 @@
         const storeSelect = document.getElementById('gbase-store-select');
         const tabStoreBtn = document.getElementById('tab-btn-store-notice');
         const tabRestockBtn = document.getElementById('tab-btn-restock-est');
-
-        updateNavSupportUI();
 
         const isKrStoreTab = (curr === 'KRW' && rightRadarTab === 'store');
         if (rsTitle) {
@@ -6980,7 +6929,6 @@
       try {
         init();
         syncThemeButtonUI();
-        bindNavSupportPopover();
         renderRestockRadar();
         hydrateRadarOverlay();
       } catch(e) {
@@ -6989,7 +6937,6 @@
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
           init();
-          bindNavSupportPopover();
         });
       }
       window.addEventListener('load', () => {

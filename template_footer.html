@@ -3555,11 +3555,11 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "10.27 (화) 오픈",
-                                                  "time":  "예약 접수중 (~11/29)",
+                                                  "time":  "예약 마감 (11/29 마감)",
                                                   "krw":  31200,
                                                   "jpy":  2860,
                                                   "usd":  26,
-                                                  "note":  "반다이남코코리아몰 10/27 예약 오픈 (26년 12월 출고 예정, 현재 예약 가능)",
+                                                  "note":  "반다이남코코리아몰 10/27 예약 오픈 (11/29 예약 마감, 26년 12월 출고)",
                                                   "img":  "images/5287_2.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=793480",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
@@ -3571,11 +3571,11 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "10.27 (화) 오픈",
-                                                  "time":  "예약 접수중 (~11/29)",
+                                                  "time":  "예약 마감 (11/29 마감)",
                                                   "krw":  70800,
                                                   "jpy":  5940,
                                                   "usd":  54,
-                                                  "note":  "반다이남코코리아몰 10/27 예약 오픈 (26년 12월 출고 예정, 현재 예약 가능)",
+                                                  "note":  "반다이남코코리아몰 10/27 예약 오픈 (11/29 예약 마감, 26년 12월 출고)",
                                                   "img":  "https://images.gunplacentral.com/prod/data/images/mg-1100-qubeley-embellir/stock/mg-1100-qubeley-embellir-stock-1752199610465-5eca270c.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=38849649",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
@@ -3587,11 +3587,11 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "10.27 (화) 오픈",
-                                                  "time":  "예약 접수중 (~11/29)",
+                                                  "time":  "예약 마감 (11/29 마감)",
                                                   "krw":  58800,
                                                   "jpy":  4840,
                                                   "usd":  44,
-                                                  "note":  "반다이남코코리아몰 10/27 예약 오픈 (26년 12월 출고 예정, 현재 예약 가능)",
+                                                  "note":  "반다이남코코리아몰 10/27 예약 오픈 (11/29 예약 마감, 26년 12월 출고)",
                                                   "img":  "https://gunpla.fyi/images/boxarts/2559.jpeg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=58907014",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
@@ -3651,11 +3651,11 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "10월 예약 진행",
-                                                  "time":  "예약 접수중 (~11/29)",
+                                                  "time":  "예약 마감 (11/29 마감)",
                                                   "krw":  58800,
                                                   "jpy":  5390,
                                                   "usd":  49,
-                                                  "note":  "반다이남코코리아몰 예약 접수중 (26년 12월 출고 예정)",
+                                                  "note":  "반다이남코코리아몰 11/29 예약 마감 (26년 12월 출고)",
                                                   "img":  "images/5289_2.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=19176242",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
@@ -5193,6 +5193,25 @@
         }
       } catch(e) {}
 
+      function isClubGItemPurchasable(item, monthKey) {
+        if (!item) return false;
+        const rawSourceUrl = typeof item.officialSourceUrl === 'string' ? item.officialSourceUrl.trim() : '';
+        if (!/^https:\/\/www\.bnkrmall\.co\.kr\/goods\/detail\.do\?gno=\d+$/.test(rawSourceUrl)) return false;
+        const timeStr = String(item.time || '');
+        if (!/예약\s*접수중|판매중|구매진행중/.test(timeStr) || /품절|마감|종료|출고/.test(timeStr)) return false;
+        const mClose = timeStr.match(/~\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
+        if (mClose) {
+          const openYr = (monthKey && /^\d{4}/.test(monthKey)) ? parseInt(monthKey.slice(0, 4), 10) : new Date().getFullYear();
+          const openMo = (monthKey && /^\d{4}-\d{2}/.test(monthKey)) ? parseInt(monthKey.slice(5, 7), 10) : (new Date().getMonth() + 1);
+          const closeMo = parseInt(mClose[1], 10);
+          const closeDy = parseInt(mClose[2], 10);
+          const closeYr = (closeMo < openMo) ? (openYr + 1) : openYr;
+          const closeEnd = new Date(closeYr, closeMo - 1, closeDy, 23, 59, 59);
+          if (!isNaN(closeEnd.getTime()) && Date.now() > closeEnd.getTime()) return false;
+        }
+        return true;
+      }
+
       function populateRadarDropdown() {
         const select = document.getElementById('radar-month-dropdown');
         if (!select) return;
@@ -5215,14 +5234,32 @@
         const nextMonthKey = nextDate.getFullYear() + '-' + String(nextDate.getMonth() + 1).padStart(2, '0');
 
         const currentVal = radarState.currentMonthKey || 'latest';
-        const latestOptLbl = curr === 'USD' ? '⚡ Latest (Recent 4)' : (curr === 'JPY' ? '⚡ Latest (直近4選)' : '⚡ 현재 예약 가능 · 최신 4선');
+        let activeBuyCount = 0;
+        if (curr === 'KRW') {
+          const seenBuyIds = new Set();
+          Object.entries(localeRadar).forEach(([mKey, mObj]) => {
+            if (mObj && Array.isArray(mObj.items)) {
+              mObj.items.forEach(it => {
+                if (it && it.id && !seenBuyIds.has(it.id) && isClubGItemPurchasable(it, mKey)) {
+                  seenBuyIds.add(it.id);
+                  activeBuyCount++;
+                }
+              });
+            }
+          });
+        }
+        const latestOptLbl = curr === 'USD'
+          ? '⚡ Latest (Recent 10)'
+          : (curr === 'JPY'
+            ? '⚡ Latest (直近10件)'
+            : ('⚡ 현재 예약 가능 (' + (activeBuyCount > 0 ? (activeBuyCount + '개') : '전체') + ')'));
         let html = '<option value="latest"' + (currentVal === 'latest' ? ' selected' : '') + '>' + latestOptLbl + '</option>';
         sortedMonths.forEach(m => {
           const isThisMonth = m === thisMonthKey;
           const isLastMonth = m === lastMonthKey;
           const isNextMonth = m === nextMonthKey;
-          const suffix = isThisMonth ? (curr === 'USD' ? ' (This Month)' : (curr === 'JPY' ? ' (今月)' : ' (이번 달 출하)'))
-                       : (isLastMonth ? (curr === 'USD' ? ' (Last Month)' : (curr === 'JPY' ? ' (先月)' : ' (지난 달 출하)'))
+          const suffix = isThisMonth ? (curr === 'USD' ? ' (This Month)' : (curr === 'JPY' ? ' (今月)' : ' (이번 달 등록)'))
+                       : (isLastMonth ? (curr === 'USD' ? ' (Last Month)' : (curr === 'JPY' ? ' (先月)' : ' (지난 달 등록)'))
                        : (isNextMonth ? (curr === 'USD' ? ' (Next Month)' : (curr === 'JPY' ? ' (来月予定)' : ' (다음 달 예정)')) : ''));
           const label = '🗓️ ' + m.replace('-', '. ') + (suffix ? ' ' + suffix : '');
           html += '<option value="' + m + '"' + (currentVal === m ? ' selected' : '') + '>' + label + '</option>';
@@ -5487,15 +5524,20 @@
           });
           aggregated.sort((a, b) => {
             if (curr === 'KRW') {
-              const aBuy = /예약\s*접수중|판매중|구매진행중/.test(String(a.time || '')) && !/품절|마감|종료|출고/.test(String(a.time || '')) ? 1 : 0;
-              const bBuy = /예약\s*접수중|판매중|구매진행중/.test(String(b.time || '')) && !/품절|마감|종료|출고/.test(String(b.time || '')) ? 1 : 0;
+              const aBuy = isClubGItemPurchasable(a, a._mKey) ? 1 : 0;
+              const bBuy = isClubGItemPurchasable(b, b._mKey) ? 1 : 0;
               if (aBuy !== bBuy) return bBuy - aBuy;
             }
             return (b._mKey || '').localeCompare(a._mKey || '');
           });
-          allItems = aggregated.slice(0, 4);
+          if (curr === 'KRW') {
+            const activeBuyItems = aggregated.filter(it => isClubGItemPurchasable(it, it._mKey));
+            allItems = activeBuyItems.length > 0 ? activeBuyItems : aggregated.slice(0, 10);
+          } else {
+            allItems = aggregated.slice(0, 10);
+          }
           monthData = {
-            label: curr === 'USD' ? '⚡ Latest (Recent 4)' : (curr === 'JPY' ? '⚡ Latest (直近4選)' : '⚡ 현재 예약 가능 · 최신 4선'),
+            label: curr === 'USD' ? '⚡ Latest (Recent 10)' : (curr === 'JPY' ? '⚡ Latest (直近10件)' : ('⚡ 현재 예약 가능 (' + allItems.length + '개)')),
             items: allItems
           };
         } else {
@@ -5673,10 +5715,9 @@
             const safeName = escapeHtml(item.name);
             const safeNote = escapeHtml(item.note);
             const rawSourceUrl = typeof item.officialSourceUrl === 'string' ? item.officialSourceUrl.trim() : '';
-            const isBnkrDetailUrl = /^https:\/\/www\.bnkrmall\.co\.kr\/goods\/detail\.do\?gno=\d+$/.test(rawSourceUrl);
             const timeStr = String(item.time || '');
-            const isPurchasable = (curr === 'KRW') && isBnkrDetailUrl && /예약\s*접수중|판매중|구매진행중/.test(timeStr) && !/품절|마감|종료|출고/.test(timeStr);
-            const isSoldOut = (curr === 'KRW') && /품절|마감/.test(timeStr);
+            const isPurchasable = (curr === 'KRW') && isClubGItemPurchasable(item, item._mKey || radarState.currentMonthKey);
+            const isSoldOut = (curr === 'KRW') && !isPurchasable && (/품절|마감/.test(timeStr) || (/예약\s*접수중/.test(timeStr) && !isPurchasable));
             const buyActionHtml = isPurchasable
               ? '<a href="' + escapeHtml(rawSourceUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 text-xs font-bold transition-colors whitespace-nowrap shrink-0" title="반다이남코코리아몰 공식 구매 페이지로 이동">구매 ↗</a>'
               : (isSoldOut

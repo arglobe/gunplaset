@@ -481,7 +481,7 @@
           toastSaved: '저장되었습니다.',
           toastLangChanged: '💱 통화 및 언어 설정: 🇰🇷 한국어 / 원화',
           radarBadge: '월간 출하 & 재입고 레이더',
-          radarDesc: '반다이 코리아 공식 일반판 출하일, 클럽G 온라인 수주·발송, 건담베이스 한정 입고 일정',
+          radarDesc: '반다이남코코리아몰 프리미엄 반다이(클럽G) 현재 예약 구매 가능 상품 및 공식 출고 일정 (품절 시 구매 링크 자동 해제)',
           radarWishMatching: (n) => '💖 내 위시 ' + n + '건 출하 예정',
           radarWishEmpty: '✨ 내 위시 0건',
           radarWishCollapsed: (n) => '💖 내 위시 ' + n + '건 출하 대기 중',
@@ -5458,6 +5458,10 @@
         if (badgeElem && t.radarBadge) badgeElem.textContent = t.radarBadge;
         const descElem = document.getElementById('radar-header-desc');
         if (descElem && t.radarDesc) descElem.textContent = t.radarDesc;
+        const headerBadgeTitle = document.getElementById('radar-header-badge');
+        if (headerBadgeTitle) {
+          headerBadgeTitle.textContent = curr === 'USD' ? 'Official Releases' : (curr === 'JPY' ? 'バンダイ公式出荷' : '프리미엄 반다이 · 클럽G 현황');
+        }
 
         const localeRadar = window.GUNPLA_RELEASE_RADAR_DATA[curr] || window.GUNPLA_RELEASE_RADAR_DATA.KRW;
 
@@ -5481,11 +5485,16 @@
             }
           });
           aggregated.sort((a, b) => {
+            if (curr === 'KRW') {
+              const aBuy = /예약\s*접수중|판매중|구매진행중/.test(String(a.time || '')) && !/품절|마감|종료|출고/.test(String(a.time || '')) ? 1 : 0;
+              const bBuy = /예약\s*접수중|판매중|구매진행중/.test(String(b.time || '')) && !/품절|마감|종료|출고/.test(String(b.time || '')) ? 1 : 0;
+              if (aBuy !== bBuy) return bBuy - aBuy;
+            }
             return (b._mKey || '').localeCompare(a._mKey || '');
           });
           allItems = aggregated.slice(0, 4);
           monthData = {
-            label: curr === 'USD' ? '⚡ Latest (Recent 4)' : (curr === 'JPY' ? '⚡ Latest (直近4選)' : '⚡ Latest (최근 순 4선)'),
+            label: curr === 'USD' ? '⚡ Latest (Recent 4)' : (curr === 'JPY' ? '⚡ Latest (直近4選)' : '⚡ 현재 예약 가능 · 최신 4선'),
             items: allItems
           };
         } else {
@@ -5662,6 +5671,16 @@
             const safeTime = escapeHtml(item.time);
             const safeName = escapeHtml(item.name);
             const safeNote = escapeHtml(item.note);
+            const rawSourceUrl = typeof item.officialSourceUrl === 'string' ? item.officialSourceUrl.trim() : '';
+            const isBnkrDetailUrl = /^https:\/\/www\.bnkrmall\.co\.kr\/goods\/detail\.do\?gno=\d+$/.test(rawSourceUrl);
+            const timeStr = String(item.time || '');
+            const isPurchasable = (curr === 'KRW') && isBnkrDetailUrl && /예약\s*접수중|판매중|구매진행중/.test(timeStr) && !/품절|마감|종료|출고/.test(timeStr);
+            const isSoldOut = (curr === 'KRW') && /품절|마감/.test(timeStr);
+            const buyActionHtml = isPurchasable
+              ? '<a href="' + escapeHtml(rawSourceUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 text-xs font-bold transition-colors whitespace-nowrap shrink-0" title="반다이남코코리아몰 공식 구매 페이지로 이동">구매 ↗</a>'
+              : (isSoldOut
+                ? '<span class="px-2 py-1.5 rounded-lg bg-slate-900/90 text-slate-500 border border-slate-800 text-[11px] font-bold whitespace-nowrap shrink-0" title="현재 품절 또는 예약 마감">품절</span>'
+                : '');
 
             html += '<div class="group p-2.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 ' + cardBg + '">' +
               '<div class="flex items-center gap-3 min-w-0 flex-1">' +
@@ -5687,6 +5706,7 @@
                 '</div>' +
               '</div>' +
               '<div class="flex items-center justify-end gap-1.5 shrink-0 pt-2 border-t border-slate-800/80 sm:pt-0 sm:border-t-0">' +
+                buyActionHtml +
                 '<button onclick="window.addToGoogleCalendar(\'' + safeItemId + '\', event)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950/80 text-slate-400 hover:text-cyan-300 text-xs border border-slate-800 hover:border-cyan-500/40 transition-colors whitespace-nowrap shrink-0" title="' + (curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록')) + '">📅</button>' +
                 '<button onclick="window.toggleRadarWishlist(\'' + safeItemId + '\', event)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all whitespace-nowrap shrink-0 ' + wishBtnClass + '">' +
                   (isWish ? '<span>' + (t.radarWishDone || '💖 찜 완료') + '</span>' : '<span>' + (t.radarWishDo || '🤍 찜하기') + '</span>') +
@@ -6606,6 +6626,27 @@
         { store: '펀스퀘어', type: '대기', date: '08/20', title: '[펀스퀘어 롯데월드몰점] 매장 오픈 전 대기 공지 사항', url: 'https://cafe.naver.com/gbasekorea/36680', verifiedAt: '2026-12-11T03:35:00Z' }
       ];
 
+      // Official Domestic General Gunpla Restock List (Pure Retail/Reprint Only — Zero Club-G)
+      // Source: Joyhobby Weekly Bandai Restock Notice (B_iID=139941, 2026-12-12)
+      window.GUNPLASET_RESTOCK_ITEMS = [
+        { id: '2667', date: '12/12', name: 'HG 1/144 즈고크 (SEED FREEDOM Ver.)', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '3897', date: '12/12', name: 'RG 1/144 윙 건담 제로', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '670', date: '12/12', name: 'RG 1/144 MSN-06S 시난주', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '607', date: '12/12', name: 'MG 1/100 리젤 C형 (디펜서 a+b 유닛)', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '537', date: '12/12', name: 'MG 1/100 건담 Mk-II 에우고 Ver.2.0', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '412', date: '12/12', name: 'HGUC 1/144 NZ-666 크샤트리아', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '915', date: '12/12', name: 'HGUC 1/144 하이뉴 건담', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '482', date: '12/12', name: 'HGUC 1/144 바이아란', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '234', date: '12/12', name: 'HGUC 1/144 PMX-003 디오', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '462', date: '12/12', name: 'HGUC 1/144 큐베레이 [리바이브]', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '455', date: '12/12', name: 'HGUC 1/144 제타 플러스 (유니콘 Ver.)', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '480', date: '12/12', name: 'HGUC 1/144 육전형 건담 [리바이브]', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '935', date: '12/12', name: 'HGUC 1/144 구프 커스텀', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '945', date: '12/12', name: 'RG 1/144 프리덤 건담', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '970', date: '12/12', name: 'HG 1/144 풀아머 건담 (썬더볼트 Ver.)', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' },
+        { id: '41', date: '12/12', name: 'HG 1/144 건담 G-셀프 퍼펙트 팩', badge: '국내 입고', source: '조이하비', officialSourceUrl: 'https://www.joyhobby.co.kr/mall/board_view.asp?SiteID=joyhobby&BoardCode=notice&B_iID=139941', verifiedAt: '2026-12-15T09:40:00Z' }
+      ];
+
       window.switchRightRadarTab = function(tab) {
         rightRadarTab = (tab === 'restock') ? 'restock' : 'store';
         renderRestockRadar();
@@ -6692,19 +6733,46 @@
           return;
         }
 
+        if (curr === 'KRW') {
+          const restockItems = Array.isArray(window.GUNPLASET_RESTOCK_ITEMS) ? window.GUNPLASET_RESTOCK_ITEMS : [];
+          if (rsSub) {
+            rsSub.textContent = '국내 일반 입고 · ' + restockItems.length + '종';
+          }
+          if (rsNote) {
+            rsNote.textContent = '※ 국내 공식 유통(조이하비 등) 주간 일반 건프라 입고 리스트입니다(클럽G 제외). 클릭 시 도감 상세 정보를 확인합니다.';
+          }
+          if (!rsList) return;
+          if (restockItems.length === 0) {
+            rsList.innerHTML = '<div class="py-4 text-xs gs-muted-text text-center">공식 국내 재입고 발표 대기 중입니다.</div>';
+            return;
+          }
+          rsList.innerHTML = restockItems.map(it => {
+            const safeItemId = String(it.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+            const safeName = typeof escapeHtml === 'function' ? escapeHtml(it.name) : String(it.name).replace(/</g, '&lt;');
+            const safeDate = typeof escapeHtml === 'function' ? escapeHtml(it.date || '') : String(it.date || '');
+            const safeBadge = typeof escapeHtml === 'function' ? escapeHtml(it.badge || '국내 입고') : String(it.badge || '국내 입고');
+            return '<button type="button" onclick="window.openKitModal(\'' + safeItemId + '\')" class="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity">' +
+              '<span class="flex items-center gap-2 min-w-0">' +
+                '<span class="font-mono text-xs font-bold gs-accent-text shrink-0 whitespace-nowrap">' + safeDate + '</span>' +
+                '<span class="text-sm font-semibold truncate">' + safeName + '</span>' +
+              '</span>' +
+              '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/50 text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap">' + safeBadge + '</span>' +
+            '</button>';
+          }).join('');
+          return;
+        }
+
         if (rsSub) {
-          rsSub.textContent = curr === 'USD' ? 'US Restock · Reference' : (curr === 'JPY' ? '再販予定 · 参考' : '국내 재입고 예상 · 참고');
+          rsSub.textContent = curr === 'USD' ? 'US Retail & GB · Reference' : '一般・GB発売予定';
         }
         if (rsNote) {
           rsNote.textContent = curr === 'USD'
-            ? '※ Reference restock estimate; actual store stock may vary. Click any item to view kit archive details.'
-            : (curr === 'JPY'
-              ? '※ 再販・再入荷の参考情報です。実際の店舗在庫とは異なる場合があります。クリックで詳細を表示します。'
-              : '※ 재입고 추정·참고 정보이며 실제 매장 재고와 다를 수 있습니다. 클릭 시 도감 상세 정보를 확인합니다.');
+            ? '※ Verified standard & Gundam Base releases (P-Bandai excluded). Click any item to view kit details.'
+            : '※ 公式一般販売・ガンダムベース限定品のみ表示（プレバン除外）。クリックで詳細を表示します。';
         }
 
         if (!rsList || !window.GUNPLA_RELEASE_RADAR_DATA) return;
-        const regData = window.GUNPLA_RELEASE_RADAR_DATA[curr] || window.GUNPLA_RELEASE_RADAR_DATA.KRW || {};
+        const regData = window.GUNPLA_RELEASE_RADAR_DATA[curr] || {};
         const monthKeys = Object.keys(regData).sort().reverse();
         const allCandidates = [];
         const seenIds = new Set();
@@ -6731,11 +6799,13 @@
         for (const mk of monthKeys) {
           const items = (regData[mk] && regData[mk].items) ? regData[mk].items : [];
           for (const it of items) {
-            if (it && it.id && !seenIds.has(String(it.id))) {
+            if (it && it.id && it.cat !== 'clubg' && !seenIds.has(String(it.id))) {
               seenIds.add(String(it.id));
               allCandidates.push({
                 id: it.id,
                 name: it.name,
+                cat: it.cat || 'retail',
+                catName: it.catName || '',
                 date: it.date || mk,
                 sortTs: parseRadarSortDate(mk, it.date, it.verifiedAt)
               });
@@ -6746,7 +6816,6 @@
         // Sort strictly newest-first (descending)
         allCandidates.sort((a, b) => b.sortTs - a.sortTs);
 
-        // Prefer items within the last 14 days; if fewer than 6, show up to 12 most recent scrollable items
         const cutoffTs = Date.now() - (14 * 24 * 60 * 60 * 1000);
         const recent14 = allCandidates.filter(x => x.sortTs >= cutoffTs);
         const collected = recent14.length >= 4 ? recent14 : allCandidates.slice(0, 12);
@@ -6755,15 +6824,13 @@
           const cntTxt = collected.length;
           if (curr === 'USD') {
             rsSub.textContent = (recent14.length >= 4 ? 'Last 14 Days · ' : 'Recent · ') + cntTxt + ' kits';
-          } else if (curr === 'JPY') {
-            rsSub.textContent = (recent14.length >= 4 ? '直近14日 · ' : '最新再販 · ') + cntTxt + '件';
           } else {
-            rsSub.textContent = (recent14.length >= 4 ? '최근 14일 · ' : '최근 재입고 · ') + cntTxt + '건 (스크롤)';
+            rsSub.textContent = (recent14.length >= 4 ? '直近14日 · ' : '最新発売 · ') + cntTxt + '件';
           }
         }
 
         if (collected.length === 0) {
-          rsList.innerHTML = '<div class="py-4 text-xs gs-muted-text text-center">' + (curr === 'USD' ? 'Awaiting official restock announcements.' : (curr === 'JPY' ? '公式再販スケジュールの発表待機中です。' : '재입고 예정 정보를 수집 대기 중입니다.')) + '</div>';
+          rsList.innerHTML = '<div class="py-4 text-xs gs-muted-text text-center">' + (curr === 'USD' ? 'Awaiting official retail release announcements.' : '公式発売スケジュールの発表待機中です。') + '</div>';
           return;
         }
 
@@ -6781,18 +6848,18 @@
           return s;
         }
 
-        const badgeLbl = curr === 'USD' ? 'Estimate' : (curr === 'JPY' ? '再販参考' : '재입고 추정');
         rsList.innerHTML = collected.map(it => {
           const safeItemId = String(it.id || '').replace(/[^A-Za-z0-9_-]/g, '');
           const safeName = typeof escapeHtml === 'function' ? escapeHtml(it.name) : String(it.name).replace(/</g, '&lt;');
           const fmtDate = formatRestockDate(it.date, curr);
           const safeDate = typeof escapeHtml === 'function' ? escapeHtml(fmtDate) : fmtDate;
+          const badgeLbl = escapeHtml(it.catName || (curr === 'USD' ? 'Retail' : '一般発売'));
           return '<button type="button" onclick="window.openKitModal(\'' + safeItemId + '\')" class="w-full py-2.5 px-1 flex items-center justify-between gap-2 text-left hover:opacity-80 transition-opacity">' +
             '<span class="flex items-center gap-2 min-w-0">' +
               '<span class="font-mono text-xs font-bold gs-accent-text shrink-0 whitespace-nowrap">' + safeDate + '</span>' +
               '<span class="text-sm font-semibold truncate">' + safeName + '</span>' +
             '</span>' +
-            '<span class="text-[11px] font-semibold px-2 py-0.5 rounded gs-surface-2 border gs-muted-text shrink-0">' + badgeLbl + '</span>' +
+            '<span class="text-[11px] font-semibold px-2 py-0.5 rounded gs-surface-2 border gs-muted-text shrink-0 whitespace-nowrap">' + badgeLbl + '</span>' +
           '</button>';
         }).join('');
       }

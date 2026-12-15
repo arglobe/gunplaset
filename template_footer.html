@@ -470,7 +470,10 @@
           modalNotesLabel: '소장품 개인 메모 / 보관 장소',
           modalNotesPlaceholder: '예: 창고 2번 박스 보관, 도색/개조 부품용 등',
           modalClose: '닫기',
-          modalSave: '저장하기',
+          modalSaveNote: '메모 저장',
+          modalBuyBnkr: '반코몰 구매하기',
+          modalOfficialPage: '공식 페이지 보기',
+          toastNoteSaved: '메모가 저장되었습니다.',
           analyticsTitle: '📊 내 건프라 컬렉션 & 자산 가치 분석',
           analyticsSub: 'My Gunpla Portfolio & Valuation Dashboard',
           statTotalOwned: '🏆 총 보유 합계',
@@ -569,7 +572,10 @@
           modalNotesLabel: '個人メモ / 保管場所',
           modalNotesPlaceholder: '例: 押入れ2番箱、改造・塗装用など',
           modalClose: '閉じる',
-          modalSave: '保存する',
+          modalSaveNote: 'メモ保存',
+          modalBuyBnkr: '公式ページ',
+          modalOfficialPage: '公式ページ',
+          toastNoteSaved: 'メモが保存されました。',
           analyticsTitle: '📊 ガンプラ資産ポートフォリオ分析',
           analyticsSub: 'My Gunpla Portfolio & Valuation Dashboard',
           statTotalOwned: '🏆 総所蔵数 合計',
@@ -668,7 +674,10 @@
           modalNotesLabel: 'Personal Notes / Storage Location',
           modalNotesPlaceholder: 'e.g. Box #2 in closet, Spare parts for painting, etc.',
           modalClose: 'Close',
-          modalSave: 'Save Changes',
+          modalSaveNote: 'Save Note',
+          modalBuyBnkr: 'Official Page',
+          modalOfficialPage: 'Official Page',
+          toastNoteSaved: 'Note saved.',
           analyticsTitle: '📊 Gunpla Portfolio & Valuation Dashboard',
           analyticsSub: 'My Gunpla Portfolio & Valuation Dashboard',
           statTotalOwned: '🏆 Total Kits Owned',
@@ -2402,6 +2411,38 @@
         }
       });
 
+      function findRadarOfficialLink(kitId, curr) {
+        if (!window.GUNPLA_RELEASE_RADAR_DATA) return null;
+        const localeData = window.GUNPLA_RELEASE_RADAR_DATA[curr];
+        if (!localeData || typeof localeData !== 'object') return null;
+        const allowedHosts = ['bnkrmall.co.kr', 'bandai-hobby.net', 'p-bandai.jp', 'p-bandai.com', 'gundam-base.net', 'gundam-side-f.net'];
+        const targetId = String(kitId);
+        const monthKeys = Object.keys(localeData).sort().reverse();
+        for (let i = 0; i < monthKeys.length; i++) {
+          const monthObj = localeData[monthKeys[i]];
+          const items = (monthObj && Array.isArray(monthObj.items)) ? monthObj.items : [];
+          for (let j = 0; j < items.length; j++) {
+            const it = items[j];
+            if (!it || String(it.id) !== targetId || !it.officialSourceUrl) continue;
+            try {
+              const parsed = new URL(String(it.officialSourceUrl).trim());
+              if (parsed.protocol !== 'https:') continue;
+              const hostLower = parsed.hostname.toLowerCase();
+              const isAllowed = allowedHosts.some(dom => hostLower === dom || hostLower.endsWith('.' + dom));
+              if (!isAllowed) continue;
+              const isBnkr = (hostLower === 'bnkrmall.co.kr' || hostLower.endsWith('.bnkrmall.co.kr'));
+              const timeStr = String(it.time || '');
+              const isClosedOrSoldOut = /(품절|마감|종료)/.test(timeStr);
+              const isBnkrBuyable = (isBnkr && !isClosedOrSoldOut);
+              return { url: parsed.href, isBnkrBuyable };
+            } catch (e) {
+              continue;
+            }
+          }
+        }
+        return null;
+      }
+
       function renderModalContent() {
         const kit = state.selectedKit;
         if (!kit) return;
@@ -2441,6 +2482,17 @@
         const fallbackBoxart = (kit.boxart_url && kit.boxart_url !== currentImgUrl) ? kit.boxart_url : ((currentImgObj.cdn_url && currentImgObj.cdn_url !== currentImgUrl) ? currentImgObj.cdn_url : '');
 
         const zoomHint = state.currency === 'USD' ? '🔍 Click to view 1200px fullscreen HD zoom' : (state.currency === 'JPY' ? '🔍 クリックして1200px原寸全画面拡大' : '🔍 클릭하여 1200px 원본 전체화면 확대');
+        const officialLink = findRadarOfficialLink(kit.id, state.currency);
+        const officialBtnClass = (officialLink && officialLink.isBnkrBuyable)
+          ? 'px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 transition-all gs-accent-btn shadow-md'
+          : 'px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-all border border-slate-700 hover:border-cyan-400 bg-slate-900/70 text-slate-200 hover:text-cyan-300';
+        const officialBtnLabel = (officialLink && officialLink.isBnkrBuyable) ? t.modalBuyBnkr : t.modalOfficialPage;
+        const officialActionHtml = officialLink
+          ? '<a id="modal-official-link" href="' + escapeHtml(officialLink.url) + '" target="_blank" rel="noopener noreferrer" class="' + officialBtnClass + '">' +
+              '<span>' + officialBtnLabel + '</span>' +
+              '<span aria-hidden="true">↗</span>' +
+            '</a>'
+          : '';
 
         modalBody.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">' +
           '<div class="flex flex-col">' +
@@ -2534,18 +2586,21 @@
                   '</div>' +
                 '</div>')) +
               '<div class="space-y-2">' +
-                '<label class="block text-xs font-medium text-slate-400">' + t.modalNotesLabel + '</label>' +
-                '<input type="text" id="modal-notes" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400" placeholder="' + t.modalNotesPlaceholder + '" value="' + escapeHtml(item.notes || '') + '">' +
+                '<label for="modal-notes" class="block text-xs font-medium text-slate-400">' + t.modalNotesLabel + '</label>' +
+                '<div class="flex items-center gap-2">' +
+                  '<input type="text" id="modal-notes" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400" placeholder="' + t.modalNotesPlaceholder + '" value="' + escapeHtml(item.notes || '') + '">' +
+                  '<button type="button" id="modal-save-note-btn" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer" onclick="window.saveModalData(\'' + safeItemId + '\')">' + t.modalSaveNote + '</button>' +
+                '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="pt-4 border-t border-slate-800 flex justify-between items-center gap-2 mt-4">' +
-              '<button class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-500 hover:text-rose-400') + '" onclick="window.toggleWishlist(\'' + kit.id + '\', event); renderModalContent();">' +
+            '<div class="pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2 mt-4">' +
+              '<button type="button" class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-500 hover:text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeItemId + '\', event); renderModalContent();">' +
                 '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
                 '<span>' + (item.wishlist ? '위시리스트 담김' : '위시리스트 추가') + '</span>' +
               '</button>' +
-              '<div class="flex items-center gap-2">' +
-                '<button class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold" onclick="window.closeKitModal()">' + t.modalClose + '</button>' +
-                '<button class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold" onclick="window.saveModalData(\'' + kit.id + '\')">' + t.modalSave + '</button>' +
+              '<div class="flex items-center gap-2 ml-auto">' +
+                '<button type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer" onclick="window.closeKitModal()">' + t.modalClose + '</button>' +
+                officialActionHtml +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -2566,8 +2621,8 @@
         if (!requireAuth()) return;
         const notes = document.getElementById('modal-notes')?.value || '';
         updateItem(id, { notes });
-        showToast('저장되었습니다.');
-        window.closeKitModal();
+        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+        showToast(t.toastNoteSaved || '메모가 저장되었습니다.');
       };
 
       window.exportCSV = function() {

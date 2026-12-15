@@ -3054,11 +3054,11 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "11.12 (목) 오픈",
-                                                  "time":  "예약 예약 접수중 (예약 접수중)",
+                                                  "time":  "예약 접수중",
                                                   "krw":  128400,
                                                   "jpy":  11770,
                                                   "usd":  107,
-                                                  "note":  "반다이남코코리아몰 11/12 예약 오픈 (품절 마감, 27년 2월 출고 예정)",
+                                                  "note":  "반다이남코코리아몰 11/12 예약 오픈 (현재 예약 가능, 27년 2월 출고 예정)",
                                                   "img":  "images/5295_1.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=81917816",
                                                   "verifiedAt":  "2026-12-14T05:32:36Z"
@@ -5215,7 +5215,8 @@
         const nextMonthKey = nextDate.getFullYear() + '-' + String(nextDate.getMonth() + 1).padStart(2, '0');
 
         const currentVal = radarState.currentMonthKey || 'latest';
-        let html = '<option value="latest"' + (currentVal === 'latest' ? ' selected' : '') + '>⚡ Latest (최근 순 4선)</option>';
+        const latestOptLbl = curr === 'USD' ? '⚡ Latest (Recent 4)' : (curr === 'JPY' ? '⚡ Latest (直近4選)' : '⚡ 현재 예약 가능 · 최신 4선');
+        let html = '<option value="latest"' + (currentVal === 'latest' ? ' selected' : '') + '>' + latestOptLbl + '</option>';
         sortedMonths.forEach(m => {
           const isThisMonth = m === thisMonthKey;
           const isLastMonth = m === lastMonthKey;

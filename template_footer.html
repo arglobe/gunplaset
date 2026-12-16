@@ -481,6 +481,20 @@
           statInProgress: '⚙️ 조립 중 / 부품',
           statBuilt: '🔨 조립 완료',
           statValuation: '💰 미개봉 자산 가치',
+          btnStatCard: '🖼️ 프라탑 스탯 카드 저장 (PNG)',
+          btnExportCsv: '📊 내 소장 목록 엑셀(CSV) 다운로드',
+          statCardPreviewTitle: 'SNS 공유용 내 프라탑 스탯 카드 (1:1)',
+          statCardPreviewSub: '인스타그램·커뮤니티에 바로 올릴 수 있는 1080×1080 고화질 PNG (개인정보 미포함)',
+          statCardBadge: '내 프라탑 리포트',
+          statCardCompletion: '조립 달성률',
+          statCardTopGrades: '등급별 보유 TOP 5',
+          statCardWishlist: '위시리스트',
+          statCardEmptyHint: '도감에서 보유한 킷의 + 버튼을 누르면 나만의 프라탑 스탯 카드가 자동으로 채워집니다.',
+          statCardSavedToast: '🖼️ 프라탑 스탯 카드 PNG가 저장되었습니다.',
+          statCardHideVal: '🙈 자산 가치(금액) 숨기기 (SNS 공유용)',
+          statCardValHidden: '비공개',
+          statCardValHiddenSub: 'SNS 공유용 금액 숨김 적용됨',
+          statCardRankLabel: '내 빌더 칭호',
           toastSaved: '저장되었습니다.',
           toastLangChanged: '💱 통화 및 언어 설정: 🇰🇷 한국어 / 원화',
           radarBadge: '월간 출하 & 재입고 레이더',
@@ -583,6 +597,20 @@
           statInProgress: '⚙️ 組立中 / パーツ',
           statBuilt: '🔨 組立完了',
           statValuation: '💰 未開封 資産価値',
+          btnStatCard: '🖼️ 積みプラ統計カード保存 (PNG)',
+          btnExportCsv: '📊 所蔵リスト CSV ダウンロード',
+          statCardPreviewTitle: 'SNS共有用 積みプラ統計カード (1:1)',
+          statCardPreviewSub: 'Instagram・SNS共有向け 1080×1080 高画質PNG (個人情報なし)',
+          statCardBadge: '積みプラレポート',
+          statCardCompletion: '組立達成率',
+          statCardTopGrades: 'グレード別 TOP 5',
+          statCardWishlist: '欲しいもの',
+          statCardEmptyHint: 'カタログで所蔵キットの＋ボタンを押すと、統計カードが自動生成されます。',
+          statCardSavedToast: '🖼️ 統計カードPNGを保存しました。',
+          statCardHideVal: '🙈 資産価値(金額)を隠す (SNS共有用)',
+          statCardValHidden: '非公開',
+          statCardValHiddenSub: 'SNS共有用 金額非表示モード',
+          statCardRankLabel: 'ビルダー称号',
           toastSaved: '保存されました。',
           toastLangChanged: '💱 通貨・言語設定: 🇯🇵 日本語 / 円',
           radarBadge: '月間出荷・再販レーダー',
@@ -685,6 +713,20 @@
           statInProgress: '⚙️ In-Progress / Parts',
           statBuilt: '🔨 Completed / Built',
           statValuation: '💰 Backlog Asset Value',
+          btnStatCard: '🖼️ Save Backlog Stat Card (PNG)',
+          btnExportCsv: '📊 Export Collection CSV',
+          statCardPreviewTitle: 'Shareable Backlog Stat Card (1:1)',
+          statCardPreviewSub: '1080×1080 crisp PNG ready for Instagram & communities (Zero PII)',
+          statCardBadge: 'GUNPLA PORTFOLIO',
+          statCardCompletion: 'Build Completion',
+          statCardTopGrades: 'Top 5 Grades',
+          statCardWishlist: 'Wishlist',
+          statCardEmptyHint: 'Add kits from the catalog using + to populate your personal Gunpla stat card.',
+          statCardSavedToast: '🖼️ Backlog Stat Card PNG saved.',
+          statCardHideVal: '🙈 Hide Asset Value (for SNS Sharing)',
+          statCardValHidden: 'PRIVATE',
+          statCardValHiddenSub: 'Value hidden for SNS sharing',
+          statCardRankLabel: 'Builder Rank',
           toastSaved: 'Saved successfully.',
           toastLangChanged: '💱 Currency & Language: 🇺🇸 English / USD',
           radarBadge: 'Monthly Release & Restock Radar',
@@ -923,6 +965,12 @@
         if (tabWishlist) tabWishlist.textContent = t.navWishlist;
         const tabAnalytics = document.getElementById('nav-tab-analytics');
         if (tabAnalytics) tabAnalytics.textContent = t.navAnalytics;
+        const analyticsTitleEl = document.getElementById('analytics-title-heading');
+        if (analyticsTitleEl && t.analyticsTitle) analyticsTitleEl.textContent = t.analyticsTitle;
+        const btnStatCard = document.getElementById('btn-export-stat-card');
+        if (btnStatCard && t.btnStatCard) btnStatCard.textContent = t.btnStatCard;
+        const btnExportCsv = document.getElementById('btn-export-csv');
+        if (btnExportCsv && t.btnExportCsv) btnExportCsv.textContent = t.btnExportCsv;
 
         // 3. Year Bar
         // 4. Applied Filter Reset Bar
@@ -2677,24 +2725,31 @@
         }
       };
 
-      function renderAnalytics() {
-        const container = document.getElementById('analytics-view');
-        if (!container) return;
-        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+      function computePortfolioStats() {
         let totalBacklog = 0, totalInProgress = 0, totalBuilt = 0, totalWishlist = 0, totalVal = 0;
+        const gradeMap = Object.create(null);
         Object.entries(state.userCollection).forEach(([id, data]) => {
           const kit = KITS.find(k => String(k.id) === String(id));
           if (!kit) return;
-          totalBacklog += (data.backlog || 0);
-          totalInProgress += (data.inProgress || 0);
-          totalBuilt += (data.built || 0);
+          const b = Number(data.backlog) || 0;
+          const ip = Number(data.inProgress) || 0;
+          const bt = Number(data.built) || 0;
+          const owned = b + ip + bt;
+          totalBacklog += b;
+          totalInProgress += ip;
+          totalBuilt += bt;
           if (data.wishlist) totalWishlist++;
-
+          if (owned > 0) {
+            const gKey = String(kit.grade || 'ETC').toUpperCase();
+            gradeMap[gKey] = (gradeMap[gKey] || 0) + owned;
+          }
           const pInfo = getKitPriceInfo(kit, state.currency);
           const price = data.customPrice ? Number(data.customPrice) : pInfo.value;
-          totalVal += ((data.backlog || 0) * price);
+          totalVal += (b * price);
         });
         const totalOwnedAll = totalBacklog + totalInProgress + totalBuilt;
+        const completionPct = totalOwnedAll > 0 ? Math.round((totalBuilt / totalOwnedAll) * 100) : 0;
+        const topGrades = Object.entries(gradeMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
         let formattedVal = '';
         let subValNote = '';
@@ -2708,8 +2763,326 @@
           formattedVal = '¥ ' + Math.round(totalVal).toLocaleString();
           subValNote = 'バンダイ日本 公式定価 (税込10%)';
         }
+        return {
+          totalBacklog, totalInProgress, totalBuilt, totalWishlist,
+          totalOwnedAll, completionPct, topGrades, formattedVal, subValNote
+        };
+      }
 
-        container.innerHTML = '<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-8">' +
+      let statCardHideValuation = false;
+
+      function getBuilderRankTitle(stats, currency) {
+        const lang = currency === 'JPY' ? 'JPY' : (currency === 'USD' ? 'USD' : 'KRW');
+        const titles = {
+          KRW: {
+            empty: '건프라 입문 대기자',
+            legend: '전설의 프라탑 건축가',
+            sky: '프라탑 마천루 건설자',
+            master: '순조 마스터 빌더',
+            ace: '베테랑 에이스 파일럿',
+            collector: '열정 건프라 콜렉터',
+            rising: '신예 건프라 빌더'
+          },
+          JPY: {
+            empty: 'ガンプラ入門待機中',
+            legend: '伝説の積みプラ建築家',
+            sky: '積みプラ高層ビルダー',
+            master: 'パチ組みマスター',
+            ace: 'ベテランエースビルダー',
+            collector: '熱血ガンプラコレクター',
+            rising: 'ルーキービルダー'
+          },
+          USD: {
+            empty: 'Rookie Hangar',
+            legend: 'Legendary Backlog Architect',
+            sky: 'Backlog Skyscraper Builder',
+            master: 'Master Completionist',
+            ace: 'Veteran Ace Builder',
+            collector: 'Dedicated Collector',
+            rising: 'Rising Gunpla Builder'
+          }
+        }[lang];
+        if (stats.totalOwnedAll === 0) return titles.empty;
+        if (stats.totalBacklog >= 50) return titles.legend;
+        if (stats.totalBacklog >= 20) return titles.sky;
+        if (stats.completionPct >= 80 && stats.totalBuilt >= 5) return titles.master;
+        if (stats.totalBuilt >= 20) return titles.ace;
+        if (stats.totalOwnedAll >= 10) return titles.collector;
+        return titles.rising;
+      }
+
+      window.toggleStatCardHideValuation = function(checked) {
+        statCardHideValuation = !!checked;
+        const previewCanvas = document.getElementById('stat-card-preview-canvas');
+        if (previewCanvas) {
+          const t = UI_I18N[state.currency] || UI_I18N.KRW;
+          drawStatCardCanvas(previewCanvas, computePortfolioStats(), t);
+        }
+      };
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawStatCardCanvas(canvas, stats, t) {
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext('2d');
+        const W = 1080, H = 1080;
+        canvas.width = W;
+        canvas.height = H;
+
+        // 1. Titanium Obsidian Dark Background Gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#090b10');
+        bgGrad.addColorStop(0.55, '#111622');
+        bgGrad.addColorStop(1, '#0b0e16');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle Gold Ambient Glow (top-right)
+        const glow = ctx.createRadialGradient(920, 120, 20, 920, 120, 420);
+        glow.addColorStop(0, 'rgba(212, 175, 106, 0.16)');
+        glow.addColorStop(1, 'rgba(212, 175, 106, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle Grid Lines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+        ctx.lineWidth = 1;
+        for (let gx = 60; gx < W; gx += 60) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+        }
+        for (let gy = 60; gy < H; gy += 60) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+        }
+
+        // Outer Frame Border
+        drawRoundRect(ctx, 32, 32, W - 64, H - 64, 36);
+        ctx.strokeStyle = 'rgba(212, 175, 106, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const fontSans = 'Pretendard, Inter, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        const fontMono = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+        // 2. Header Brand & Date
+        ctx.fillStyle = '#d4af6a';
+        ctx.font = '800 34px ' + fontSans;
+        ctx.fillText('GUNPLASET', 76, 114);
+
+        // Gold Rank Badge (Dynamic Builder Title)
+        const rankTitle = getBuilderRankTitle(stats, state.currency);
+        ctx.font = '700 22px ' + fontSans;
+        const badgeW = Math.max(240, ctx.measureText(rankTitle).width + 48);
+        drawRoundRect(ctx, 76, 134, Math.min(badgeW, 640), 44, 22);
+        ctx.fillStyle = 'rgba(212, 175, 106, 0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(212, 175, 106, 0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#f3d9a4';
+        ctx.fillText(rankTitle, 100, 163);
+
+        // Date (top-right)
+        const now = new Date();
+        const dateStr = now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
+        ctx.fillStyle = '#949db2';
+        ctx.font = '600 24px ' + fontMono;
+        ctx.textAlign = 'right';
+        ctx.fillText(dateStr, W - 76, 112);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 20px ' + fontSans;
+        ctx.fillText((t.statCardWishlist || 'Wishlist') + ' ' + stats.totalWishlist, W - 76, 152);
+        ctx.textAlign = 'left';
+
+        // 3. 2x2 Main KPI Cards
+        const kpis = [
+          { label: (t.statTotalOwned || 'Total Owned').replace(/^[^\s]+\s/, ''), value: stats.totalOwnedAll.toLocaleString() + ' ' + (t.countUnit || ''), accent: '#60a5fa', sub: '' },
+          { label: (t.statBacklog || 'Backlog').replace(/^[^\s]+\s/, ''), value: stats.totalBacklog.toLocaleString() + ' ' + (t.boxUnit || ''), accent: '#22d3ee', sub: '' },
+          { label: (t.statBuilt || 'Built').replace(/^[^\s]+\s/, ''), value: stats.totalBuilt.toLocaleString() + ' ' + (t.countUnit || ''), accent: '#34d399', sub: (t.statInProgress || 'In Progress').replace(/^[^\s]+\s/, '') + ': ' + stats.totalInProgress },
+          { label: (t.statValuation || 'Valuation').replace(/^[^\s]+\s/, '') + ' (' + state.currency + ')', value: statCardHideValuation ? (t.statCardValHidden || 'PRIVATE') : stats.formattedVal, accent: '#d4af6a', sub: statCardHideValuation ? (t.statCardValHiddenSub || 'Hidden') : stats.subValNote }
+        ];
+
+        const cardW = 450, cardH = 176, gapX = 28, gapY = 24, startX = 76, startY = 216;
+        kpis.forEach((k, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const cx = startX + col * (cardW + gapX);
+          const cy = startY + row * (cardH + gapY);
+
+          drawRoundRect(ctx, cx, cy, cardW, cardH, 24);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Left Accent Bar
+          drawRoundRect(ctx, cx + 18, cy + 28, 6, cardH - 56, 3);
+          ctx.fillStyle = k.accent;
+          ctx.fill();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 22px ' + fontSans;
+          ctx.fillText(k.label, cx + 42, cy + 56);
+
+          ctx.fillStyle = k.accent === '#d4af6a' ? '#f3d9a4' : '#f8fafc';
+          const valFontSize = k.value.length > 13 ? 34 : 44;
+          ctx.font = '800 ' + valFontSize + 'px ' + fontMono;
+          ctx.fillText(k.value, cx + 42, cy + 118);
+
+          if (k.sub) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 18px ' + fontSans;
+            ctx.fillText(k.sub.length > 34 ? k.sub.slice(0, 34) + '…' : k.sub, cx + 42, cy + 152);
+          }
+        });
+
+        // 4. Completion Rate Bar
+        const compY = 626;
+        drawRoundRect(ctx, 76, compY, W - 152, 108, 22);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 22px ' + fontSans;
+        ctx.fillText(t.statCardCompletion || 'Build Completion', 106, compY + 42);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#34d399';
+        ctx.font = '800 28px ' + fontMono;
+        ctx.fillText(stats.completionPct + '%', W - 106, compY + 44);
+        ctx.textAlign = 'left';
+
+        const barX = 106, barY = compY + 62, barW = W - 212, barH = 22;
+        drawRoundRect(ctx, barX, barY, barW, barH, 11);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fill();
+        if (stats.completionPct > 0) {
+          const fillW = Math.max(22, Math.round(barW * (stats.completionPct / 100)));
+          const barGrad = ctx.createLinearGradient(barX, 0, barX + fillW, 0);
+          barGrad.addColorStop(0, '#22d3ee');
+          barGrad.addColorStop(1, '#34d399');
+          drawRoundRect(ctx, barX, barY, fillW, barH, 11);
+          ctx.fillStyle = barGrad;
+          ctx.fill();
+        }
+
+        // 5. Top 5 Grade Breakdown
+        const gradeY = 762;
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 21px ' + fontSans;
+        ctx.fillText(t.statCardTopGrades || 'Top 5 Grades', 76, gradeY);
+
+        if (stats.topGrades.length === 0) {
+          drawRoundRect(ctx, 76, gradeY + 20, W - 152, 160, 20);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 24px ' + fontSans;
+          ctx.textAlign = 'center';
+          ctx.fillText(t.statCardEmptyHint || 'Add kits to build your Gunpla stat card.', W / 2, gradeY + 108);
+          ctx.textAlign = 'left';
+        } else {
+          const maxG = stats.topGrades[0][1] || 1;
+          const colors = ['#d4af6a', '#60a5fa', '#22d3ee', '#34d399', '#a78bfa'];
+          stats.topGrades.forEach(([gName, gCnt], idx) => {
+            const gy = gradeY + 24 + idx * 36;
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '700 20px ' + fontMono;
+            ctx.fillText(gName.slice(0, 10), 76, gy + 20);
+
+            const trackX = 210, trackW = 690, trackH = 16;
+            drawRoundRect(ctx, trackX, gy + 6, trackW, trackH, 8);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+            ctx.fill();
+
+            const gw = Math.max(18, Math.round(trackW * (gCnt / maxG)));
+            drawRoundRect(ctx, trackX, gy + 6, gw, trackH, 8);
+            ctx.fillStyle = colors[idx % colors.length];
+            ctx.fill();
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '700 20px ' + fontMono;
+            ctx.fillText(String(gCnt), W - 76, gy + 20);
+            ctx.textAlign = 'left';
+          });
+        }
+
+        // 6. Footer Watermark
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(76, 982); ctx.lineTo(W - 76, 982); ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 20px ' + fontMono;
+        ctx.fillText('GUNPLASET · ' + KITS.length.toLocaleString() + '+ Official Gunpla Archive', 76, 1020);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#d4af6a';
+        ctx.font = '600 20px ' + fontMono;
+        ctx.fillText('gunplaset.arglobe.workers.dev', W - 76, 1020);
+        ctx.textAlign = 'left';
+      }
+
+      window.downloadStatCardPNG = function() {
+        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+        const stats = computePortfolioStats();
+        const offCanvas = document.createElement('canvas');
+        drawStatCardCanvas(offCanvas, stats, t);
+        const now = new Date();
+        const stamp = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+        const link = document.createElement('a');
+        link.download = 'gunplaset-stat-card-' + stamp + '.png';
+        link.href = offCanvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        if (typeof showToast === 'function') {
+          showToast(t.statCardSavedToast || 'PNG saved.');
+        }
+      };
+
+      function renderAnalytics() {
+        const container = document.getElementById('analytics-view');
+        if (!container) return;
+        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+        const stats = computePortfolioStats();
+        const { totalBacklog, totalInProgress, totalBuilt, totalOwnedAll, completionPct, topGrades, formattedVal, subValNote } = stats;
+        const rankTitle = getBuilderRankTitle(stats, state.currency);
+
+        let gradeBarsHtml = '';
+        if (topGrades.length === 0) {
+          gradeBarsHtml = '<div class="text-xs text-slate-400 py-8 px-4 text-center rounded-xl border border-dashed border-slate-600/40">' + escapeHtml(t.statCardEmptyHint || '') + '</div>';
+        } else {
+          const maxG = topGrades[0][1] || 1;
+          const barColors = ['bg-amber-400', 'bg-blue-400', 'bg-cyan-400', 'bg-emerald-400', 'bg-violet-400'];
+          gradeBarsHtml = topGrades.map(([gName, gCnt], idx) => {
+            const pct = Math.max(6, Math.round((gCnt / maxG) * 100));
+            return '<div class="flex items-center gap-3">' +
+              '<span class="w-16 text-xs font-mono font-bold text-slate-300 truncate">' + escapeHtml(gName) + '</span>' +
+              '<div class="flex-1 h-2.5 rounded-full bg-slate-700/40 overflow-hidden">' +
+                '<div class="h-full rounded-full ' + barColors[idx % barColors.length] + '" style="width:' + pct + '%"></div>' +
+              '</div>' +
+              '<span class="w-10 text-right text-xs font-mono font-bold text-white">' + gCnt + '</span>' +
+            '</div>';
+          }).join('');
+        }
+
+        container.innerHTML = '<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6">' +
           '<div class="glass-card p-4 rounded-2xl border-l-4 border-blue-400">' +
             '<div class="text-xs text-slate-400 font-semibold mb-1">' + t.statTotalOwned + '</div>' +
             '<div class="text-2xl font-extrabold text-white font-mono">' + totalOwnedAll + ' <span class="text-xs font-normal text-slate-400">' + t.countUnit + '</span></div>' +
@@ -2731,7 +3104,47 @@
             '<div class="text-2xl font-extrabold text-yellow-400 font-mono">' + formattedVal + '</div>' +
             '<div class="text-[10px] text-slate-400 mt-1 truncate" title="' + subValNote + '">' + subValNote + '</div>' +
           '</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
+          '<div class="lg:col-span-7 glass-card p-5 rounded-2xl border border-slate-700/40 flex flex-col justify-start gap-6">' +
+            '<div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-700/30">' +
+              '<span class="text-xs font-semibold text-slate-400">' + escapeHtml(t.statCardRankLabel || 'Builder Rank') + '</span>' +
+              '<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-400/35">' + escapeHtml(rankTitle) + '</span>' +
+            '</div>' +
+            '<div>' +
+              '<div class="flex items-center justify-between mb-2">' +
+                '<span class="text-sm font-bold text-white">' + escapeHtml(t.statCardCompletion || 'Build Completion') + '</span>' +
+                '<span class="text-sm font-mono font-extrabold text-emerald-400">' + completionPct + '%</span>' +
+              '</div>' +
+              '<div class="w-full h-3 rounded-full bg-slate-700/30 overflow-hidden">' +
+                '<div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style="width:' + completionPct + '%"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="text-sm font-bold text-white mb-3">' + escapeHtml(t.statCardTopGrades || 'Top 5 Grades') + '</h3>' +
+              '<div class="space-y-2.5">' + gradeBarsHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="lg:col-span-5 glass-card p-5 rounded-2xl border border-amber-500/30 flex flex-col items-center gap-3">' +
+            '<div class="w-full">' +
+              '<h3 class="text-sm font-bold text-amber-400">' + escapeHtml(t.statCardPreviewTitle || 'Shareable Stat Card (1:1)') + '</h3>' +
+              '<p class="text-[11px] text-slate-400 mt-0.5">' + escapeHtml(t.statCardPreviewSub || '') + '</p>' +
+            '</div>' +
+            '<label class="w-full max-w-[340px] flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none px-1">' +
+              '<input id="stat-card-hide-val-chk" type="checkbox" ' + (statCardHideValuation ? 'checked ' : '') + 'onchange="window.toggleStatCardHideValuation(this.checked)" class="w-4 h-4 rounded accent-amber-400 cursor-pointer">' +
+              '<span>' + escapeHtml(t.statCardHideVal || 'Hide Asset Value') + '</span>' +
+            '</label>' +
+            '<canvas id="stat-card-preview-canvas" width="1080" height="1080" class="w-full max-w-[340px] aspect-square rounded-2xl border border-amber-400/30 shadow-xl"></canvas>' +
+            '<button type="button" onclick="window.downloadStatCardPNG()" class="w-full max-w-[340px] py-2.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold border border-amber-400/40 transition-all">' +
+              escapeHtml(t.btnStatCard || 'Save PNG') +
+            '</button>' +
+          '</div>' +
         '</div>';
+
+        const previewCanvas = document.getElementById('stat-card-preview-canvas');
+        if (previewCanvas) {
+          drawStatCardCanvas(previewCanvas, stats, t);
+        }
       }
 
       function populateDropdownSelects() {

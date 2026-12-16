@@ -56,7 +56,9 @@
 
       window.addEventListener('beforeunload', () => {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userCollection));
+          if (typeof authState !== 'undefined' && authState.token) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userCollection));
+          }
         } catch(e) {}
       });
 
@@ -275,9 +277,7 @@
           const btn = document.getElementById('curr-btn-' + c);
           if (btn) {
             const isActive = c === curr;
-            btn.classList.toggle('bg-cyan-500/20', isActive);
-            btn.classList.toggle('text-cyan-400', isActive);
-            btn.classList.toggle('border-cyan-500/40', isActive);
+            btn.classList.toggle('gs-pill-active', isActive);
             btn.classList.toggle('text-slate-400', !isActive);
             btn.classList.toggle('border-transparent', !isActive);
           }
@@ -414,12 +414,12 @@
           dashValue: '미개봉 가치:',
           countUnit: '개',
           boxUnit: '박스',
-          navAll: '🔍 전체 탐색',
-          navBacklog: '📦 새것 / 미개봉',
-          navInProgress: '⚙️ 조립 중 / 부품',
-          navBuilt: '🔨 조립 완료',
-          navWishlist: '💖 위시리스트',
-          navAnalytics: '📊 컬렉션 통계',
+          navAll: '전체 탐색',
+          navBacklog: '새것 · 미개봉',
+          navInProgress: '조립 중',
+          navBuilt: '조립 완료',
+          navWishlist: '위시리스트',
+          navAnalytics: '컬렉션 통계',
           yearBarTitle: '📅 연도별 발매 건프라 탐색',
           yearBarSub: '(클릭하여 여러 연도 복수 선택 가능)',
           catalogCount: (n) => n.toLocaleString() + ' 개의 건프라 카탈로그',
@@ -530,12 +530,12 @@
           dashValue: '未開封 価値:',
           countUnit: '個',
           boxUnit: '箱',
-          navAll: '🔍 全て探す',
-          navBacklog: '📦 新品 / 未開封',
-          navInProgress: '⚙️ 組立中 / パーツ',
-          navBuilt: '🔨 組立完了',
-          navWishlist: '💖 欲しいもの',
-          navAnalytics: '📊 コレクション統計',
+          navAll: '全て探す',
+          navBacklog: '新品・未開封',
+          navInProgress: '組立中',
+          navBuilt: '組立完了',
+          navWishlist: '欲しいもの',
+          navAnalytics: 'コレクション統計',
           yearBarTitle: '📅 年代別ガンプラ探索',
           yearBarSub: '(クリックで複数年を選択可能)',
           catalogCount: (n) => n.toLocaleString() + ' 種のガンプラカタログ',
@@ -646,12 +646,12 @@
           dashValue: 'Backlog Value:',
           countUnit: 'kits',
           boxUnit: 'boxes',
-          navAll: '🔍 Browse All',
-          navBacklog: '📦 Backlog',
-          navInProgress: '⚙️ In-Progress / Parts',
-          navBuilt: '🔨 Completed / Built',
-          navWishlist: '💖 Wishlist',
-          navAnalytics: '📊 Analytics Dashboard',
+          navAll: 'Browse All',
+          navBacklog: 'Backlog',
+          navInProgress: 'In Progress',
+          navBuilt: 'Completed',
+          navWishlist: 'Wishlist',
+          navAnalytics: 'Analytics',
           yearBarTitle: '📅 Browse by Release Year',
           yearBarSub: '(Click to multi-select release years)',
           catalogCount: (n) => n.toLocaleString() + ' Gunpla Catalog Items',
@@ -942,6 +942,13 @@
           }
         }
 
+        const statsStrip = document.getElementById('header-stats-strip');
+        if (statsStrip) {
+          const showStrip = totalOwnedAll > 0;
+          statsStrip.classList.toggle('hidden', !showStrip);
+          statsStrip.classList.toggle('flex', showStrip);
+        }
+
         updateAllUILocalization();
 
         if (typeof updateRadarWishlistUI === 'function') {
@@ -1001,23 +1008,23 @@
         if (elCntAll) elCntAll.textContent = allCnt.toLocaleString();
 
         if (state.currency === 'USD') {
-          if (elMainCatLbl) elMainCatLbl.textContent = '📂 Plamo Category:';
-          if (elCatGunpla) elCatGunpla.textContent = '🤖 GUNPLA';
-          if (elCat30m) elCat30m.textContent = '⚙️ 30 MINUTES (30MM·30MS·30MF)';
-          if (elCatPoke) elCatPoke.textContent = '⚡ Pokemon Plamo';
-          if (elCatAll) elCatAll.textContent = '🌐 All Combined';
+          if (elMainCatLbl) elMainCatLbl.textContent = 'CATEGORY';
+          if (elCatGunpla) elCatGunpla.textContent = 'GUNPLA';
+          if (elCat30m) elCat30m.textContent = '30 MINUTES';
+          if (elCatPoke) elCatPoke.textContent = 'POKÉMON';
+          if (elCatAll) elCatAll.textContent = 'ALL KITS';
         } else if (state.currency === 'JPY') {
-          if (elMainCatLbl) elMainCatLbl.textContent = '📂 プラモデル分類:';
-          if (elCatGunpla) elCatGunpla.textContent = '🤖 ガンプラ (GUNPLA)';
-          if (elCat30m) elCat30m.textContent = '⚙️ 30 MINUTES (30MM·30MS·30MF)';
-          if (elCatPoke) elCatPoke.textContent = '⚡ ポケプラ';
-          if (elCatAll) elCatAll.textContent = '🌐 総合カタログ';
+          if (elMainCatLbl) elMainCatLbl.textContent = 'カテゴリー';
+          if (elCatGunpla) elCatGunpla.textContent = 'ガンプラ';
+          if (elCat30m) elCat30m.textContent = '30 MINUTES';
+          if (elCatPoke) elCatPoke.textContent = 'ポケプラ';
+          if (elCatAll) elCatAll.textContent = 'すべて';
         } else {
-          if (elMainCatLbl) elMainCatLbl.textContent = '📂 프라모델 대분류:';
-          if (elCatGunpla) elCatGunpla.textContent = '🤖 건프라 (GUNPLA)';
-          if (elCat30m) elCat30m.textContent = '⚙️ 30 MINUTES (30MM·30MS·30MF)';
-          if (elCatPoke) elCatPoke.textContent = '⚡ 포켓몬 프라모';
-          if (elCatAll) elCatAll.textContent = '🌐 전체 통합';
+          if (elMainCatLbl) elMainCatLbl.textContent = '카테고리';
+          if (elCatGunpla) elCatGunpla.textContent = '건프라 (GUNPLA)';
+          if (elCat30m) elCat30m.textContent = '30 MINUTES';
+          if (elCatPoke) elCatPoke.textContent = '포켓몬 프라모';
+          if (elCatAll) elCatAll.textContent = '전체 통합';
         }
 
         const searchInput = document.getElementById('search-input');
@@ -1069,7 +1076,7 @@
               '<option value="PG">PG (Perfect Grade)</option>' +
               '<option value="EG">ENTRY GRADE (EG)</option>' +
               '<option value="FM">' + (state.currency === 'KRW' ? '풀 메카닉스' : (state.currency === 'JPY' ? 'フルメカニクス' : 'Full Mechanics')) + ' / RE/100</option>' +
-              '<option value="SD">SD / SDCS / BB' + (state.currency === 'JPY' ? '戦士' : '전사') + '</option>' +
+              '<option value="SD">SD / SDCS / BB' + (state.currency === 'JPY' ? '戦士' : (state.currency === 'USD' ? ' Senshi' : '전사')) + '</option>' +
               '<option value="Mega">' + (state.currency === 'KRW' ? '메가사이즈' : (state.currency === 'JPY' ? 'メガサイズ' : 'Mega Size')) + ' (1/48)</option>';
           }
           if (state.mainCategory === '30m' || state.mainCategory === 'all') {
@@ -1095,7 +1102,10 @@
         const fDiscAcc = document.getElementById('footer-disclaimer-accuracy');
 
         if (state.currency === 'USD') {
-          if (radarDiscEl) radarDiscEl.textContent = 'Release, pre-order, and restock schedules may be delayed or contain discrepancies due to periodic update cycles, and are subject to change without notice by the manufacturer/distributor. Always verify the latest official notice before visiting stores or purchasing.';
+          if (radarDiscEl) {
+            radarDiscEl.textContent = 'Periodically updated from official sources · Verify on official store before purchase';
+            radarDiscEl.title = radarDiscEl.textContent;
+          }
           if (fLblAbout) fLblAbout.textContent = 'About';
           if (fLblPrivacy) fLblPrivacy.textContent = 'Privacy Policy';
           if (fLblTerms) fLblTerms.textContent = 'Terms & Disclaimer';
@@ -1103,7 +1113,10 @@
           if (fDiscCopy) fDiscCopy.innerHTML = 'This website is a non-profit fan-made archive and personal collection portfolio tracker for Gunpla and scale model collectors.<br class="hidden sm:inline"> All Gundam and Gunpla trademarks and copyrights belong to <b>BANDAI SPIRITS CO., LTD.</b> and <b>&copy;SOTSU &bull; SUNRISE</b>. This service is not officially affiliated with Bandai Namco.';
           if (fDiscAcc) fDiscAcc.innerHTML = '<b class="text-amber-300/90">⚠️ Data Accuracy &amp; Update Cycle Disclaimer</b>: Product specifications, official retail prices (MSRP), release dates, and shipment/restock schedules listed on this site may experience reflection delays due to periodic update cycles or contain unintentional errors/discrepancies. All information is provided strictly for reference and may change without notice by the manufacturer or distributor. Always verify final details with official retailers before making a purchase or visiting a store. The operators assume no legal liability for any direct or indirect damages arising from reliance on this information.';
         } else if (state.currency === 'JPY') {
-          if (radarDiscEl) radarDiscEl.textContent = '本出荷・予約・再入荷日程は定期更新サイクルにより反映に時差が生じる場合や一部誤差が含まれる可能性があり、メーカー・流通の都合により予告なく変更される場合があります。ご来店・ご購入前に必ず公式販売元の最新告知をご確認ください。';
+          if (radarDiscEl) {
+            radarDiscEl.textContent = '公式情報に基づき定期更新・変動の可能性があるため購入前に公式サイトをご確認ください';
+            radarDiscEl.title = radarDiscEl.textContent;
+          }
           if (fLblAbout) fLblAbout.textContent = 'サービス紹介';
           if (fLblPrivacy) fLblPrivacy.textContent = 'プライバシーポリシー';
           if (fLblTerms) fLblTerms.textContent = '利用規約・免責事項';
@@ -1111,7 +1124,10 @@
           if (fDiscCopy) fDiscCopy.innerHTML = '本ウェブサイトはガンプラおよびプラモデル愛好家のための非営利ファンアーカイブ兼コレクション管理ツールです。<br class="hidden sm:inline"> ガンダムおよびガンプラに関するすべての商標および著作権は <b>株式会社BANDAI SPIRITS</b> および <b>&copy;創通・サンライズ</b> に帰属し、本サービスは公式提携関係にはありません。';
           if (fDiscAcc) fDiscAcc.innerHTML = '<b class="text-amber-300/90">⚠️ 情報の正確性および更新周期に関する免責事項 (Disclaimer)</b>: 本サイトに掲載されている製品情報、メーカー希望小売価格(MSRP)、発売日、および出荷・再入荷日程は、定期更新サイクルにより反映が遅れる場合や、実際の情報と一部誤差・誤記が生じる可能性があります。すべてのデータは参考用としてのみ提供され、メーカー・流通事情により予告なく変更される場合があるため、実際の購入や店舗訪問の前には必ず公式販売元（バンダイホビーサイト、プレミアムバンダイ、ガンダムベース等）の最新発表をご確認ください。本サイトの情報に依拠して生じた直接的・間接的損害について、運営者は一切の法的責任を負いません。';
         } else {
-          if (radarDiscEl) radarDiscEl.textContent = '본 출하·예약·입고 일정은 정기 업데이트 주기에 따라 공지 반영에 시차(지연)가 있거나 일부 오차가 있을 수 있으며, 제조사·유통사 사정으로 예고 없이 변동될 수 있으므로 방문 및 구매 전 반드시 공식 판매처 공지를 확인하시기 바랍니다.';
+          if (radarDiscEl) {
+            radarDiscEl.textContent = '공식 출처 기준 정기 업데이트 · 변동 가능하므로 구매 전 공식몰 확인 권장';
+            radarDiscEl.title = radarDiscEl.textContent;
+          }
           if (fLblAbout) fLblAbout.textContent = '서비스 소개';
           if (fLblPrivacy) fLblPrivacy.textContent = '개인정보처리방침';
           if (fLblTerms) fLblTerms.textContent = '이용약관 및 면책고지';
@@ -1673,25 +1689,20 @@
         state.selectedGrades = [];
         state.selectedSeries = [];
 
-        // Update Top-Level Category Tab Button Styles
-        const tabThemes = {
-          gunpla:  'main-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/25 border border-cyan-300/40 flex items-center gap-1.5 whitespace-nowrap',
-          '30m':   'main-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 border border-indigo-300/40 flex items-center gap-1.5 whitespace-nowrap',
-          pokemon: 'main-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/25 border border-amber-300/50 flex items-center gap-1.5 whitespace-nowrap',
-          all:     'main-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25 border border-emerald-300/40 flex items-center gap-1.5 whitespace-nowrap'
-        };
-        const inactiveClass = 'main-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap';
+        // Update Top-Level Category Tab Button Styles (Unified Brand Accent)
+        const activeClass = 'main-cat-btn px-3 py-1 rounded-lg text-xs font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap';
+        const inactiveClass = 'main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap';
 
         ['gunpla', '30m', 'pokemon', 'all'].forEach(k => {
           const btn = document.getElementById('cat-tab-' + k);
           const cnt = document.getElementById('cat-cnt-' + k);
           if (btn) {
-            btn.className = (k === state.mainCategory) ? tabThemes[k] : inactiveClass;
+            btn.className = (k === state.mainCategory) ? activeClass : inactiveClass;
           }
           if (cnt) {
             cnt.className = (k === state.mainCategory)
-              ? (k === 'pokemon' ? 'px-1.5 py-0.5 rounded-md bg-slate-950/30 text-slate-950 font-mono text-[11px] font-black' : 'px-1.5 py-0.5 rounded-md bg-slate-950/45 text-white font-mono text-[11px]')
-              : 'px-1.5 py-0.5 rounded-md bg-slate-800/80 text-slate-400 font-mono text-[11px]';
+              ? 'font-mono text-[11px] font-bold opacity-90'
+              : 'font-mono text-[11px] opacity-65';
           }
         });
 
@@ -2051,9 +2062,9 @@
         if (chips.length > 0) {
           bar.classList.remove('hidden');
           container.innerHTML = chips.map((c, idx) => {
-            return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">' +
-              c.label +
-              '<button class="w-4 h-4 rounded-full hover:bg-cyan-500/40 flex items-center justify-center text-[10px]" onclick="window.removeFilterChip(' + idx + ')">✕</button>' +
+            return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border gs-pill-active">' +
+              escapeHtml(c.label) +
+              '<button type="button" class="w-4 h-4 rounded-full hover:opacity-80 flex items-center justify-center text-[10px]" onclick="window.removeFilterChip(' + idx + ')">✕</button>' +
             '</span>';
           }).join('');
           window._activeChips = chips;
@@ -2215,91 +2226,89 @@
           const dispGrade = getLocalizedClass(kit.classification, state.currency);
           const dispName = getLocalizedKitName(kit, state.currency);
           const pbandaiLabel = t.pbandai;
-          const releaseYearText = t.released(kit.year);
+          const safeKitId = String(kit.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+          const isSafeCardImg = (u) => typeof u === 'string' && (/^https:\/\//i.test(u.trim()) || /^images\/[A-Za-z0-9_.\-\/]+$/.test(u.trim()));
+          const safeImgUrl = isSafeCardImg(imgUrl) ? escapeHtml(imgUrl.trim()) : '';
+          const safeCdnFallback = isSafeCardImg(cdnFallback) ? escapeHtml(cdnFallback.trim()) : '';
+          const safeDispName = escapeHtml(dispName || '');
+          const safeDispGrade = escapeHtml(dispGrade || '');
+          const safePriceFmt = escapeHtml(pInfo.formatted || '');
+          const safeOrgNote = escapeHtml((pInfo.orgNote || '').replace(/\s*(?:🟢|🔵|🟡|⚪️?)/g, ''));
+          const addBtnLabel = state.currency === 'USD' ? '+ Add to Backlog' : (state.currency === 'JPY' ? '+ 積みプラに追加' : '+ 프라탑 담기');
+          const unreleasedLabel = state.currency === 'USD' ? 'Upcoming (Wishlist Only)' : (state.currency === 'JPY' ? '発売前 (欲しいもののみ)' : '출시 전 (위시리스트만 가능)');
+          const wishTitle = state.currency === 'USD' ? 'Wishlist' : (state.currency === 'JPY' ? '欲しいもの' : '위시리스트');
+          const lblB = state.currency === 'USD' ? 'NEW' : (state.currency === 'JPY' ? '未' : '새');
+          const lblP = state.currency === 'USD' ? 'WIP' : (state.currency === 'JPY' ? '中' : '중');
+          const lblU = state.currency === 'USD' ? 'FIN' : (state.currency === 'JPY' ? '完' : '완');
+          const metaParts = [getLocalizedSeries(kit.series)];
+          if (kit.scale) metaParts.push(kit.scale);
+          if (kit.year && kit.year !== 'Unknown') metaParts.push(String(kit.year));
 
-          return '<div class="glass-card rounded-2xl overflow-hidden flex flex-col group cursor-pointer transition-all duration-200 ' + cardBorderClass + '" onclick="window.openKitModal(\'' + kit.id + '\')">' +
-            '<div class="relative w-full pt-[90%] bg-gradient-to-b from-slate-900/80 to-slate-950/90 overflow-hidden flex items-center justify-center p-3">' +
-              '<img src="' + imgUrl + '" data-fallback="' + cdnFallback + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; this.nextElementSibling.classList.remove(\'hidden\'); }">' +
+          return '<div class="glass-card rounded-2xl overflow-hidden flex flex-col group cursor-pointer transition-all duration-200 ' + cardBorderClass + '" onclick="window.openKitModal(\'' + safeKitId + '\')">' +
+            '<div class="gs-kit-thumb relative w-full pt-[82%] bg-gradient-to-b from-slate-900/70 to-slate-950/90 overflow-hidden flex items-center justify-center p-3">' +
+              '<img src="' + safeImgUrl + '" data-fallback="' + safeCdnFallback + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; this.nextElementSibling.classList.remove(\'hidden\'); }">' +
               '<div class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-2 text-center z-0">' +
-                '<span class="text-3xl mb-1">🤖</span>' +
-                '<span class="text-[10px] text-slate-400 font-medium line-clamp-1">' + (dispName || '') + '</span>' +
+                '<span class="text-xs text-slate-400 font-medium line-clamp-2">' + safeDispName + '</span>' +
               '</div>' +
-              '<div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 z-10 max-w-[calc(100%-110px)]">' +
-                '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide ' + badgeClass + '">' + dispGrade + '</span>' +
-                (isPbandai ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-400 text-slate-950 shadow-md">' + pbandaiLabel + '</span>' : '') +
+              '<div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 z-10 max-w-[calc(100%-64px)]">' +
+                '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide ' + badgeClass + '">' + safeDispGrade + '</span>' +
+                (isPbandai ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-400 text-slate-950 shadow-sm">' + escapeHtml(pbandaiLabel) + '</span>' : '') +
+                (isOwned ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#d4af6a] text-[#11100c] shadow-sm font-mono">' + totalOwned + '</span>' : '') +
               '</div>' +
-              '<div class="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">' +
-                '<button class="w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900/90 border-slate-700/80 text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-400') + '" onclick="window.toggleWishlist(\'' + kit.id + '\', event)" title="위시리스트">' +
+              '<div class="absolute top-2.5 right-2.5 z-10">' +
+                '<button class="w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900/85 border-slate-700/80 text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-400') + '" onclick="window.toggleWishlist(\'' + safeKitId + '\', event)" title="' + wishTitle + '">' +
                   '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
                 '</button>' +
               '</div>' +
-              '<div class="absolute bottom-2.5 left-2.5 right-2.5 flex justify-between items-center z-10 pointer-events-none">' +
-                (kit.scale ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-950/85 backdrop-blur-md text-slate-300 border border-slate-800/80 shadow-md">' + kit.scale + '</span>' : '<span></span>') +
-                '<span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-950/85 backdrop-blur-md text-slate-200 border border-slate-800/80 shadow-md">' + releaseYearText + '</span>' +
-              '</div>' +
             '</div>' +
-            '<div class="p-3.5 flex-1 flex flex-col justify-between">' +
+            '<div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">' +
               '<div>' +
-                '<div class="text-[11px] text-cyan-400 font-medium truncate mb-1" title="' + getLocalizedSeries(kit.series) + '">' + getLocalizedSeries(kit.series) + '</div>' +
-                '<h3 class="text-sm font-bold text-slate-100 group-hover:text-cyan-300 transition-colors line-clamp-2 leading-snug mb-1.5 min-h-[2.5rem]" title="' + (dispName || '') + '">' + (dispName || '') + '</h3>' +
-                '<div class="text-xs text-slate-400 font-mono mb-2.5 flex items-center gap-1.5 flex-wrap">' +
-                  '<span>' + t.msrpLabel + ' <span class="text-slate-200 font-semibold">' + pInfo.formatted + '</span></span>' +
-                  '<span class="text-[10px] ' + pInfo.badgeColor + '">(' + pInfo.orgNote + ')</span>' +
+                '<div class="text-[11px] text-slate-400 font-medium truncate mb-1" title="' + escapeHtml(metaParts.join(' · ')) + '">' +
+                  '<span class="gs-accent-text font-semibold">' + escapeHtml(getLocalizedSeries(kit.series)) + '</span>' +
+                  (kit.scale ? ' · ' + escapeHtml(kit.scale) : '') +
+                  (kit.year && kit.year !== 'Unknown' ? ' · ' + escapeHtml(String(kit.year)) : '') +
+                '</div>' +
+                '<h3 class="text-sm font-bold text-slate-100 group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug mb-2 min-h-[2.5rem]" title="' + safeDispName + '">' + safeDispName + '</h3>' +
+                '<div class="flex items-baseline justify-between gap-2">' +
+                  '<span class="text-[15px] font-extrabold font-mono text-white">' + safePriceFmt + '</span>' +
+                  '<span class="text-[10px] font-medium truncate ' + pInfo.badgeColor + '">' + safeOrgNote + '</span>' +
                 '</div>' +
               '</div>' +
-              '<div class="pt-2 border-t border-slate-800/80 space-y-1.5" onclick="event.stopPropagation()">' +
+              '<div class="pt-2 border-t border-slate-800/70" onclick="event.stopPropagation()">' +
               (isKitUnreleased(kit) ?
-                '<div class="text-[11px] text-amber-300/90 bg-amber-950/40 border border-amber-500/30 rounded-xl px-3 py-2.5 text-center font-medium flex items-center justify-center gap-1.5 shadow-sm my-1">' +
-                  '<span>🔒 출시 전 (위시리스트만 가능)</span>' +
+                '<div class="gs-unreleased-pill text-[11px] text-amber-300/90 bg-amber-950/30 border border-amber-500/25 rounded-xl px-3 py-2 text-center font-medium">' +
+                  unreleasedLabel +
                 '</div>' :
-                ('<div class="flex items-center justify-between text-xs bg-slate-900/90 rounded-xl px-2.5 py-1.5 border border-slate-800/90">' +
-                  '<div class="flex items-center gap-1.5">' +
-                    '<span class="w-2 h-2 rounded-full ' + (b > 0 ? 'bg-cyan-400' : 'bg-slate-600') + '"></span>' +
-                    '<span class="font-medium ' + (b > 0 ? 'text-cyan-300 font-bold' : 'text-slate-400') + '">' + t.cardBacklog + '</span>' +
-                  '</div>' +
-                  '<div class="flex items-center gap-1">' +
-                    '<button class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs" onclick="window.changeBacklog(\'' + kit.id + '\', -1, event)">-</button>' +
-                    '<span class="w-5 text-center font-mono font-bold ' + (b > 0 ? 'text-cyan-400 text-xs' : 'text-slate-500 text-xs') + '">' + b + '</span>' +
-                    '<button class="w-5 h-5 rounded-md bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border border-cyan-500/30 flex items-center justify-center font-bold text-xs" onclick="window.changeBacklog(\'' + kit.id + '\', 1, event)">+</button>' +
-                  '</div>' +
-                '</div>' +
-                '<div class="flex items-center justify-between text-xs bg-slate-900/90 rounded-xl px-2.5 py-1.5 border border-slate-800/90">' +
-                  '<div class="flex items-center gap-1.5">' +
-                    '<span class="w-2 h-2 rounded-full ' + (p > 0 ? 'bg-amber-400' : 'bg-slate-600') + '"></span>' +
-                    '<span class="font-medium ' + (p > 0 ? 'text-amber-300 font-bold' : 'text-slate-400') + '">' + t.cardInProgress + '</span>' +
-                  '</div>' +
-                  '<div class="flex items-center gap-1">' +
-                    '<button class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs" onclick="window.changeInProgress(\'' + kit.id + '\', -1, event)">-</button>' +
-                    '<span class="w-5 text-center font-mono font-bold ' + (p > 0 ? 'text-amber-400 text-xs' : 'text-slate-500 text-xs') + '">' + p + '</span>' +
-                    '<button class="w-5 h-5 rounded-md bg-amber-600/30 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 flex items-center justify-center font-bold text-xs" onclick="window.changeInProgress(\'' + kit.id + '\', 1, event)">+</button>' +
-                  '</div>' +
-                '</div>' +
-                '<div class="flex items-center justify-between text-xs bg-slate-900/90 rounded-xl px-2.5 py-1.5 border border-slate-800/90">' +
-                  '<div class="flex items-center gap-1.5">' +
-                    '<span class="w-2 h-2 rounded-full ' + (u > 0 ? 'bg-emerald-400' : 'bg-slate-600') + '"></span>' +
-                    '<span class="font-medium ' + (u > 0 ? 'text-emerald-300 font-bold' : 'text-slate-400') + '">' + t.cardBuilt + '</span>' +
-                  '</div>' +
-                  '<div class="flex items-center gap-1">' +
-                    '<button class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-xs" onclick="window.changeBuilt(\'' + kit.id + '\', -1, event)">-</button>' +
-                    '<span class="w-5 text-center font-mono font-bold ' + (u > 0 ? 'text-emerald-400 text-xs' : 'text-slate-500 text-xs') + '">' + u + '</span>' +
-                    '<button class="w-5 h-5 rounded-md bg-emerald-600/30 hover:bg-emerald-500/40 text-emerald-300 border border-emerald-500/30 flex items-center justify-center font-bold text-xs" onclick="window.changeBuilt(\'' + kit.id + '\', 1, event)">+</button>' +
-                  '</div>' +
-                '</div>' +
                 (isOwned ?
-                  '<div class="mt-2 pt-2 border-t border-cyan-500/20 flex items-center justify-between text-[11px] font-mono bg-cyan-950/40 px-2.5 py-1.5 rounded-xl border border-cyan-500/30 transition-all">' +
-                    '<span class="flex items-center gap-1.5 text-cyan-300 font-bold">' +
-                      '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>' +
-                      t.totalOwned(totalOwned) +
-                    '</span>' +
-                    '<span class="text-[10px] text-cyan-400/80 font-medium">📦 ' + b + ' · ⚙️ ' + p + ' · 🔨 ' + u + '</span>' +
+                  '<div class="grid grid-cols-3 gap-1.5 text-[11px]">' +
+                    '<div class="flex flex-col items-center bg-slate-900/90 rounded-lg px-1 py-1 border border-slate-800">' +
+                      '<span class="text-[9px] text-cyan-400/90 font-bold leading-none mb-0.5">' + lblB + '</span>' +
+                      '<div class="w-full flex items-center justify-between">' +
+                        '<button class="w-5 h-5 rounded text-slate-400 hover:text-white font-bold" onclick="window.changeBacklog(\'' + safeKitId + '\', -1, event)">-</button>' +
+                        '<span class="font-mono font-bold text-cyan-400" title="' + escapeHtml(t.cardBacklog) + '">' + b + '</span>' +
+                        '<button class="w-5 h-5 rounded text-cyan-400 hover:bg-cyan-500/20 font-bold" onclick="window.changeBacklog(\'' + safeKitId + '\', 1, event)">+</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="flex flex-col items-center bg-slate-900/90 rounded-lg px-1 py-1 border border-slate-800">' +
+                      '<span class="text-[9px] text-amber-400/90 font-bold leading-none mb-0.5">' + lblP + '</span>' +
+                      '<div class="w-full flex items-center justify-between">' +
+                        '<button class="w-5 h-5 rounded text-slate-400 hover:text-white font-bold" onclick="window.changeInProgress(\'' + safeKitId + '\', -1, event)">-</button>' +
+                        '<span class="font-mono font-bold text-amber-400" title="' + escapeHtml(t.cardInProgress) + '">' + p + '</span>' +
+                        '<button class="w-5 h-5 rounded text-amber-400 hover:bg-amber-500/20 font-bold" onclick="window.changeInProgress(\'' + safeKitId + '\', 1, event)">+</button>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="flex flex-col items-center bg-slate-900/90 rounded-lg px-1 py-1 border border-slate-800">' +
+                      '<span class="text-[9px] text-emerald-400/90 font-bold leading-none mb-0.5">' + lblU + '</span>' +
+                      '<div class="w-full flex items-center justify-between">' +
+                        '<button class="w-5 h-5 rounded text-slate-400 hover:text-white font-bold" onclick="window.changeBuilt(\'' + safeKitId + '\', -1, event)">-</button>' +
+                        '<span class="font-mono font-bold text-emerald-400" title="' + escapeHtml(t.cardBuilt) + '">' + u + '</span>' +
+                        '<button class="w-5 h-5 rounded text-emerald-400 hover:bg-emerald-500/20 font-bold" onclick="window.changeBuilt(\'' + safeKitId + '\', 1, event)">+</button>' +
+                      '</div>' +
+                    '</div>' +
                   '</div>' :
-                  '<div class="mt-2 pt-2 border-t border-slate-800/40 flex items-center justify-between text-[11px] font-mono bg-slate-950/40 px-2.5 py-1.5 rounded-xl border border-slate-800/40 transition-all text-slate-500">' +
-                    '<span class="flex items-center gap-1.5 text-slate-500">' +
-                      '<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>' +
-                      t.notOwned +
-                    '</span>' +
-                    '<span class="text-[10px] text-slate-600 font-medium">📦 0 · ⚙️ 0 · 🔨 0</span>' +
-                  '</div>'))) +
+                  '<button type="button" class="w-full py-2 px-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 text-xs font-bold text-slate-200 hover:text-amber-300 transition-all text-center" onclick="window.changeBacklog(\'' + safeKitId + '\', 1, event)">' +
+                    addBtnLabel +
+                  '</button>')) +
               '</div>' +
             '</div>' +
           '</div>';
@@ -2308,7 +2317,7 @@
         const loadMoreContainer = document.getElementById('load-more-container');
         if (loadMoreContainer) {
           if (filtered.length > state.page * state.pageSize) {
-            loadMoreContainer.innerHTML = '<button class="px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all" onclick="window.loadMore()">' + t.loadMore(visibleKits.length, filtered.length) + '</button>';
+            loadMoreContainer.innerHTML = '<button class="px-8 py-3 rounded-xl gs-accent-btn font-bold text-sm shadow-lg transition-all hover:opacity-90" onclick="window.loadMore()">' + t.loadMore(visibleKits.length, filtered.length) + '</button>';
           } else {
             loadMoreContainer.innerHTML = '';
           }
@@ -2656,7 +2665,7 @@
       }
 
       function escapeHtml(str) {
-        if (!str) return '';
+        if (str === null || str === undefined) return '';
         return String(str)
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
@@ -2702,9 +2711,8 @@
         state.page = 1;
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const isTarget = btn.dataset.view === viewName;
-          btn.classList.toggle('bg-cyan-500/20', isTarget);
-          btn.classList.toggle('text-cyan-400', isTarget);
-          btn.classList.toggle('border-cyan-500/40', isTarget);
+          btn.classList.toggle('gs-pill-active', isTarget);
+          btn.classList.toggle('border-transparent', !isTarget);
           btn.classList.toggle('text-slate-400', !isTarget);
         });
         const kitsSection = document.getElementById('kits-section');
@@ -5790,6 +5798,7 @@
 
       window.toggleRadarWishlist = function(kitId, event) {
         if (event) event.stopPropagation();
+        if (!requireAuth()) return;
         const current = getItem(kitId);
         const newWishlist = !current.wishlist;
         updateItem(kitId, { wishlist: newWishlist });
@@ -5960,10 +5969,6 @@
         const t = UI_I18N[curr] || UI_I18N.KRW;
 
         // Dynamic Header Localization
-        const badgeElem = document.getElementById('radar-header-badge');
-        if (badgeElem && t.radarBadge) badgeElem.textContent = t.radarBadge;
-        const descElem = document.getElementById('radar-header-desc');
-        if (descElem && t.radarDesc) descElem.textContent = t.radarDesc;
         const headerBadgeTitle = document.getElementById('radar-header-badge');
         if (headerBadgeTitle) {
           headerBadgeTitle.textContent = curr === 'USD' ? 'Official Releases' : (curr === 'JPY' ? 'バンダイ公式出荷' : '프리미엄 반다이 · 클럽G 현황');

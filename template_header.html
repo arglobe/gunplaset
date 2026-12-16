@@ -41,8 +41,6 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Google Identity Services (GIS) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Early OS Theme Detection (Zero Flash: Titanium Obsidian Dark / Museum Gallery Light) -->
@@ -105,17 +103,17 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Global V3 Readability Typography Scale (Min 12px · Body 14px · Titles/Prices 15-16px) */
+/* Global V4 Refined 5-Tier Typography Scale (Crisp Hierarchy + tabular-nums) */
 .text-\[9px\], .text-\[10px\], .text-\[11px\] {
-  font-size: 12px !important;
-  line-height: 1.4 !important;
+  font-size: 11.5px !important;
+  line-height: 1.38 !important;
 }
 .text-xs {
-  font-size: 13.5px !important;
+  font-size: 12.5px !important;
   line-height: 1.45 !important;
 }
 .text-sm {
-  font-size: 14.5px !important;
+  font-size: 13.5px !important;
   line-height: 1.5 !important;
 }
 #kits-grid h3,
@@ -124,9 +122,18 @@ body {
   font-size: 15px !important;
   line-height: 1.4 !important;
 }
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
 .gs-footnote {
   font-size: 11.5px !important;
   line-height: 1.45 !important;
+}
+.gs-pill-active {
+  background-color: var(--accent-soft) !important;
+  color: var(--accent-primary) !important;
+  border-color: var(--accent-line) !important;
+  font-weight: 700 !important;
 }
 
 .gs-surface {
@@ -172,24 +179,49 @@ html.theme-light #auth-prompt-modal > div {
   color: #111827 !important;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06) !important;
 }
+/* Light Mode 3-Tier Surface Elevation (Canvas #f4f5f7 / Card #ffffff / Recessed #f1f4f8 / Control #e8edf5) */
 html.theme-light .bg-slate-950,
 html.theme-light .bg-slate-950\/90,
 html.theme-light .bg-slate-950\/80,
 html.theme-light .bg-slate-950\/60,
+html.theme-light .bg-\[\#0c111e\] {
+  background-color: #f1f4f8 !important;
+  background-image: none !important;
+}
 html.theme-light .bg-slate-900,
 html.theme-light .bg-slate-900\/95,
 html.theme-light .bg-slate-900\/90,
 html.theme-light .bg-slate-900\/80,
+html.theme-light #radar-summary-container > div {
+  background-color: #f8fafc !important;
+  background-image: none !important;
+}
 html.theme-light .bg-slate-800,
 html.theme-light .bg-slate-800\/80,
 html.theme-light .bg-slate-800\/70,
 html.theme-light .bg-emerald-950\/50,
 html.theme-light .bg-pink-950,
-html.theme-light .bg-cyan-950,
-html.theme-light .bg-\[\#0c111e\],
-html.theme-light #radar-summary-container > div {
-  background-color: #eef1f6 !important;
+html.theme-light .bg-cyan-950 {
+  background-color: #e8edf5 !important;
   background-image: none !important;
+}
+html.theme-light #btn-login {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1e40af !important;
+}
+html.theme-light #btn-login:hover {
+  background: #1e40af !important;
+}
+html.theme-light .gs-kit-thumb {
+  background: #f8fafc !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+html.theme-light .gs-unreleased-pill {
+  background-color: #fef3c7 !important;
+  color: #b45309 !important;
+  border-color: #fcd34d !important;
 }
 html.theme-light .border-slate-800,
 html.theme-light .border-slate-800\/90,
@@ -316,48 +348,45 @@ html.theme-light #logo-brand-img {
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
 
-  <!-- TOP APP HEADER -->
-  <!-- TOP APP HEADER -->
-  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-2">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2">
-      
-      <!-- Left: GunplaSet Logo + MASTER ARCHIVE (Clean Single-Line Brand) -->
-      <a href="/" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
-        <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-9 md:h-10 w-auto object-contain transition-transform group-hover:scale-105" />
-        <span class="hidden sm:inline-block border-l border-slate-800/90 pl-3 text-[11px] font-bold tracking-widest uppercase gs-accent-text whitespace-nowrap">MASTER ARCHIVE</span>
-      </a>
+  <!-- TOP APP HEADER (Slim Single-Row Luxury Chrome) -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Left: GunplaSet Logo + MASTER ARCHIVE (Clean Single-Line Brand) -->
+        <a href="/" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+          <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-8 md:h-9 w-auto object-contain transition-transform group-hover:scale-105" />
+          <span class="hidden sm:inline-block border-l border-slate-800/90 pl-3 text-[11px] font-bold tracking-widest uppercase gs-accent-text whitespace-nowrap">MASTER ARCHIVE</span>
+        </a>
 
-      <!-- Right: Compact 2-Row Controls + Stats Strip -->
-      <div class="flex flex-col gap-1.5 flex-1 min-w-0">
-        <!-- Row 1: Currency Selector, Theme Toggle & Auth -->
-        <div class="flex flex-wrap items-center justify-start md:justify-end gap-2 text-xs">
+        <!-- Right: Currency Selector, Theme Toggle & Auth (Single Slim Row) -->
+        <div class="flex items-center justify-end gap-1.5 sm:gap-2 text-xs min-w-0">
           <!-- Currency Selector Tabs -->
           <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold font-mono shrink-0 shadow-inner">
-            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-2.5 py-1.5 rounded-lg transition-all bg-cyan-500/20 text-cyan-400 border border-cyan-500/40" title="반다이남코코리아 공식 등록 정가 기준">
+            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-2 sm:px-2.5 py-1 rounded-lg transition-all border gs-pill-active" title="반다이남코코리아 공식 등록 정가 기준">
               KRW
             </button>
-            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 일본 공식 엔화(MSRP) 기준">
+            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-2 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 일본 공식 엔화(MSRP) 기준">
               JPY
             </button>
-            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-2.5 py-1.5 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 아메리카(BNTCA) 공식 달러 기준">
+            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-2 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 아메리카(BNTCA) 공식 달러 기준">
               USD
             </button>
           </div>
 
           <!-- OS-Auto Dark / Light Theme Toggle -->
-          <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme()" class="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0" title="다크 모드 / 라이트 모드 전환">
+          <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0" title="다크 모드 / 라이트 모드 전환">
             <span id="theme-toggle-icon" class="gs-accent-text flex items-center">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </span>
-            <span id="theme-toggle-label">Dark</span>
+            <span id="theme-toggle-label" class="hidden sm:inline">Dark</span>
           </button>
 
           <!-- Modern Google Login & User Profile Dropdown -->
-          <div id="user-auth-container" class="relative">
-            <!-- 1. Logged-out State: Clean Prominent Google Login Button -->
-            <button id="btn-login" onclick="window.handleLoginClick()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-bold shadow-md shadow-cyan-500/20 transition-all flex items-center gap-1.5">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-              <span id="btn-login-text">Google 로그인</span>
+          <div id="user-auth-container" class="relative shrink-0">
+            <!-- 1. Logged-out State: Refined Brand Google Login Button -->
+            <button id="btn-login" onclick="window.handleLoginClick()" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-[#d4af6a] hover:bg-[#e0bf7e] text-[#11100c] text-xs font-bold shadow-sm border border-[#d4af6a]/60 transition-all flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+              <span id="btn-login-text" class="whitespace-nowrap">Google 로그인</span>
             </button>
 
             <!-- 2. Logged-in State: Profile Button -->
@@ -451,9 +480,10 @@ html.theme-light #logo-brand-img {
             </div>
           </div>
         </div>
+      </div>
 
-        <!-- Row 2: 5 Stats Metric Badges (Slim Single Row, Zero Overlap with Logo) -->
-        <div class="flex flex-nowrap items-center justify-start md:justify-end gap-1.5 text-xs font-mono overflow-x-auto scrollbar-none">
+      <!-- Row 2: Compact Portfolio Stats Strip (Shown ONLY when user owns >= 1 kit; hidden on logged-out 0-state) -->
+      <div id="header-stats-strip" class="hidden flex-nowrap items-center justify-start md:justify-end gap-1.5 text-xs font-mono overflow-x-auto scrollbar-none pt-1 border-t border-slate-800/60">
           <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
             <span class="text-slate-400" id="header-label-total">총 보유:</span>
@@ -482,34 +512,32 @@ html.theme-light #logo-brand-img {
             <span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
             <span class="text-slate-400" id="header-label-value">미개봉 가치:</span>
             <span class="text-yellow-400 font-bold font-mono" id="header-total-value">₩0</span>
-          </div>
         </div>
       </div>
-
     </div>
   </header>
 
-  <!-- NAVIGATION TABS (Refined Luxury 14px Readability, Zero Emoji) -->
-  <nav class="relative z-30 bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2.5">
+  <!-- NAVIGATION TABS (Refined Luxury Readability, Zero Emoji) -->
+  <nav class="relative z-30 bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
       <!-- Left: Core 6 Navigation Tabs -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 overflow-x-auto pb-0.5">
-        <button id="nav-tab-all" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-bold transition-all border border-cyan-500/40 bg-cyan-500/20 text-cyan-400 flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
+      <div class="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 overflow-x-auto">
+        <button id="nav-tab-all" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
           전체 탐색
         </button>
-        <button id="nav-tab-backlog" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
+        <button id="nav-tab-backlog" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
           새것 · 미개봉
         </button>
-        <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
+        <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
           조립 중
         </button>
-        <button id="nav-tab-built" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
+        <button id="nav-tab-built" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
           조립 완료
         </button>
-        <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
+        <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
           위시리스트
         </button>
-        <button id="nav-tab-analytics" class="nav-tab px-3.5 py-2 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
+        <button id="nav-tab-analytics" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
           컬렉션 통계
         </button>
       </div>
@@ -576,14 +604,11 @@ html.theme-light #logo-brand-img {
           <!-- Compact Scrollable Rows -->
           <div id="radar-list-container" class="space-y-2 overflow-y-auto custom-scroll pr-1 flex-1 min-h-0 max-h-[260px] lg:max-h-none"></div>
 
-          <!-- Radar Scope & Accuracy Disclaimer (Compact Footnotes) -->
-          <div id="radar-disclaimer-bar" class="pt-2 border-t border-slate-800/80 space-y-1 gs-footnote text-slate-400 shrink-0">
-            <p id="radar-header-desc" class="gs-footnote text-slate-400">
-              반다이남코코리아몰 프리미엄 반다이(클럽G) 현재 예약 구매 가능 상품 및 공식 출고 일정 (품절 시 구매 링크 자동 해제)
-            </p>
-            <div class="flex items-start gap-1.5">
+          <!-- Radar Scope & Accuracy Disclaimer (Compact 1-Line Footnote) -->
+          <div id="radar-disclaimer-bar" class="pt-1.5 border-t border-slate-800/80 gs-footnote text-slate-400 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0">
               <span class="gs-accent-text shrink-0 font-bold">※</span>
-              <span id="radar-disclaimer-text">본 출하·예약·입고 일정은 정기 업데이트 주기에 따라 공지 반영에 시차(지연)가 있거나 일부 오차가 있을 수 있으며, 제조사·유통사 사정으로 예고 없이 변동될 수 있으므로 방문 및 구매 전 반드시 공식 판매처 공지를 확인하시기 바랍니다.</span>
+              <span id="radar-disclaimer-text" class="truncate" title="공식 출처 기준 정기 업데이트 · 변동 가능하므로 구매 전 공식몰 확인 권장">공식 출처 기준 정기 업데이트 · 변동 가능하므로 구매 전 공식몰 확인 권장</span>
             </div>
           </div>
         </div>
@@ -663,9 +688,9 @@ html.theme-light #logo-brand-img {
           <div class="flex flex-wrap items-center gap-2">
             <span id="label-main-category" class="text-xs font-bold gs-muted-text tracking-wider uppercase px-1 whitespace-nowrap shrink-0">CATEGORY</span>
             <div id="main-category-tabs" class="flex flex-wrap items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
-              <button id="cat-tab-gunpla" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn cat-active-keep-white px-3 py-1 rounded-lg text-xs font-bold transition-all bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+              <button id="cat-tab-gunpla" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap">
                 <span id="cat-lbl-gunpla">GUNPLA</span>
-                <span id="cat-cnt-gunpla" class="font-mono text-xs opacity-80">2,231</span>
+                <span id="cat-cnt-gunpla" class="font-mono text-xs opacity-80">2,232</span>
               </button>
               <button id="cat-tab-30m" onclick="window.switchMainCategory('30m')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
                 <span id="cat-lbl-30m">30 MINUTES</span>
@@ -677,17 +702,17 @@ html.theme-light #logo-brand-img {
               </button>
               <button id="cat-tab-all" onclick="window.switchMainCategory('all')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
                 <span id="cat-lbl-all">ALL KITS</span>
-                <span id="cat-cnt-all" class="font-mono text-xs opacity-75">2,737</span>
+                <span id="cat-cnt-all" class="font-mono text-xs opacity-75">2,738</span>
               </button>
             </div>
           </div>
-          <span class="text-xs text-cyan-400 font-mono whitespace-nowrap" id="filtered-count">0 개의 건프라 카탈로그</span>
+          <span class="text-xs gs-accent-text font-mono font-semibold whitespace-nowrap" id="filtered-count">0 개의 건프라 카탈로그</span>
         </div>
 
         <!-- Row 1: Full-Width Search Input -->
         <div class="relative w-full mb-2.5">
-          <input type="text" id="search-input" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-cyan-500/60 focus:border-cyan-400 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
-          <svg class="w-4 h-4 text-cyan-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <input type="text" id="search-input" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-amber-400/50 focus:border-amber-400/70 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
+          <svg class="w-4 h-4 gs-accent-text absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2.5 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
         </div>
 
@@ -712,7 +737,7 @@ html.theme-light #logo-brand-img {
               <option value="Other">기타 반다이 프라</option>
             </select>
 
-            <select id="filter-series-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400 max-w-[140px] truncate">
+            <select id="filter-series-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-amber-400/70 max-w-[220px] truncate">
               <option value="all">모든 시리즈 (All Series)</option>
             </select>
 

@@ -185,7 +185,11 @@
 
       window.changeBacklog = function(id, delta, event) {
         if (event) event.stopPropagation();
-        if (!requireAuth()) return;
+        if (!authState || !authState.token) {
+          if (delta > 0) window._pendingAuthAction = { type: 'backlog', id: String(id) };
+          window.openAuthPromptModal();
+          return;
+        }
         const kit = KITS.find(k => String(k.id) === String(id));
         if (kit && isKitUnreleased(kit) && delta > 0) {
           showToast('🔒 아직 공식 출시 전인 제품입니다. 위시리스트에 담아두세요!');
@@ -956,6 +960,34 @@
         }
       }
 
+      window.switchMobileRadarPanel = function(panel) {
+        const leftCol = document.getElementById('radar-section');
+        const rightCol = document.getElementById('radar-right-col');
+        const btnRel = document.getElementById('mob-radar-tab-release');
+        const btnStore = document.getElementById('mob-radar-tab-store');
+        const isStore = panel === 'store';
+        if (leftCol) {
+          leftCol.classList.toggle('hidden', isStore);
+          leftCol.classList.toggle('lg:flex', true);
+          leftCol.classList.toggle('flex', !isStore);
+        }
+        if (rightCol) {
+          rightCol.classList.toggle('hidden', !isStore);
+          rightCol.classList.toggle('lg:flex', true);
+          rightCol.classList.toggle('flex', isStore);
+        }
+        if (btnRel) {
+          btnRel.classList.toggle('gs-pill-active', !isStore);
+          btnRel.classList.toggle('text-slate-400', isStore);
+          btnRel.classList.toggle('border-transparent', isStore);
+        }
+        if (btnStore) {
+          btnStore.classList.toggle('gs-pill-active', isStore);
+          btnStore.classList.toggle('text-slate-400', !isStore);
+          btnStore.classList.toggle('border-transparent', !isStore);
+        }
+      };
+
       function updateAllUILocalization() {
         const t = UI_I18N[state.currency] || UI_I18N.KRW;
         
@@ -1091,6 +1123,11 @@
           gradeSelect.innerHTML = gHtml;
           gradeSelect.value = Array.from(gradeSelect.options).some(o => o.value === curVal) ? curVal : 'all';
         }
+
+        const mobTabRel = document.getElementById('mob-radar-tab-release');
+        const mobTabStore = document.getElementById('mob-radar-tab-store');
+        if (mobTabRel) mobTabRel.textContent = state.currency === 'USD' ? 'Official Releases' : (state.currency === 'JPY' ? '公式出荷・プレバン' : '공식 출하 · 클럽G');
+        if (mobTabStore) mobTabStore.textContent = state.currency === 'USD' ? 'Restock Radar' : (state.currency === 'JPY' ? '再販レーダー' : '지점 공지 · 재입고');
 
         // 7. Legal Disclaimers & Update Cycle Notices (Radar Bar & Footer)
         const radarDiscEl = document.getElementById('radar-disclaimer-text');
@@ -2551,30 +2588,42 @@
             '</a>'
           : '';
 
+        const isSafeModalImg = (u) => typeof u === 'string' && (/^https:\/\//i.test(u.trim()) || /^images\/[A-Za-z0-9_.\-\/]+$/.test(u.trim()));
+        const safeCurrImg = isSafeModalImg(currentImgUrl) ? escapeHtml(currentImgUrl.trim()) : '';
+        const safeFallImg = isSafeModalImg(fallbackBoxart) ? escapeHtml(fallbackBoxart.trim()) : '';
+        const safeModalTitle = escapeHtml(getLocalizedKitName(kit, state.currency) || '');
+        const safeModalSeries = escapeHtml(getLocalizedSeries(kit.series) || '');
+        const safeModalGrade = escapeHtml(modalGrade || '');
+        const primaryPrice = state.currency === 'USD' ? usdInfo : (state.currency === 'JPY' ? jpyInfo : krwInfo);
+        const primaryPriceLabel = state.currency === 'USD' ? 'Bandai US MSRP' : (state.currency === 'JPY' ? 'バンダイ公式定価 (税込)' : (krwInfo.isClubG ? '클럽G 공식 정가' : '반다이남코코리아 공식가'));
+        const lblWishAdd = state.currency === 'USD' ? 'Add to Wishlist' : (state.currency === 'JPY' ? '欲しいものに追加' : '위시리스트 추가');
+        const lblWishSaved = state.currency === 'USD' ? 'In Wishlist' : (state.currency === 'JPY' ? '欲しいもの登録済' : '위시리스트 담김');
+        const lblUpcomingTitle = state.currency === 'USD' ? 'Upcoming Official Release' : (state.currency === 'JPY' ? '公式発売予定商品' : '공식 출시 예정 상품');
+        const lblUpcomingDesc = state.currency === 'USD' ? 'Not released yet. You can add it to your Wishlist now and log ownership after launch.' : (state.currency === 'JPY' ? '発売前の商品です。欲しいものリストに登録でき、発売日以降に所蔵登録が可能になります。' : '공식 출시/출하 전 상품입니다. 위시리스트에 담아둘 수 있으며, 출시일 이후 실물 보유 등록이 활성화됩니다.');
+
         modalBody.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">' +
           '<div class="flex flex-col">' +
-            '<div class="relative w-full h-[420px] md:h-[460px] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center p-3 border border-slate-800 group cursor-zoom-in" onclick="window.openLightbox()">' +
-              '<img src="' + currentImgUrl + '" data-fallback="' + fallbackBoxart + '" alt="' + (getLocalizedKitName(kit, state.currency) || '') + '" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; if(this.nextElementSibling){ this.nextElementSibling.classList.remove(\'hidden\'); } }">' +
+            '<div class="gs-kit-thumb relative w-full h-[380px] md:h-[440px] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center p-3 border border-slate-800 group cursor-zoom-in" onclick="window.openLightbox()">' +
+              '<img src="' + safeCurrImg + '" data-fallback="' + safeFallImg + '" alt="' + safeModalTitle + '" referrerpolicy="no-referrer" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; if(this.nextElementSibling){ this.nextElementSibling.classList.remove(\'hidden\'); } }">' +
               '<div class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-4 text-center z-0">' +
-                '<span class="text-5xl mb-2">🤖</span>' +
-                '<span class="text-xs text-slate-400 font-medium">' + (getLocalizedKitName(kit, state.currency) || '') + '</span>' +
+                '<span class="text-xs text-slate-400 font-medium">' + safeModalTitle + '</span>' +
               '</div>' +
               (gallery.length > 1 ? '<button class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(-1)">‹</button>' : '') +
               (gallery.length > 1 ? '<button class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(1)">›</button>' : '') +
-              '<div class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] bg-slate-900/90 text-cyan-400 font-mono border border-slate-800 shadow-md">' + (state.activeImageIndex + 1) + ' / ' + gallery.length + '</div>' +
+              '<div class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] bg-slate-900/90 gs-accent-text font-mono border border-slate-800 shadow-md">' + (state.activeImageIndex + 1) + ' / ' + gallery.length + '</div>' +
               '<div class="absolute bottom-3 left-3 px-2.5 py-1 rounded-xl text-[10px] bg-slate-900/90 text-slate-300 font-medium border border-slate-800/90 shadow-md flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none">' +
-                '<span>' + zoomHint + '</span>' +
+                '<span>' + escapeHtml(zoomHint) + '</span>' +
               '</div>' +
             '</div>' +
-            (gallery.length > 1 ? '<div class="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1.5">' +
+            (gallery.length > 1 ? '<div class="flex items-center gap-2 mt-3 overflow-x-auto pb-1.5">' +
               gallery.map((g, idx) => {
                 const isSelected = idx === state.activeImageIndex;
                 const isBoxart = g.is_boxart || (idx === gallery.length - 1 && kit.boxart_url === g.url && gallery.length > 1);
-                const thumbUrl = g.url || kit.product_url;
-                const thumbCdn = g.cdn_url || thumbUrl;
-                return '<button class="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-slate-900 transition-all ' + (isSelected ? 'border-2 border-cyan-400 ring-2 ring-cyan-400/30 shadow-md shadow-cyan-500/20' : 'border border-slate-800/80 opacity-60 hover:opacity-100 hover:border-slate-600') + '" onclick="window.setModalImageIndex(' + idx + ')">' +
-                  '<img src="' + thumbUrl + '" data-fallback="' + thumbCdn + '" class="w-full h-full object-cover" alt="thumb ' + (idx + 1) + '" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; }">' +
-                  (isBoxart ? '<span class="absolute bottom-0 inset-x-0 bg-slate-950/90 text-[9px] text-cyan-300 font-bold text-center leading-tight py-0.5">BOX</span>' : '') +
+                const thumbUrl = isSafeModalImg(g.url || kit.product_url) ? escapeHtml((g.url || kit.product_url).trim()) : '';
+                const thumbCdn = isSafeModalImg(g.cdn_url || g.url || kit.product_url) ? escapeHtml((g.cdn_url || g.url || kit.product_url).trim()) : '';
+                return '<button class="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-slate-900 transition-all ' + (isSelected ? 'border-2 border-amber-400 ring-2 ring-amber-400/25 shadow-md' : 'border border-slate-800/80 opacity-65 hover:opacity-100 hover:border-slate-600') + '" onclick="window.setModalImageIndex(' + idx + ')">' +
+                  '<img src="' + thumbUrl + '" data-fallback="' + thumbCdn + '" referrerpolicy="no-referrer" class="w-full h-full object-cover" alt="thumb ' + (idx + 1) + '" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; }">' +
+                  (isBoxart ? '<span class="absolute bottom-0 inset-x-0 bg-slate-950/90 text-[9px] text-amber-300 font-bold text-center leading-tight py-0.5">BOX</span>' : '') +
                 '</button>';
               }).join('') +
             '</div>' : '') +
@@ -2582,78 +2631,87 @@
           '<div class="flex flex-col justify-between">' +
             '<div>' +
               '<div class="flex items-center gap-2 mb-1.5">' +
-                '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold ' + getGradeBadgeClass(kit.classification) + '">' + modalGrade + '</span>' +
-                '<span class="text-xs text-cyan-400 font-medium">' + getLocalizedSeries(kit.series) + '</span>' +
+                '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold ' + getGradeBadgeClass(kit.classification) + '">' + safeModalGrade + '</span>' +
+                '<span class="text-xs gs-accent-text font-semibold">' + safeModalSeries + '</span>' +
               '</div>' +
-              '<h2 class="text-xl font-bold text-white mb-2 leading-tight">' + getLocalizedKitName(kit, state.currency) + '</h2>' +
-              '<div class="grid grid-cols-2 gap-2 text-xs py-3 border-y border-slate-800 my-3 text-slate-300">' +
-                '<div>' + (krwInfo.isClubG ? '🔵 클럽G' : '🇰🇷 반코') + ' 정가: <span class="text-cyan-400 font-bold font-mono">' + krwInfo.formatted + '</span> <span class="text-[10px] ' + krwInfo.badgeColor + '">(' + krwInfo.orgNote + ')</span></div>' +
-                '<div>🇯🇵 반다이 일본: <span class="text-slate-200 font-bold font-mono">' + jpyInfo.formatted + (jpyInfo.isVerified ? ' <span class="text-[10px] text-slate-400 font-normal">(세별 ¥' + Math.round(jpyInfo.value / 1.1).toLocaleString() + ')</span>' : '') + '</span></div>' +
-                '<div>🇺🇸 반다이 US: <span class="text-slate-200 font-bold font-mono">' + usdInfo.formatted + '</span></div>' +
-                '<div>' + lblScale + ': <span class="font-mono text-white">' + (kit.scale || '1/144') + '</span></div>' +
-                '<div>' + lblRelease + ': <span class="font-mono text-white">' + (kit.release_date || kit.year) + '</span></div>' +
-                '<div>' + lblRun + ': <span class="text-white">' + valRun + '</span></div>' +
-                '<div class="col-span-2 pt-1.5 border-t border-slate-800/60 text-[10px] text-slate-400">' +
-                  (state.currency === 'USD'
-                    ? '※ Listed MSRP and release info are for reference only and may differ from actual retail prices due to restock price adjustments, exchange rates, or update cycles.'
-                    : (state.currency === 'JPY'
-                      ? '※ 表記の価格および発売情報は参考用であり、再販時の価格改定や定期更新サイクルにより実際の販売情報と異なる場合があります。'
-                      : '※ 표기된 가격 및 발매 정보는 단순 참고용이며, 재판 시점 가격 변동·환율 및 업데이트 주기에 따라 실제 판매 정보와 다를 수 있습니다.')) +
+              '<h2 class="text-xl font-bold text-white mb-3 leading-tight">' + safeModalTitle + '</h2>' +
+              '<div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 mb-3">' +
+                '<div class="flex items-baseline justify-between gap-2 mb-2">' +
+                  '<span class="text-[11px] font-semibold text-slate-400">' + escapeHtml(primaryPriceLabel) + '</span>' +
+                  '<span class="text-[10px] font-medium ' + primaryPrice.badgeColor + '">' + escapeHtml((primaryPrice.orgNote || '').replace(/\s*(?:🟢|🔵|🟡|⚪️?)/g, '')) + '</span>' +
+                '</div>' +
+                '<div class="text-2xl font-extrabold font-mono gs-accent-text leading-none mb-3">' + escapeHtml(primaryPrice.formatted) + '</div>' +
+                '<div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-800/80 text-[11px]">' +
+                  '<div class="rounded-lg bg-slate-950/80 px-2 py-1.5 border border-slate-800/80">' +
+                    '<div class="text-[10px] text-slate-400">' + escapeHtml(lblScale) + '</div>' +
+                    '<div class="font-mono font-bold text-white truncate">' + escapeHtml(kit.scale || '1/144') + '</div>' +
+                  '</div>' +
+                  '<div class="rounded-lg bg-slate-950/80 px-2 py-1.5 border border-slate-800/80">' +
+                    '<div class="text-[10px] text-slate-400">' + escapeHtml(lblRelease) + '</div>' +
+                    '<div class="font-mono font-bold text-white truncate">' + escapeHtml(kit.release_date || kit.year || '-') + '</div>' +
+                  '</div>' +
+                  '<div class="rounded-lg bg-slate-950/80 px-2 py-1.5 border border-slate-800/80">' +
+                    '<div class="text-[10px] text-slate-400">' + escapeHtml(lblRun) + '</div>' +
+                    '<div class="font-bold text-white truncate">' + escapeHtml(valRun) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2.5 pt-2 border-t border-slate-800/60 text-[11px] text-slate-400 font-mono">' +
+                  '<span>KRW ' + escapeHtml(krwInfo.formatted) + '</span>' +
+                  '<span>·</span>' +
+                  '<span>JPY ' + escapeHtml(jpyInfo.formatted) + '</span>' +
+                  '<span>·</span>' +
+                  '<span>USD ' + escapeHtml(usdInfo.formatted) + '</span>' +
                 '</div>' +
               '</div>' +
-              (krwInfo.isPromo ? '<div class="bg-purple-950/40 border border-purple-500/30 rounded-xl p-2.5 mb-3 text-[11px] text-purple-300 flex items-center gap-2"><span>🎁 본 상품은 반다이 조립체험회 및 공식 이벤트에서 배포된 비매품(Not for Sale) 증정 키트입니다.</span></div>' : (!jpyInfo.isVerified ? '<div class="bg-amber-950/40 border border-amber-500/30 rounded-xl p-2.5 mb-3 text-[11px] text-amber-300 flex items-center gap-2"><span>⚠️ 본 상품은 반다이 공식 카탈로그에 가격이 등재되어 있지 않은 단종/구판/미등록 품목입니다.</span></div>' : (!krwInfo.isVerified ? '<div class="bg-amber-950/40 border border-amber-500/30 rounded-xl p-2.5 mb-3 text-[11px] text-amber-300 flex items-center gap-2"><span>ℹ️ 본 상품은 반다이남코코리아 공식몰(bnkrmall.co.kr)에 국내 정가가 등록되지 않은 품목입니다. (일본 공식 정가 기준 안내)</span></div>' : ''))) +
               (isKitUnreleased(kit) ?
-                '<div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 mb-3 text-xs text-amber-300 flex items-center gap-2.5 shadow-md">' +
-                  '<span class="text-xl">🔒</span>' +
-                  '<div>' +
-                    '<div class="font-bold text-amber-200">공식 출시 예정 상품</div>' +
-                    '<div class="text-[11px] text-amber-300/80 mt-0.5">본 상품은 공식 출시/출하 전 상품입니다. 위시리스트(💖)에 담아둘 수 있으며, 출시일 이후 실물 보유 등록이 활성화됩니다.</div>' +
-                  '</div>' +
+                '<div class="gs-unreleased-pill bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 mb-3 text-xs text-amber-300">' +
+                  '<div class="font-bold">' + escapeHtml(lblUpcomingTitle) + '</div>' +
+                  '<div class="text-[11px] opacity-85 mt-0.5">' + escapeHtml(lblUpcomingDesc) + '</div>' +
                 '</div>' :
                 ('<div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 mb-3 text-xs">' +
-                  '<div class="font-bold text-cyan-400 mb-1.5 flex justify-between">' +
-                    '<span>' + t.modalStatusTitle + '</span>' +
-                    '<span id="modal-qty-total" class="text-white font-mono font-bold">' + t.modalTotal(total) + '</span>' +
+                  '<div class="font-bold gs-accent-text mb-2 flex justify-between">' +
+                    '<span>' + escapeHtml(t.modalStatusTitle) + '</span>' +
+                    '<span id="modal-qty-total" class="text-white font-mono font-bold">' + escapeHtml(t.modalTotal(total)) + '</span>' +
                   '</div>' +
-                  '<div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center text-[11px] font-mono">' +
-                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-cyan-500/20 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
-                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + lblModalBacklog + '</span>' +
-                      '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
-                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
-                        '<b id="modal-qty-backlog" class="min-w-[1.1rem] text-center text-xs font-mono">' + b + '</b>' +
-                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-5 h-5 rounded-md bg-cyan-600/30 hover:bg-cyan-500/40 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
+                  '<div class="grid grid-cols-3 gap-2 text-center text-[11px] font-mono">' +
+                    '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalBacklog) + '</span>' +
+                      '<div class="flex items-center justify-center gap-1.5">' +
+                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<b id="modal-qty-backlog" class="min-w-[1.25rem] text-center text-sm font-mono">' + b + '</b>' +
+                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-7 h-7 rounded-lg bg-cyan-600/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
-                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-amber-500/20 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
-                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + lblModalInProgress + '</span>' +
-                      '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
-                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
-                        '<b id="modal-qty-inprogress" class="min-w-[1.1rem] text-center text-xs font-mono">' + p + '</b>' +
-                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-5 h-5 rounded-md bg-amber-600/30 hover:bg-amber-500/40 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
+                    '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalInProgress) + '</span>' +
+                      '<div class="flex items-center justify-center gap-1.5">' +
+                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<b id="modal-qty-inprogress" class="min-w-[1.25rem] text-center text-sm font-mono">' + p + '</b>' +
+                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-7 h-7 rounded-lg bg-amber-600/25 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
-                    '<div class="bg-slate-950 px-1 sm:px-1.5 py-2 rounded-lg border border-emerald-500/20 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
-                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + lblModalBuilt + '</span>' +
-                      '<div class="flex items-center justify-center gap-1 sm:gap-1.5">' +
-                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/80 flex items-center justify-center font-bold text-xs leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
-                        '<b id="modal-qty-built" class="min-w-[1.1rem] text-center text-xs font-mono">' + u + '</b>' +
-                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-5 h-5 rounded-md bg-emerald-600/30 hover:bg-emerald-500/40 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold text-xs leading-none transition-colors" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
+                    '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
+                      '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalBuilt) + '</span>' +
+                      '<div class="flex items-center justify-center gap-1.5">' +
+                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<b id="modal-qty-built" class="min-w-[1.25rem] text-center text-sm font-mono">' + u + '</b>' +
+                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-7 h-7 rounded-lg bg-emerald-600/25 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                   '</div>' +
                 '</div>')) +
               '<div class="space-y-2">' +
-                '<label for="modal-notes" class="block text-xs font-medium text-slate-400">' + t.modalNotesLabel + '</label>' +
+                '<label for="modal-notes" class="block text-xs font-medium text-slate-400">' + escapeHtml(t.modalNotesLabel) + '</label>' +
                 '<div class="flex items-center gap-2">' +
-                  '<input type="text" id="modal-notes" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-cyan-400" placeholder="' + t.modalNotesPlaceholder + '" value="' + escapeHtml(item.notes || '') + '">' +
-                  '<button type="button" id="modal-save-note-btn" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer" onclick="window.saveModalData(\'' + safeItemId + '\')">' + t.modalSaveNote + '</button>' +
+                  '<input type="text" id="modal-notes" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/70" placeholder="' + escapeHtml(t.modalNotesPlaceholder) + '" value="' + escapeHtml(item.notes || '') + '">' +
+                  '<button type="button" id="modal-save-note-btn" class="px-3.5 py-2 rounded-xl gs-accent-btn text-xs font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 cursor-pointer" onclick="window.saveModalData(\'' + safeItemId + '\')">' + escapeHtml(t.modalSaveNote) + '</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
             '<div class="pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2 mt-4">' +
               '<button type="button" class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-500 hover:text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeItemId + '\', event); renderModalContent();">' +
                 '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
-                '<span>' + (item.wishlist ? '위시리스트 담김' : '위시리스트 추가') + '</span>' +
+                '<span>' + escapeHtml(item.wishlist ? lblWishSaved : lblWishAdd) + '</span>' +
               '</button>' +
               '<div class="flex items-center gap-2 ml-auto">' +
                 '<button type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer" onclick="window.closeKitModal()">' + t.modalClose + '</button>' +
@@ -2729,6 +2787,8 @@
           if (kitsSection) kitsSection.classList.remove('hidden');
           const topDash = document.getElementById('top-dashboard-grid');
           if (topDash) topDash.classList.toggle('hidden', viewName !== 'all');
+          const mobSwitcher = document.getElementById('mobile-radar-switcher');
+          if (mobSwitcher) mobSwitcher.classList.toggle('hidden', viewName !== 'all');
           renderKits();
         }
       };
@@ -6950,6 +7010,20 @@
             renderKits();
             if (state.activeView === 'analytics') renderAnalytics();
             console.log('☁️ Merged ' + mergedCount + ' cloud kits seamlessly');
+          }
+          // Auto-apply pending pre-login "+ Add to Backlog" click seamlessly (Growth CRO)
+          if (window._pendingAuthAction && window._pendingAuthAction.id) {
+            const act = window._pendingAuthAction;
+            window._pendingAuthAction = null;
+            if (act.type === 'backlog') {
+              const targetKit = KITS.find(k => String(k.id) === String(act.id));
+              if (targetKit && !isKitUnreleased(targetKit)) {
+                const cur = getItem(act.id);
+                updateItem(act.id, { backlog: (cur.backlog || 0) + 1 });
+                const curr = state.currency || 'KRW';
+                showToast(curr === 'USD' ? 'Signed in! Added selected kit to your Backlog.' : (curr === 'JPY' ? 'ログイン完了！選択したキットを積みプラに追加しました。' : '로그인 완료! 방금 선택한 킷이 프라탑에 자동 추가되었습니다.'));
+              }
+            }
           }
         } catch(e) {
           console.warn('Cloud fetch warning:', e);

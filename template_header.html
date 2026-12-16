@@ -591,6 +591,16 @@ html.theme-light #logo-brand-img {
 
     <div id="kits-section">
 
+      <!-- Mobile-Only 1-Card Radar Switcher (Cuts mobile above-the-fold height in half so Search Bar is immediately visible) -->
+      <div id="mobile-radar-switcher" class="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/90 border border-slate-800 mb-3">
+        <button id="mob-radar-tab-release" type="button" onclick="window.switchMobileRadarPanel('release')" class="py-2 px-3 rounded-lg text-xs font-bold transition-all border gs-pill-active">
+          공식 출하 · 클럽G
+        </button>
+        <button id="mob-radar-tab-store" type="button" onclick="window.switchMobileRadarPanel('store')" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 border border-transparent transition-all">
+          지점 공지 · 재입고
+        </button>
+      </div>
+
       <!-- 0. BRICKSET-STYLE 2-COLUMN DASHBOARD: LEFT (OFFICIAL RELEASE) + RIGHT (STORE & RESTOCK RADAR, 1:1 ALIGNED) -->
       <div id="top-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
 
@@ -667,8 +677,8 @@ html.theme-light #logo-brand-img {
         </div>
       </section>
 
-      <!-- Right 4 cols: STORE & RESTOCK RADAR (1:1 Height-Aligned with OFFICIAL RELEASE) -->
-      <div class="lg:col-span-4 flex flex-col lg:h-[396px] lg:max-h-[396px] min-h-0">
+      <!-- Right 4 cols: STORE & RESTOCK RADAR (1:1 Height-Aligned with OFFICIAL RELEASE; hidden on mobile until tab clicked) -->
+      <div id="radar-right-col" class="hidden lg:flex lg:col-span-4 flex-col lg:h-[396px] lg:max-h-[396px] min-h-0">
 
         <!-- STORE & RESTOCK RADAR (Option A: Tabbed Store Notices + Restock Estimates) -->
         <div id="restock-radar-card" class="rounded-2xl border gs-surface shadow-xl flex flex-col overflow-hidden lg:h-[396px] lg:max-h-[396px] min-h-0">
@@ -978,7 +988,7 @@ html.theme-light #logo-brand-img {
   <div id="lightbox-modal" class="fixed inset-0 z-[100] bg-black/95 backdrop-blur-lg flex flex-col items-center justify-center p-4 hidden select-none" onclick="window.closeLightbox(event)">
     <button class="absolute top-5 right-5 w-10 h-10 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-lg border border-slate-700 shadow-2xl z-20" onclick="window.closeLightbox(event)">✕</button>
     <div class="relative max-w-[95vw] max-h-[85vh] flex items-center justify-center" onclick="event.stopPropagation()">
-      <img id="lightbox-img" src="" alt="Zoomed Gunpla" class="max-w-[95vw] max-h-[85vh] object-contain rounded-xl shadow-2xl border border-slate-800/80">
+      <img id="lightbox-img" src="" alt="Zoomed Gunpla" referrerpolicy="no-referrer" class="max-w-[95vw] max-h-[85vh] object-contain rounded-xl shadow-2xl border border-slate-800/80">
       <button id="lightbox-prev" class="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xl font-bold border border-slate-700 shadow-2xl" onclick="window.nextLightboxImage(-1)">‹</button>
       <button id="lightbox-next" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xl font-bold border border-slate-700 shadow-2xl" onclick="window.nextLightboxImage(1)">›</button>
     </div>
@@ -1023,44 +1033,36 @@ html.theme-light #logo-brand-img {
     </div>
   </div>
 
-  <!-- FOOTER (Modeler Runner Frame Theme) -->
-  <footer class="mt-16 pt-10 pb-12 border-t-2 border-slate-800/90 bg-gradient-to-b from-slate-950/90 via-slate-950/95 to-slate-950 text-xs text-slate-400 relative">
-    <!-- Subtle Blueprint Grid Top Accent Line -->
-    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent"></div>
-
-    <div class="max-w-7xl mx-auto px-4 lg:px-8 space-y-6">
-      <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 border-b border-slate-800/80">
+  <!-- FOOTER (Refined Minimal Archive Footer) -->
+  <footer class="mt-14 pt-8 pb-10 border-t border-slate-800/90 bg-slate-950/95 text-xs text-slate-400 relative">
+    <div class="max-w-7xl mx-auto px-4 lg:px-8 space-y-5">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
         
-        <!-- Left: Brand with Runner Sprue Gate Emblem -->
+        <!-- Left: Clean Brand Signature -->
         <div class="flex items-center gap-3">
-          <img src="images/logo_brand.png" alt="GunplaSet" class="h-8 md:h-9 w-auto object-contain" />
-          <div class="flex flex-col justify-center border-l border-slate-800/80 pl-3">
-            <div class="flex items-center gap-2">
-              <span class="text-[9px] px-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 font-mono font-bold">v2.4.3 BUILDER'S SUITE</span>
-            </div>
-            <div class="text-[10px] text-amber-400/90 font-mono flex items-center gap-1 mt-0.5">
-              <span>❖</span>
-              <span>THE MASTER GUNPLA ARCHIVE & BUILDER COLLECTION TRACKER</span>
-            </div>
+          <img src="images/logo_brand.png" alt="GunplaSet" class="h-7 md:h-8 w-auto object-contain" />
+          <div class="border-l border-slate-800/80 pl-3">
+            <div class="text-[11px] font-bold tracking-widest uppercase gs-accent-text">MASTER ARCHIVE</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Gunpla Release Radar &amp; Collection Portfolio</div>
           </div>
         </div>
 
-        <!-- Right: Policy Navigation Links (Preserving all click handlers) -->
+        <!-- Right: Clean Emoji-Free Policy Navigation Links -->
         <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300 font-medium">
-          <button onclick="window.openPolicyModal('about')" class="hover:text-cyan-400 transition-colors flex items-center gap-1">
-            <span>🤖</span> <span id="footer-lbl-about">서비스 소개</span>
+          <button onclick="window.openPolicyModal('about')" class="hover:opacity-80 gs-accent-text transition-opacity">
+            <span id="footer-lbl-about">서비스 소개</span>
           </button>
-          <span class="text-slate-700">&bull;</span>
-          <button onclick="window.openPolicyModal('privacy')" class="hover:text-cyan-400 transition-colors flex items-center gap-1">
-            <span>🔒</span> <span id="footer-lbl-privacy">개인정보처리방침</span>
+          <span class="text-slate-600">&bull;</span>
+          <button onclick="window.openPolicyModal('privacy')" class="hover:opacity-80 transition-opacity">
+            <span id="footer-lbl-privacy">개인정보처리방침</span>
           </button>
-          <span class="text-slate-700">&bull;</span>
-          <button onclick="window.openPolicyModal('terms')" class="hover:text-cyan-400 transition-colors flex items-center gap-1">
-            <span>📜</span> <span id="footer-lbl-terms">이용약관 및 면책고지</span>
+          <span class="text-slate-600">&bull;</span>
+          <button onclick="window.openPolicyModal('terms')" class="hover:opacity-80 transition-opacity">
+            <span id="footer-lbl-terms">이용약관 및 면책고지</span>
           </button>
-          <span class="text-slate-700">&bull;</span>
-          <button onclick="window.openPolicyModal('contact')" class="hover:text-cyan-400 transition-colors flex items-center gap-1">
-            <span>📬</span> <span id="footer-lbl-contact">문의 및 제보</span>
+          <span class="text-slate-600">&bull;</span>
+          <button onclick="window.openPolicyModal('contact')" class="hover:opacity-80 transition-opacity">
+            <span id="footer-lbl-contact">문의 및 제보</span>
           </button>
         </div>
       </div>

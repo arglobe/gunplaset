@@ -77,19 +77,19 @@
 }
 
 html.theme-light {
-  --bg-main: #f4f5f7;
+  --bg-main: #e2e8f0;
   --bg-surface: #ffffff;
-  --bg-surface-2: #eef1f6;
+  --bg-surface-2: #e2e8f0;
   --bg-card: #ffffff;
   --bg-card-hover: #f8fafc;
-  --border-color: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --text-main: #111827;
-  --text-muted: #5b6472;
+  --border-color: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
   --accent-primary: #1d4ed8;
   --accent-on: #ffffff;
-  --accent-soft: rgba(29, 78, 216, 0.09);
-  --accent-line: rgba(29, 78, 216, 0.28);
+  --accent-soft: rgba(29, 78, 216, 0.12);
+  --accent-line: rgba(29, 78, 216, 0.38);
   --accent-cyan: #1d4ed8;
 }
 
@@ -159,33 +159,37 @@ body {
 .gs-accent-text { color: var(--accent-primary) !important; }
 .gs-muted-text { color: var(--text-muted) !important; }
 
-/* Museum Gallery Light Mode Overrides (Comprehensive, High-Contrast Readability) */
+/* Museum Gallery Light Mode Overrides (High-Contrast Clear Section Separation) */
 html.theme-light header,
 html.theme-light nav,
 html.theme-light footer {
-  background-color: rgba(255, 255, 255, 0.94) !important;
-  border-color: rgba(15, 23, 42, 0.09) !important;
-  color: #111827 !important;
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html.theme-light nav {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
 }
 html.theme-light .glass-card,
 html.theme-light #radar-section,
+html.theme-light #restock-radar-card,
 html.theme-light #user-dropdown-menu,
 html.theme-light #kit-modal > div,
 html.theme-light #policy-modal > div,
 html.theme-light #onboarding-modal > div,
 html.theme-light #auth-prompt-modal > div {
   background: #ffffff !important;
-  border-color: rgba(15, 23, 42, 0.12) !important;
-  color: #111827 !important;
-  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.05) !important;
 }
-/* Light Mode 3-Tier Surface Elevation (Canvas #f4f5f7 / Card #ffffff / Recessed #f1f4f8 / Control #e8edf5) */
+/* Light Mode 4-Tier Surface Elevation (Canvas #e2e8f0 / Card #ffffff / Inner Row #f1f5f9 / Tray & Control #e2e8f0) */
 html.theme-light .bg-slate-950,
 html.theme-light .bg-slate-950\/90,
 html.theme-light .bg-slate-950\/80,
 html.theme-light .bg-slate-950\/60,
 html.theme-light .bg-\[\#0c111e\] {
-  background-color: #f1f4f8 !important;
+  background-color: #e9eef5 !important;
   background-image: none !important;
 }
 html.theme-light .bg-slate-900,
@@ -193,7 +197,7 @@ html.theme-light .bg-slate-900\/95,
 html.theme-light .bg-slate-900\/90,
 html.theme-light .bg-slate-900\/80,
 html.theme-light #radar-summary-container > div {
-  background-color: #f8fafc !important;
+  background-color: #f1f5f9 !important;
   background-image: none !important;
 }
 html.theme-light .bg-slate-800,
@@ -202,7 +206,7 @@ html.theme-light .bg-slate-800\/70,
 html.theme-light .bg-emerald-950\/50,
 html.theme-light .bg-pink-950,
 html.theme-light .bg-cyan-950 {
-  background-color: #e8edf5 !important;
+  background-color: #e2e8f0 !important;
   background-image: none !important;
 }
 html.theme-light #btn-login {
@@ -214,21 +218,51 @@ html.theme-light #btn-login:hover {
   background: #1e40af !important;
 }
 html.theme-light .gs-kit-thumb {
-  background: #f8fafc !important;
+  background: #ffffff !important;
   background-image: none !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+html.theme-light .gs-wish-btn {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12) !important;
+}
+html.theme-light .gs-wish-btn:hover {
+  background-color: #f43f5e !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+html.theme-light #theme-toggle-btn,
+html.theme-light #radar-list-container button.bg-slate-800\/80,
+html.theme-light #radar-list-container button.bg-slate-800 {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.theme-light #radar-list-container button.bg-slate-800\/80:hover,
+html.theme-light #radar-list-container button.bg-slate-800:hover,
+html.theme-light #theme-toggle-btn:hover {
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
 }
 html.theme-light .gs-unreleased-pill {
   background-color: #fef3c7 !important;
   color: #b45309 !important;
-  border-color: #fcd34d !important;
+  border-color: #f59e0b !important;
 }
 html.theme-light .border-slate-800,
 html.theme-light .border-slate-800\/90,
 html.theme-light .border-slate-800\/80,
+html.theme-light .border-slate-800\/70,
+html.theme-light .border-slate-800\/60,
 html.theme-light .border-slate-700,
-html.theme-light .border-slate-700\/80 {
-  border-color: rgba(15, 23, 42, 0.12) !important;
+html.theme-light .border-slate-700\/80,
+html.theme-light .border-slate-700\/40 {
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #cbd5e1 !important;
 }
 html.theme-light .text-white,
 html.theme-light .text-slate-100,
@@ -256,16 +290,24 @@ html.theme-light .text-emerald-400 {
   color: #047857 !important;
 }
 html.theme-light input,
+html.theme-light input[type="text"],
+html.theme-light #search-input,
 html.theme-light select,
-html.theme-light textarea {
+html.theme-light select[class*="bg-slate-"],
+html.theme-light textarea,
+html.theme-light textarea[class*="bg-slate-"] {
   background-color: #ffffff !important;
-  color: #111827 !important;
-  border-color: rgba(15, 23, 42, 0.18) !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+html.theme-light #search-input:focus,
+html.theme-light select[class*="bg-slate-"]:focus {
+  border-color: #1d4ed8 !important;
 }
 html.theme-light .card-unowned {
   background: #ffffff !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07) !important;
 }
 html.theme-light .card-unowned:hover {
   background: #ffffff !important;

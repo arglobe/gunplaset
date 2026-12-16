@@ -1,0 +1,971 @@
+﻿param(
+    [ValidateSet("local", "live")]
+    [string]$Mode = "local",
+    [string]$LiveUrl = "https://gunplaset.arglobe.workers.dev/",
+    [switch]$CaptureScreenshots
+)
+
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = "Stop"
+
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$rootDir = Split-Path -Parent $scriptDir
+$edgePath = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+if (-not (Test-Path $edgePath)) {
+    $edgePath = "${env:ProgramFiles}\Microsoft\Edge\Application\msedge.exe"
+}
+if (-not (Test-Path $edgePath)) {
+    Write-Error "Microsoft Edge executable not found."
+    exit 1
+}
+
+# Find free TCP port for CDP
+$tcpListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$tcpListener.Start()
+$cdpPort = ($tcpListener.LocalEndpoint).Port
+$tcpListener.Stop()
+
+$localServerJob = $null
+$targetUrl = $LiveUrl
+
+if ($Mode -eq "local") {
+    $httpListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $httpListener.Start()
+    $httpPort = ($httpListener.LocalEndpoint).Port
+    $httpListener.Stop()
+    $targetUrl = "http://127.0.0.1:$httpPort/"
+    $localServerJob = Start-Job -ScriptBlock {
+        param($baseDir, $port)
+        $listener = New-Object System.Net.HttpListener
+        $listener.Prefixes.Add("http://127.0.0.1:$port/")
+        $listener.Start()
+        $mimeMap = @{
+            ".html" = "text/html; charset=utf-8"
+            ".js"   = "application/javascript; charset=utf-8"
+            ".json" = "application/json; charset=utf-8"
+            ".css"  = "text/css; charset=utf-8"
+            ".jpg"  = "image/jpeg"
+            ".jpeg" = "image/jpeg"
+            ".png"  = "image/png"
+            ".webp" = "image/webp"
+            ".svg"  = "image/svg+xml"
+            ".ico"  = "image/x-icon"
+        }
+        $mockCloudJson = "{}"
+        $mockCloudUpdatedAt = $null
+        $mockSyncCalls = 0
+        $mockIgnoreSyncUntilGet = $false
+        try {
+            while ($listener.IsListening) {
+                $ctx = $listener.GetContext()
+                $reqPath = $ctx.Request.Url.AbsolutePath
+                $reqMethod = $ctx.Request.HttpMethod
+                if ($reqPath -eq "/__shutdown") {
+                    $ctx.Response.StatusCode = 200
+                    $ctx.Response.Close()
+                    break
+                }
+                if ($reqPath -eq "/") { $reqPath = "/index.html" }
+
+                # Local-QA-only Stateful Mock API & Cloud State Inspector (Zero Production Backdoor)
+                if ($reqPath -eq "/__qa/cloud_state") {
+                    if ($reqMethod -eq "POST") {
+                        $reader = New-Object System.IO.StreamReader($ctx.Request.InputStream, [System.Text.Encoding]::UTF8)
+                        $rawBody = $reader.ReadToEnd()
+                        $reader.Close()
+                        try {
+                            $parsed = $rawBody | ConvertFrom-Json
+                            if ($null -ne $parsed.collection) {
+                                $colJson = $parsed.collection | ConvertTo-Json -Depth 10 -Compress
+                                if (-not $colJson -or $colJson -eq "null") { $colJson = "{}" }
+                                $mockCloudJson = $colJson
+                            } else {
+                                $mockCloudJson = "{}"
+                            }
+                            if ($parsed.resetSyncCalls -eq $true) { $mockSyncCalls = 0 }
+                            $mockIgnoreSyncUntilGet = ($parsed.ignoreSyncUntilGet -eq $true)
+                            $mockCloudUpdatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+                        } catch {}
+                    }
+                    $updPart = if ($mockCloudUpdatedAt) { '"' + $mockCloudUpdatedAt + '"' } else { "null" }
+                    $respJson = '{"success":true,"collection":' + $mockCloudJson + ',"updatedAt":' + $updPart + ',"syncCalls":' + $mockSyncCalls + '}'
+                    $ctx.Response.StatusCode = 200
+                    $ctx.Response.ContentType = "application/json; charset=utf-8"
+                    $buf = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                    $ctx.Response.OutputStream.Write($buf, 0, $buf.Length)
+                    $ctx.Response.Close()
+                    continue
+                }
+
+                if ($reqPath.StartsWith("/api/")) {
+                    $ctx.Response.ContentType = "application/json; charset=utf-8"
+                    if ($reqPath -eq "/api/auth/google" -and $reqMethod -eq "POST") {
+                        $respJson = '{"success":true,"mode":"local_qa","isAdmin":false,"profile":{"user_id":"qa_user_001","email":"qa@gunplaset.local","country":"KR","region":"서울특별시","age_group":"30s","gender":"U","privacy_agreed_at":"2026-12-16T00:00:00Z","privacy_policy_version":"v2.0","email_opt_in":0,"supporter_note":""},"user":{"userId":"qa_user_001","email":"qa@gunplaset.local","name":"QA Builder","picture":""}}'
+                        $ctx.Response.StatusCode = 200
+                    } elseif ($reqPath -eq "/api/collection" -and $reqMethod -eq "GET") {
+                        $authH = $ctx.Request.Headers["Authorization"]
+                        if (-not $authH -or -not $authH.StartsWith("Bearer ")) {
+                            $ctx.Response.StatusCode = 401
+                            $respJson = '{"error":"Unauthorized"}'
+                        } else {
+                            $mockIgnoreSyncUntilGet = $false
+                            $updPart = if ($mockCloudUpdatedAt) { '"' + $mockCloudUpdatedAt + '"' } else { "null" }
+                            $ctx.Response.StatusCode = 200
+                            $respJson = '{"success":true,"collection":' + $mockCloudJson + ',"updatedAt":' + $updPart + '}'
+                        }
+                    } elseif ($reqPath -eq "/api/collection/sync" -and $reqMethod -eq "POST") {
+                        $authH = $ctx.Request.Headers["Authorization"]
+                        if (-not $authH -or -not $authH.StartsWith("Bearer ")) {
+                            $ctx.Response.StatusCode = 401
+                            $respJson = '{"error":"Unauthorized"}'
+                        } else {
+                            $reader = New-Object System.IO.StreamReader($ctx.Request.InputStream, [System.Text.Encoding]::UTF8)
+                            $rawBody = $reader.ReadToEnd()
+                            $reader.Close()
+                            if (-not $mockIgnoreSyncUntilGet) {
+                                try {
+                                    $parsed = $rawBody | ConvertFrom-Json
+                                    if ($null -ne $parsed.collection) {
+                                        $colJson = $parsed.collection | ConvertTo-Json -Depth 10 -Compress
+                                        if (-not $colJson -or $colJson -eq "null") { $colJson = "{}" }
+                                        $mockCloudJson = $colJson
+                                    } else {
+                                        $mockCloudJson = "{}"
+                                    }
+                                } catch {}
+                                $mockSyncCalls++
+                                $mockCloudUpdatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+                            }
+                            $ctx.Response.StatusCode = 200
+                            $respJson = '{"success":true,"updatedAt":"' + $mockCloudUpdatedAt + '","syncCalls":' + $mockSyncCalls + '}'
+                        }
+                    } elseif ($reqPath -eq "/api/radar-overlay") {
+                        $ctx.Response.StatusCode = 200
+                        $respJson = '{"success":true,"empty":true,"schemaVersion":1,"generatedAt":null,"storeNotices":[],"statusOverrides":{}}'
+                    } else {
+                        $ctx.Response.StatusCode = 200
+                        $respJson = '{"success":true,"mode":"local_qa","totalUsers":1,"countryDistribution":[{"country":"KR","count":1}],"ageDistribution":[{"age_group":"30s","count":1}]}'
+                    }
+                    $buf = [System.Text.Encoding]::UTF8.GetBytes($respJson)
+                    $ctx.Response.OutputStream.Write($buf, 0, $buf.Length)
+                    $ctx.Response.Close()
+                    continue
+                }
+                $rel = $reqPath.TrimStart('/').Replace('/', '\')
+                $full = Join-Path $baseDir $rel
+                if ((Test-Path $full) -and -not (Get-Item $full).PSIsContainer) {
+                    $ext = [System.IO.Path]::GetExtension($full).ToLower()
+                    $ctx.Response.StatusCode = 200
+                    $ctx.Response.ContentType = if ($mimeMap.ContainsKey($ext)) { $mimeMap[$ext] } else { "application/octet-stream" }
+                    $bytes = [System.IO.File]::ReadAllBytes($full)
+                    $ctx.Response.ContentLength64 = $bytes.Length
+                    $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+                } else {
+                    $ctx.Response.StatusCode = 404
+                    $buf = [System.Text.Encoding]::UTF8.GetBytes("Not Found")
+                    $ctx.Response.OutputStream.Write($buf, 0, $buf.Length)
+                }
+                $ctx.Response.Close()
+            }
+        } catch {} finally {
+            if ($listener.IsListening) { $listener.Stop() }
+        }
+    } -ArgumentList $rootDir, $httpPort
+    Start-Sleep -Milliseconds 700
+}
+
+$tempProfile = Join-Path $env:TEMP ("gunplaset_cdp_" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
+New-Item -ItemType Directory -Path $tempProfile -Force | Out-Null
+
+$edgeArgs = @(
+    "--headless=new",
+    "--remote-debugging-port=$cdpPort",
+    "--user-data-dir=`"$tempProfile`"",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--window-size=1440,900",
+    "about:blank"
+)
+$edgeProc = Start-Process -FilePath $edgePath -ArgumentList $edgeArgs -PassThru -WindowStyle Hidden
+
+$ws = $null
+$results = [ordered]@{
+    mode              = $Mode
+    targetUrl         = $targetUrl
+    passed            = $false
+    buildId           = ""
+    jsExceptions      = @()
+    consoleErrors     = @()
+    sameOriginHttpErr = @()
+    checks            = @()
+    pcOverflow        = $false
+    mobileOverflow    = $false
+}
+
+function Send-Cdp {
+    param($socket, [int]$id, [string]$method, $paramsObj = @{})
+    $payload = @{ id = $id; method = $method; params = $paramsObj } | ConvertTo-Json -Depth 6 -Compress
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload)
+    $seg = New-Object System.ArraySegment[byte](,$bytes)
+    $socket.SendAsync($seg, [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [System.Threading.CancellationToken]::None).Wait()
+}
+
+function Receive-CdpUntilId {
+    param($socket, [int]$targetId, [string]$originHost, [ref]$resRef, [int]$timeoutMs = 15000)
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $buf = New-Object byte[] 65536
+    while ($sw.ElapsedMilliseconds -lt $timeoutMs) {
+        $ms = New-Object System.IO.MemoryStream
+        do {
+            $seg = New-Object System.ArraySegment[byte](,$buf)
+            $cts = New-Object System.Threading.CancellationTokenSource($timeoutMs)
+            $task = $socket.ReceiveAsync($seg, $cts.Token)
+            $task.Wait()
+            $r = $task.Result
+            $ms.Write($buf, 0, $r.Count)
+        } while (-not $r.EndOfMessage)
+        $txt = [System.Text.Encoding]::UTF8.GetString($ms.ToArray())
+        $ms.Dispose()
+        if (-not $txt) { continue }
+        $msg = $txt | ConvertFrom-Json
+
+        if ($msg.method -eq "Runtime.exceptionThrown") {
+            $desc = $msg.params.exceptionDetails.text
+            if ($msg.params.exceptionDetails.exception.description) { $desc = $msg.params.exceptionDetails.exception.description }
+            $resRef.Value.jsExceptions += $desc
+        } elseif ($msg.method -eq "Runtime.consoleAPICalled" -and $msg.params.type -eq "error") {
+            $argText = ($msg.params.args | ForEach-Object { if ($_.value) { $_.value } elseif ($_.description) { $_.description } else { "" } }) -join " "
+            if ($argText -and -not ($argText -match "accounts\.google\.com|gsi/client|Failed to load resource.*403")) {
+                $resRef.Value.consoleErrors += $argText
+            }
+        } elseif ($msg.method -eq "Network.responseReceived") {
+            $respUrl = $msg.params.response.url
+            $st = [int]$msg.params.response.status
+            if ($st -ge 400 -and $respUrl -and $respUrl.Contains($originHost)) {
+                $resRef.Value.sameOriginHttpErr += "$st $respUrl"
+            }
+        }
+
+        if ($msg.id -eq $targetId) {
+            return $msg
+        }
+    }
+    throw "CDP timeout waiting for id=$targetId"
+}
+
+try {
+    # Wait for Edge CDP HTTP endpoint
+    $wsUrl = $null
+    for ($i = 0; $i -lt 30; $i++) {
+        Start-Sleep -Milliseconds 250
+        try {
+            $pages = Invoke-RestMethod -Uri "http://127.0.0.1:$cdpPort/json" -TimeoutSec 2
+            $pageTarget = $pages | Where-Object { $_.type -eq "page" } | Select-Object -First 1
+            if ($pageTarget -and $pageTarget.webSocketDebuggerUrl) {
+                $wsUrl = $pageTarget.webSocketDebuggerUrl
+                break
+            }
+        } catch {}
+    }
+    if (-not $wsUrl) { throw "Could not connect to Edge CDP on port $cdpPort" }
+
+    $ws = New-Object System.Net.WebSockets.ClientWebSocket
+    $ws.ConnectAsync([Uri]$wsUrl, [System.Threading.CancellationToken]::None).Wait()
+
+    $originHost = ([Uri]$targetUrl).Host
+    $cmdId = 1
+
+    foreach ($m in @("Page.enable", "Runtime.enable", "Network.enable")) {
+        Send-Cdp $ws $cmdId $m @{}
+        [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+        $cmdId++
+    }
+
+    # Navigate to Target URL
+    Send-Cdp $ws $cmdId "Page.navigate" @{ url = $targetUrl }
+    [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+    $cmdId++
+
+    # Deterministic poll until GUNPLA_MASTER_DATA is loaded and cards rendered (max 10s)
+    $ready = $false
+    for ($w = 0; $w -lt 50; $w++) {
+        Start-Sleep -Milliseconds 200
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = "Boolean(window.GUNPLA_MASTER_DATA && document.getElementById('kits-grid') && document.getElementById('kits-grid').children.length > 0)"; returnByValue = $true }
+        $eval = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        if ($eval.result.result.value -eq $true) { $ready = $true; break }
+    }
+    $results.checks += [ordered]@{ id = "BOOT"; pass = $ready; detail = if ($ready) { "App booted & kit cards rendered" } else { "Timeout waiting for app boot" } }
+
+    # Run comprehensive in-page functional assertions in one clean JS harness
+    $qaJs = @"
+(async function() {
+  const out = {};
+  out.buildId = window.__GUNPLASET_BUILD_ID__ || (document.querySelector('meta[name="gs-build"]')?.content || '');
+  out.totalKits = window.GUNPLA_MASTER_DATA ? window.GUNPLA_MASTER_DATA.length : 0;
+
+  // 1. Logged-out clean state (P0-03)
+  const ownedText = (document.getElementById('header-total-all')?.textContent || '').trim();
+  const valText = (document.getElementById('header-total-value')?.textContent || '').trim();
+  const loginVisible = !document.getElementById('btn-login')?.classList.contains('hidden');
+  const profileHidden = Boolean(document.getElementById('user-profile-btn')?.classList.contains('hidden'));
+  out.loggedOutClean = (ownedText.includes('0') && valText.includes('0') && loginVisible && profileHidden);
+  out.loggedOutDetail = 'owned=' + ownedText + ', val=' + valText + ', loginVis=' + loginVisible;
+
+  // 2. Category switcher (P1-01)
+  const gunplaCount = (document.getElementById('filtered-count')?.textContent || '').trim();
+  if (typeof window.switchMainCategory === 'function') {
+    window.switchMainCategory('30m');
+    out.cat30m = (document.getElementById('filtered-count')?.textContent || '').trim();
+    window.switchMainCategory('pokemon');
+    out.catPoke = (document.getElementById('filtered-count')?.textContent || '').trim();
+    window.switchMainCategory('all');
+    out.catAll = (document.getElementById('filtered-count')?.textContent || '').trim();
+    window.switchMainCategory('gunpla');
+  }
+  out.catGunpla = gunplaCount;
+  out.catOk = (out.catGunpla !== out.cat30m && out.cat30m !== out.catPoke && out.catAll !== out.catPoke);
+
+  // 3. Korean alias search & clear (P1-02)
+  const sInput = document.getElementById('search-input');
+  if (sInput) {
+    sInput.value = '퍼건';
+    sInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 350));
+    out.searchCount = (document.getElementById('filtered-count')?.textContent || '').trim();
+    const clearBtn = document.getElementById('btn-search-clear');
+    if (clearBtn) clearBtn.click();
+    await new Promise(r => setTimeout(r, 350));
+    out.afterClearCount = (document.getElementById('filtered-count')?.textContent || '').trim();
+  }
+  out.searchOk = (out.searchCount !== out.afterClearCount);
+
+  // 4. 3-Language Currency Switch (P1-03)
+  if (typeof window.setCurrency === 'function') {
+    window.setCurrency('JPY');
+    const jpyGrid = (document.getElementById('kits-grid')?.textContent || '').slice(0, 600);
+    window.setCurrency('USD');
+    const usdGrid = (document.getElementById('kits-grid')?.textContent || '').slice(0, 600);
+    window.setCurrency('KRW');
+    out.langOk = (jpyGrid.includes('¥') && usdGrid.includes('$'));
+  }
+
+  // 5. Policy Modal v2.0 & Profile Edit handler check (P1-04)
+  out.hasOpenOnboarding = (typeof window.openOnboardingModal === 'function');
+  out.hasCloseOnboarding = (typeof window.closeOnboardingModal === 'function');
+  if (typeof window.openPolicyModal === 'function' && typeof window.closePolicyModal === 'function') {
+    window.openPolicyModal('privacy');
+    const pText = document.getElementById('policy-modal-content')?.textContent || '';
+    const pVisible = !document.getElementById('policy-modal')?.classList.contains('hidden');
+    window.closePolicyModal();
+    out.policyOk = (pVisible && pText.includes('v2.0') && pText.includes('Cloudflare'));
+  }
+
+  // 6. PC Horizontal Overflow (P2-01)
+  out.pcScrollW = document.documentElement.scrollWidth;
+  out.pcInnerW = window.innerWidth;
+  out.pcOverflow = (out.pcScrollW > out.pcInnerW + 2);
+
+  // 7. Radar & Store/Restock Real Rendering + Visible Broken Image Check (P1-05)
+  const radarEl = document.getElementById('radar-list-container');
+  const restockEl = document.getElementById('restock-radar-list');
+  out.radarCount = radarEl ? radarEl.children.length : 0;
+  out.restockCount = restockEl ? restockEl.children.length : 0;
+  out.radarOk = (out.radarCount > 0 && out.restockCount > 0);
+
+  await new Promise(r => setTimeout(r, 400));
+  const brokenImgs = Array.from(document.querySelectorAll('img')).filter(img => {
+    const rect = img.getBoundingClientRect();
+    const st = window.getComputedStyle(img);
+    const inViewport = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+    return inViewport && st.display !== 'none' && st.visibility !== 'hidden' && img.complete && img.naturalWidth === 0;
+  }).map(i => i.getAttribute('src') || '(no-src)');
+  out.brokenVisibleImgCount = brokenImgs.length;
+  out.brokenVisibleImgs = brokenImgs.slice(0, 5);
+
+  return out;
+})();
+"@
+
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $qaJs; returnByValue = $true; awaitPromise = $true }
+    $qaRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $v = $qaRes.result.result.value
+
+    $results.buildId = $v.buildId
+    $results.pcOverflow = [bool]$v.pcOverflow
+    $results.checks += [ordered]@{ id = "P0-03_LOGGED_OUT"; pass = [bool]$v.loggedOutClean; detail = $v.loggedOutDetail }
+    $results.checks += [ordered]@{ id = "P1-01_CATEGORIES"; pass = [bool]$v.catOk; detail = "gunpla=$($v.catGunpla), 30m=$($v.cat30m), poke=$($v.catPoke), all=$($v.catAll)" }
+    $results.checks += [ordered]@{ id = "P1-02_SEARCH"; pass = [bool]$v.searchOk; detail = "search=$($v.searchCount), cleared=$($v.afterClearCount)" }
+    $results.checks += [ordered]@{ id = "P1-03_3LANG"; pass = [bool]$v.langOk; detail = "JPY/USD/KRW switch verified" }
+    $results.checks += [ordered]@{ id = "P1-04_MODALS"; pass = ([bool]$v.policyOk -and [bool]$v.hasOpenOnboarding -and [bool]$v.hasCloseOnboarding); detail = "policyV2=$($v.policyOk), profileEditExposed=$($v.hasOpenOnboarding)" }
+    $results.checks += [ordered]@{ id = "P2-01_PC_LAYOUT"; pass = (-not [bool]$v.pcOverflow); detail = "scrollW=$($v.pcScrollW) <= innerW=$($v.pcInnerW)" }
+    $results.checks += [ordered]@{ id = "P1-05_RADAR_RENDER"; pass = [bool]$v.radarOk; detail = "radarList=$($v.radarCount), restockList=$($v.restockCount)" }
+    $results.checks += [ordered]@{ id = "P1-06_VISIBLE_IMGS"; pass = ([int]$v.brokenVisibleImgCount -eq 0); detail = "brokenVisibleImgs=$($v.brokenVisibleImgCount)" + $(if ([int]$v.brokenVisibleImgCount -gt 0) { " [$($v.brokenVisibleImgs -join ', ')]" } else { "" }) }
+
+    # 8. Search Canonical Normalization, Zero False Positives & Relevance Sort UX Regression Suite
+    $searchQaJs = @"
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const sInput = document.getElementById('search-input');
+  const sortSel = document.getElementById('sort-by');
+  const clearBtn = document.getElementById('btn-search-clear');
+
+  const runSearch = async (q) => {
+    sInput.value = q;
+    sInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(180);
+    const cards = Array.from(document.querySelectorAll('#kits-grid [data-kit-id]'));
+    const ids = cards.map(c => c.getAttribute('data-kit-id'));
+    const titles = cards.slice(0, 5).map(c => {
+      const id = c.getAttribute('data-kit-id');
+      const h = c.querySelector('h3');
+      return '#' + id + ' ' + (h ? h.textContent.trim() : '');
+    });
+    const cntText = (document.getElementById('filtered-count')?.textContent || '').trim();
+    return { ids, titles, count: cards.length, cntText };
+  };
+
+  const clearSearch = async () => {
+    if (clearBtn && !clearBtn.classList.contains('hidden')) {
+      clearBtn.click();
+    } else {
+      sInput.value = '';
+      sInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await sleep(180);
+  };
+
+  // --- Check A: Canonical Recall (Mk-II, Zaku II, Mk-III, Mk-V, ZZ) ---
+  const recallFailures = [];
+  const samples = {};
+
+  const rMk2 = await runSearch('mk2');
+  if (!rMk2.ids.includes('537') || !rMk2.ids.includes('824') || !rMk2.ids.includes('1072')) recallFailures.push('mk2 missing 537/824/1072');
+
+  const rMark2 = await runSearch('마크2');
+  samples['마크2'] = rMark2.titles;
+  if (!rMark2.ids.includes('537') || !rMark2.ids.includes('824')) recallFailures.push('마크2 missing 537/824');
+
+  const rMkII = await runSearch('mk-II');
+  if (!rMkII.ids.includes('537') || !rMkII.ids.includes('824')) recallFailures.push('mk-II missing 537/824');
+
+  const rConcat = await runSearch('건담마크2');
+  if (!rConcat.ids.includes('537') || !rConcat.ids.includes('824')) recallFailures.push('건담마크2 missing 537/824');
+
+  const rMark2Mg = await runSearch('마크2 mg');
+  if (!rMark2Mg.ids.includes('537') || !rMark2Mg.ids.includes('824') || !rMark2Mg.ids.includes('1072')) recallFailures.push('마크2 mg missing 537/824/1072');
+
+  const rMk2Mg = await runSearch('mk2 mg');
+  samples['mk2 mg'] = rMk2Mg.titles;
+  if (!rMk2Mg.ids.includes('537') || !rMk2Mg.ids.includes('824') || !rMk2Mg.ids.includes('1072')) recallFailures.push('mk2 mg missing 537/824/1072');
+
+  const rAeug = await runSearch('마크2 에우고');
+  samples['마크2 에우고'] = rAeug.titles;
+  if (!rAeug.ids.includes('537') || !rAeug.ids.includes('1072')) recallFailures.push('마크2 에우고 missing 537/1072');
+
+  const rZaku2 = await runSearch('자쿠2');
+  samples['자쿠2'] = rZaku2.titles;
+  const zaku2Total = parseInt((rZaku2.cntText || '').replace(/[^0-9]/g, ''), 10) || 0;
+  if (zaku2Total < 70) recallFailures.push('자쿠2 total hits < 70: ' + zaku2Total);
+  const rZaku2Tri = await runSearch('자쿠2 검은');
+  if (!rZaku2Tri.ids.includes('2136') || !rZaku2Tri.ids.includes('865')) recallFailures.push('자쿠2 검은 missing #2136/#865');
+  const rZaku2Tb = await runSearch('자쿠2 썬더볼트');
+  if (!rZaku2Tb.ids.includes('971')) recallFailures.push('자쿠2 썬더볼트 missing #971');
+  const rGm2Uni = await runSearch('짐2 유니콘');
+  if (!rGm2Uni.ids.includes('2684')) recallFailures.push('짐2 유니콘 missing #2684');
+  const rGm3Uni = await runSearch('짐3 유니콘');
+  if (!rGm3Uni.ids.includes('2128')) recallFailures.push('짐3 유니콘 missing #2128');
+
+  const rMark3 = await runSearch('마크3');
+  if (!rMark3.ids.includes('2332') || !rMark3.ids.includes('3137')) recallFailures.push('마크3 missing 2332/3137');
+
+  const rMark5 = await runSearch('마크5');
+  if (!rMark5.ids.includes('2314')) recallFailures.push('마크5 missing 2314');
+
+  const rZZ = await runSearch('zz');
+  samples['zz'] = rZZ.titles;
+  const firstZzTitle = (rZZ.titles[0] || '').toUpperCase();
+  if (!(firstZzTitle.includes('ZZ') || firstZzTitle.includes('더블 제타') || firstZzTitle.includes('더블제타'))) recallFailures.push('zz top1 not ZZ body kit: ' + firstZzTitle);
+
+  // --- Check B: Zero False Positives & ReDoS Guard ---
+  const fpFailures = [];
+  const rMkSpace2 = await runSearch('mk 2');
+  if (rMkSpace2.ids.includes('5284')) fpFailures.push('mk 2 falsely matched #5284 Kyrios');
+  if (rMkSpace2.ids.includes('2314')) fpFailures.push('mk 2 falsely matched #2314 Mk-V');
+
+  // Roman numeral false positive guard: mk-Ⅱ / mk-II must NEVER match Mk-III, mk-I must NEVER match Mk-II/Mk-III
+  const mk3Ids = ['2332', '2711', '3137', '746'];
+  const rMkUnicode2 = await runSearch('mk-Ⅱ');
+  const badMk3FromUnicode = mk3Ids.filter(id => rMkUnicode2.ids.includes(id));
+  if (badMk3FromUnicode.length > 0) fpFailures.push('mk-Ⅱ falsely matched Mk-III: ' + badMk3FromUnicode.join(','));
+  const rMkAscii2 = await runSearch('mk-II');
+  const badMk3FromAscii = mk3Ids.filter(id => rMkAscii2.ids.includes(id));
+  if (badMk3FromAscii.length > 0) fpFailures.push('mk-II falsely matched Mk-III: ' + badMk3FromAscii.join(','));
+  const rMkAscii1 = await runSearch('mk-I');
+  if (rMkAscii1.ids.includes('537') || rMkAscii1.ids.includes('2332')) fpFailures.push('mk-I falsely matched Mk-II/Mk-III');
+
+  const rDoubleO = await runSearch('더블오');
+  const kitMap = new Map((window.GUNPLA_MASTER_DATA || []).map(k => [String(k.id), k]));
+  const bad00 = rDoubleO.ids.filter(id => {
+    const k = kitMap.get(String(id));
+    if (!k) return false;
+    const blob = ((k.nameKo || '') + ' ' + (k.nameEn || '') + ' ' + (k.nameJp || '') + ' ' + (k.series || '')).toLowerCase();
+    return !(blob.includes('더블오') || blob.includes('ダブルオー') || /(?:^|[^0-9])00(?=$|[^0-9])/.test(blob));
+  });
+  if (bad00.length > 0) fpFailures.push('더블오 false 1/100 hits: ' + bad00.slice(0, 5).join(','));
+
+  const rDiver = await runSearch('diver');
+  if (rDiver.count === 0) fpFailures.push('diver returned 0 hits (iv corruption?)');
+
+  const rRevive = await runSearch('revive');
+  if (!rRevive.ids.includes('1004')) fpFailures.push('revive missing #1004 (iv corruption?)');
+
+  // ReDoS / Adversarial Input DoS Guard (<100ms linear-time completion)
+  const maxLenAttr = sInput.getAttribute('maxlength');
+  if (maxLenAttr !== '120') fpFailures.push('search-input maxlength != 120: ' + maxLenAttr);
+  const tAdversarial1 = performance.now();
+  sInput.value = 'mk' + ' '.repeat(5000) + 'x';
+  sInput.dispatchEvent(new Event('input', { bubbles: true }));
+  await sleep(160);
+  const dt1 = performance.now() - tAdversarial1 - 160;
+  const tAdversarial2 = performance.now();
+  sInput.value = 'a '.repeat(100);
+  sInput.dispatchEvent(new Event('input', { bubbles: true }));
+  await sleep(160);
+  const dt2 = performance.now() - tAdversarial2 - 160;
+  if (dt1 > 100 || dt2 > 100) fpFailures.push('adversarial search slow: dt1=' + Math.round(dt1) + 'ms, dt2=' + Math.round(dt2) + 'ms');
+
+  // --- Check C: Option B Relevance Sort UX + 3-Language Labels ---
+  await clearSearch();
+  const sortFailures = [];
+  const relOpt0 = sortSel?.querySelector('option[value="relevance"]');
+  if (!relOpt0 || !relOpt0.hidden) sortFailures.push('relevance option not hidden when search empty');
+  if (sortSel?.value !== 'release_desc') sortFailures.push('initial sort not release_desc: ' + sortSel?.value);
+
+  await runSearch('마크2');
+  const relOpt1 = sortSel?.querySelector('option[value="relevance"]');
+  if (!relOpt1 || relOpt1.hidden) sortFailures.push('relevance option still hidden on search');
+  if (sortSel?.value !== 'relevance') sortFailures.push('sort did not auto-switch to relevance: ' + sortSel?.value);
+
+  // Verify 3-language relevance option labels while search is active
+  window.setCurrency('KRW');
+  const lblKrw = sortSel?.querySelector('option[value="relevance"]')?.textContent?.trim();
+  window.setCurrency('JPY');
+  const lblJpy = sortSel?.querySelector('option[value="relevance"]')?.textContent?.trim();
+  window.setCurrency('USD');
+  const lblUsd = sortSel?.querySelector('option[value="relevance"]')?.textContent?.trim();
+  window.setCurrency('KRW');
+  if (lblKrw !== '검색 관련도순 (Relevance)') sortFailures.push('KRW label mismatch: ' + lblKrw);
+  if (lblJpy !== '関連度順 (Relevance)') sortFailures.push('JPY label mismatch: ' + lblJpy);
+  if (lblUsd !== 'Relevance') sortFailures.push('USD label mismatch: ' + lblUsd);
+
+  // Manual override to msrp_asc -> edit search query -> must preserve msrp_asc
+  sortSel.value = 'msrp_asc';
+  sortSel.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(100);
+  await runSearch('마크2 mg');
+  if (sortSel?.value !== 'msrp_asc') sortFailures.push('manual msrp_asc overwritten on query edit: ' + sortSel?.value);
+
+  // Clear search -> relevance hidden & restore release_desc
+  await clearSearch();
+  const relOptEnd = sortSel?.querySelector('option[value="relevance"]');
+  if (!relOptEnd || !relOptEnd.hidden) sortFailures.push('relevance option not re-hidden after clear');
+  if (sortSel?.value !== 'release_desc') sortFailures.push('sort did not restore release_desc after clear: ' + sortSel?.value);
+
+  return {
+    recallPass: recallFailures.length === 0,
+    recallDetail: recallFailures.length === 0 ? 'mk2/마크2/mk-II/건담마크2/마크2 mg/mk2 mg/에우고/자쿠2(' + zaku2Total + ', #2136/#865/#971)/짐2·3/마크3/마크5/zz all PASS' : recallFailures.join('; '),
+    fpPass: fpFailures.length === 0,
+    fpDetail: fpFailures.length === 0 ? 'mk 2(0 Kyrios/Mk-V), mk-II/Ⅱ(0 Mk-III), mk-I(0 Mk-II/III), 더블오(0 non-00 1/100), diver/revive intact, ReDoS<' + Math.max(0, Math.round(dt1)) + '/' + Math.max(0, Math.round(dt2)) + 'ms' : fpFailures.join('; '),
+    sortPass: sortFailures.length === 0,
+    sortDetail: sortFailures.length === 0 ? 'auto->relevance, 3-lang labels exact, manual msrp_asc preserved, clear->release_desc restored' : sortFailures.join('; '),
+    samples
+  };
+})();
+"@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $searchQaJs; returnByValue = $true; awaitPromise = $true }
+    $searchQaRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $sv = $searchQaRes.result.result.value
+    $results.checks += [ordered]@{ id = "P1-08_SEARCH_CANONICAL_RECALL"; pass = [bool]$sv.recallPass; detail = $sv.recallDetail }
+    $results.checks += [ordered]@{ id = "P1-09_SEARCH_ZERO_FALSE_POS"; pass = [bool]$sv.fpPass; detail = $sv.fpDetail }
+    $results.checks += [ordered]@{ id = "P1-10_SEARCH_RELEVANCE_SORT_UX"; pass = [bool]$sv.sortPass; detail = $sv.sortDetail }
+    $results.searchSamples = $sv.samples
+
+    if ($CaptureScreenshots) {
+        Send-Cdp $ws $cmdId "Page.captureScreenshot" @{ format = "png" }
+        $shotPc = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        if ($shotPc.result.data) {
+            [System.IO.File]::WriteAllBytes((Join-Path $scriptDir "qa_shot_pc.png"), [System.Convert]::FromBase64String($shotPc.result.data))
+        }
+    }
+
+    # Emulate Mobile (390x844) & check horizontal overflow
+    Send-Cdp $ws $cmdId "Emulation.setDeviceMetricsOverride" @{ width = 390; height = 844; deviceScaleFactor = 2; mobile = $true }
+    [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+    $cmdId++
+    Start-Sleep -Milliseconds 300
+
+    $mobLayoutJs = @"
+(function() {
+  const sw = document.documentElement.scrollWidth;
+  const iw = window.innerWidth;
+  const logo = document.getElementById('logo-brand-img');
+  const krw = document.getElementById('curr-btn-KRW');
+  const lr = logo ? logo.getBoundingClientRect() : null;
+  const kr = krw ? krw.getBoundingClientRect() : null;
+  const headerNoOverlap = (!lr || !kr) ? true : ((lr.right <= kr.left + 1) || (lr.bottom <= kr.top + 1));
+  return {
+    sw,
+    iw,
+    headerNoOverlap,
+    logoRight: lr ? Math.round(lr.right) : 0,
+    krwLeft: kr ? Math.round(kr.left) : 0
+  };
+})();
+"@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $mobLayoutJs; returnByValue = $true }
+    $mobRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $mv = $mobRes.result.result.value
+    $results.mobileOverflow = ($mv.sw -gt ($mv.iw + 2))
+    $mobPass = ((-not $results.mobileOverflow) -and [bool]$mv.headerNoOverlap)
+    $results.checks += [ordered]@{ id = "P2-01_MOBILE_LAYOUT"; pass = $mobPass; detail = "scrollW=$($mv.sw) <= innerW=$($mv.iw), logoRight=$($mv.logoRight) <= krwLeft=$($mv.krwLeft) (noOverlap=$($mv.headerNoOverlap))" }
+
+    if ($CaptureScreenshots) {
+        Send-Cdp $ws $cmdId "Page.captureScreenshot" @{ format = "png" }
+        $shotMob = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        if ($shotMob.result.data) {
+            [System.IO.File]::WriteAllBytes((Join-Path $scriptDir "qa_shot_mobile.png"), [System.Convert]::FromBase64String($shotMob.result.data))
+        }
+    }
+
+    # ==============================================================================
+    # PHASE 2 (LOCAL MODE ONLY): AUTHENTICATED E2E CRUD, CLOUD MERGE & 3-LANG LABELS
+    # ==============================================================================
+    if ($Mode -eq "local") {
+        # Restore Desktop Viewport (1440x900)
+        Send-Cdp $ws $cmdId "Emulation.setDeviceMetricsOverride" @{ width = 1440; height = 900; deviceScaleFactor = 1; mobile = $false }
+        [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+        $cmdId++
+        Start-Sleep -Milliseconds 200
+
+        # Seed mock authenticated session in localStorage & reload
+        $seedAuthJs = @"
+(function() {
+  const b64url = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const tok = b64url({ alg: 'RS256', typ: 'JWT' }) + '.' + b64url({ sub: 'qa_user_001', email: 'qa@gunplaset.local', name: 'QA Builder', picture: '', exp }) + '.qa_sig';
+  localStorage.clear();
+  localStorage.setItem('gunplaset_auth_token_v1', tok);
+  localStorage.setItem('gunplaset_user_info_v1', JSON.stringify({ userId: 'qa_user_001', email: 'qa@gunplaset.local', name: 'QA Builder', picture: '' }));
+  localStorage.setItem('gunplaset_user_profile_v1', JSON.stringify({ user_id: 'qa_user_001', country: 'KR', region: '서울특별시', age_group: '30s', gender: 'U', privacy_agreed_at: '2026-12-16T00:00:00Z' }));
+  localStorage.setItem('gunpladex_active_currency', 'KRW');
+  return true;
+})();
+"@
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $seedAuthJs; returnByValue = $true }
+        [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+        $cmdId++
+
+        Send-Cdp $ws $cmdId "Page.reload" @{ ignoreCache = $true }
+        [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+        $cmdId++
+
+        # Wait for authenticated session & cards to hydrate
+        $authReady = $false
+        for ($w = 0; $w -lt 50; $w++) {
+            Start-Sleep -Milliseconds 200
+            Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = "Boolean(document.getElementById('user-profile-btn') && !document.getElementById('user-profile-btn').classList.contains('hidden') && document.querySelectorAll('#kits-grid .gs-qty-grid').length >= 2)"; returnByValue = $true }
+            $evalAuth = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+            $cmdId++
+            if ($evalAuth.result.result.value -eq $true) { $authReady = $true; break }
+        }
+        Start-Sleep -Milliseconds 300
+
+        # 2-1. P0-09_AUTH_CRUD_INCREMENT & P0-10_AUTH_CRUD_DECREMENT_ZERO
+        $crudJs = @"
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const out = { incPass: false, incDetail: '', decPass: false, decDetail: '', kitA: '', kitB: '' };
+
+  // Pick first two released kit cards (cards that have .gs-qty-grid)
+  const grids = Array.from(document.querySelectorAll('#kits-grid .gs-qty-grid'));
+  const cardA = grids[0] ? grids[0].closest('[data-kit-id]') : null;
+  const cardB = grids[1] ? grids[1].closest('[data-kit-id]') : null;
+  if (!cardA || !cardB) {
+    out.incDetail = 'Could not find 2 released kit cards with .gs-qty-grid';
+    return out;
+  }
+  const kitId = cardA.getAttribute('data-kit-id');
+  out.kitA = kitId;
+  out.kitB = cardB.getAttribute('data-kit-id');
+
+  const getCard = (id) => document.querySelector('#kits-grid [data-kit-id="' + id + '"]');
+  const clickBtn = (id, act) => {
+    const btn = getCard(id)?.querySelector('[data-qty-action="' + act + '"]');
+    if (btn) btn.click();
+  };
+
+  // --- P0-09: Increment backlog +1, inProgress +1, built +1 ---
+  clickBtn(kitId, 'backlog-plus');
+  clickBtn(kitId, 'inprogress-plus');
+  clickBtn(kitId, 'built-plus');
+  await sleep(100);
+
+  const c1 = getCard(kitId);
+  const cB = c1?.querySelector('[data-qty-role="backlog"]')?.textContent?.trim();
+  const cP = c1?.querySelector('[data-qty-role="inprogress"]')?.textContent?.trim();
+  const cU = c1?.querySelector('[data-qty-role="built"]')?.textContent?.trim();
+  const badgeTxt = c1?.querySelector('.gs-owned-badge')?.textContent?.trim() || '';
+
+  const hAll = document.getElementById('header-total-all')?.textContent?.trim() || '';
+  const hB = document.getElementById('header-backlog-count')?.textContent?.trim() || '';
+  const hP = document.getElementById('header-inprogress-count')?.textContent?.trim() || '';
+  const hU = document.getElementById('header-built-count')?.textContent?.trim() || '';
+  const stripVis = !document.getElementById('header-stats-strip')?.classList.contains('hidden');
+
+  window.openKitModal(kitId);
+  await sleep(80);
+  const mB = document.getElementById('modal-qty-backlog')?.textContent?.trim();
+  const mP = document.getElementById('modal-qty-inprogress')?.textContent?.trim();
+  const mU = document.getElementById('modal-qty-built')?.textContent?.trim();
+  const mTot = document.getElementById('modal-qty-total')?.textContent?.trim() || '';
+  window.closeKitModal();
+
+  await sleep(750);
+  const cloud1 = await (await fetch('/__qa/cloud_state')).json();
+  const clItem = cloud1?.collection?.[kitId];
+
+  out.incPass = (
+    cB === '1' && cP === '1' && cU === '1' && badgeTxt === '보유 3' &&
+    stripVis && hAll === '3 개' && hB === '1 개' && hP === '1 개' && hU === '1 개' &&
+    mB === '1' && mP === '1' && mU === '1' && mTot.includes('3') &&
+    clItem && clItem.backlog === 1 && clItem.inProgress === 1 && clItem.built === 1
+  );
+  out.incDetail = 'card=(' + cB + ',' + cP + ',' + cU + ',badge=' + badgeTxt + '), hdr=(' + hAll + '/' + hB + '/' + hP + '/' + hU + '), modal=(' + mB + ',' + mP + ',' + mU + ',' + mTot + '), cloud=' + JSON.stringify(clItem || null);
+
+  // --- P0-10: Decrement backlog -1 -> exact 0, then all -> 0 & delete ---
+  clickBtn(kitId, 'backlog-minus');
+  await sleep(80);
+  const c2 = getCard(kitId);
+  const bAfterMinus = c2?.querySelector('[data-qty-role="backlog"]')?.textContent?.trim();
+  const bMinusDisabled = Boolean(c2?.querySelector('[data-qty-action="backlog-minus"]')?.disabled);
+  const hAfterB = document.getElementById('header-total-all')?.textContent?.trim() || '';
+
+  clickBtn(kitId, 'inprogress-minus');
+  clickBtn(kitId, 'built-minus');
+  await sleep(100);
+
+  const c3 = getCard(kitId);
+  const zB = c3?.querySelector('[data-qty-role="backlog"]')?.textContent?.trim();
+  const zP = c3?.querySelector('[data-qty-role="inprogress"]')?.textContent?.trim();
+  const zU = c3?.querySelector('[data-qty-role="built"]')?.textContent?.trim();
+  const badgeGone = !c3?.querySelector('.gs-owned-badge');
+  const stripHidden = Boolean(document.getElementById('header-stats-strip')?.classList.contains('hidden'));
+  const storedRaw = JSON.parse(localStorage.getItem('gunplaset_col_v3_qa_user_001') || '{}');
+  const localDeleted = !(storedRaw.collection && Object.prototype.hasOwnProperty.call(storedRaw.collection, kitId));
+
+  await sleep(750);
+  const cloud2 = await (await fetch('/__qa/cloud_state')).json();
+  const cloudDeleted = !(cloud2.collection && Object.prototype.hasOwnProperty.call(cloud2.collection, kitId));
+
+  out.decPass = (
+    bAfterMinus === '0' && bMinusDisabled && hAfterB === '2 개' &&
+    zB === '0' && zP === '0' && zU === '0' && badgeGone && stripHidden && localDeleted && cloudDeleted
+  );
+  out.decDetail = 'afterB0=(' + bAfterMinus + ',dis=' + bMinusDisabled + ',hdr=' + hAfterB + '), allZero=(' + zB + ',' + zP + ',' + zU + ',badgeGone=' + badgeGone + ',localDel=' + localDeleted + ',cloudDel=' + cloudDeleted + ')';
+
+  return out;
+})();
+"@
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $crudJs; returnByValue = $true; awaitPromise = $true }
+        $crudRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        $cv = $crudRes.result.result.value
+        $results.checks += [ordered]@{ id = "P0-09_AUTH_CRUD_INCREMENT"; pass = ($authReady -and [bool]$cv.incPass); detail = $cv.incDetail }
+        $results.checks += [ordered]@{ id = "P0-10_AUTH_CRUD_DECREMENT_ZERO"; pass = ($authReady -and [bool]$cv.decPass); detail = $cv.decDetail }
+
+        # 2-2. P0-11_CLOUD_MERGE_NO_RESURRECT (Case A: delete->0 + Case B: wishlist+backlog->0 vs stale cloud 1 + Page.reload)
+        $kitA = [string]$cv.kitA
+        $kitB = [string]$cv.kitB
+        $prepMergeJs = @"
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const kitA = '$kitA';
+  const kitB = '$kitB';
+  const getCard = (id) => document.querySelector('#kits-grid [data-kit-id="' + id + '"]');
+
+  // Step 1: Set kitA backlog=1, kitB wishlist=true & backlog=1 and wait for sync
+  getCard(kitA)?.querySelector('[data-qty-action="backlog-plus"]')?.click();
+  window.toggleWishlist(kitB);
+  getCard(kitB)?.querySelector('[data-qty-action="backlog-plus"]')?.click();
+  await sleep(750);
+
+  // Step 2: Decrement BOTH kitA and kitB to backlog=0 locally (creates pendingOps[kitA]=null and pendingOps[kitB]={backlog:0,wishlist:true})
+  getCard(kitA)?.querySelector('[data-qty-action="backlog-minus"]')?.click();
+  getCard(kitB)?.querySelector('[data-qty-action="backlog-minus"]')?.click();
+
+  // Immediately inject STALE cloud=1 for BOTH kitA and kitB BEFORE debounce fires, then reload!
+  const staleCloud = {};
+  staleCloud[kitA] = { backlog: 1, inProgress: 0, built: 0, wishlist: false, notes: '', customPrice: null };
+  staleCloud[kitB] = { backlog: 1, inProgress: 0, built: 0, wishlist: true, notes: '', customPrice: null };
+  await fetch('/__qa/cloud_state', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ collection: staleCloud, resetSyncCalls: true, ignoreSyncUntilGet: true })
+  });
+
+  // Ensure local pendingOps are persisted before reload
+  const v3 = JSON.parse(localStorage.getItem('gunplaset_col_v3_qa_user_001') || '{}');
+  return {
+    kitA_tombstone: v3.pendingOps && v3.pendingOps[kitA] === null,
+    kitB_pendingZeroWish: Boolean(v3.pendingOps && v3.pendingOps[kitB] && v3.pendingOps[kitB].backlog === 0 && v3.pendingOps[kitB].wishlist === true)
+  };
+})();
+"@
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $prepMergeJs; returnByValue = $true; awaitPromise = $true }
+        $prepRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        $pv = $prepRes.result.result.value
+
+        # Real Page.reload to test hydrateFromCloud() against stale cloud=1
+        Send-Cdp $ws $cmdId "Page.reload" @{ ignoreCache = $true }
+        [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+        $cmdId++
+
+        for ($w = 0; $w -lt 50; $w++) {
+            Start-Sleep -Milliseconds 200
+            Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = "Boolean(document.getElementById('user-profile-btn') && !document.getElementById('user-profile-btn').classList.contains('hidden') && document.querySelectorAll('#kits-grid .gs-qty-grid').length >= 2)"; returnByValue = $true }
+            $evalReload = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+            $cmdId++
+            if ($evalReload.result.result.value -eq $true) { break }
+        }
+        Start-Sleep -Milliseconds 900
+
+        $verifyMergeJs = @"
+(async function() {
+  const kitA = '$kitA';
+  const kitB = '$kitB';
+  const getCard = (id) => document.querySelector('#kits-grid [data-kit-id="' + id + '"]');
+  const aVal = getCard(kitA)?.querySelector('[data-qty-role="backlog"]')?.textContent?.trim();
+  const aNoBadge = !getCard(kitA)?.querySelector('.gs-owned-badge');
+  const bVal = getCard(kitB)?.querySelector('[data-qty-role="backlog"]')?.textContent?.trim();
+  const bNoBadge = !getCard(kitB)?.querySelector('.gs-owned-badge');
+  const bWishOn = Boolean(getCard(kitB)?.querySelector('button.bg-rose-500'));
+  const cloud = await (await fetch('/__qa/cloud_state')).json();
+  const clA = cloud?.collection?.[kitA] || null;
+  const clB = cloud?.collection?.[kitB] || null;
+
+  const pass = (
+    aVal === '0' && aNoBadge && !clA &&
+    bVal === '0' && bNoBadge && bWishOn &&
+    clB && clB.backlog === 0 && clB.wishlist === true
+  );
+  return {
+    pass,
+    detail: 'kitA=(' + aVal + ',noBadge=' + aNoBadge + ',cloudA=' + JSON.stringify(clA) + '), kitB=(' + bVal + ',wish=' + bWishOn + ',cloudB=' + JSON.stringify(clB) + ')'
+  };
+})();
+"@
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $verifyMergeJs; returnByValue = $true; awaitPromise = $true }
+        $vmRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        $vm = $vmRes.result.result.value
+        $mergePass = ([bool]$pv.kitA_tombstone -and [bool]$pv.kitB_pendingZeroWish -and [bool]$vm.pass)
+        $results.checks += [ordered]@{ id = "P0-11_CLOUD_MERGE_NO_RESURRECT"; pass = $mergePass; detail = "prep(A=$($pv.kitA_tombstone),B=$($pv.kitB_pendingZeroWish)), reload=$($vm.detail)" }
+
+        # 2-3. P1-07_3LANG_CARD_LABELS_AND_SLANG (KRW/JPY/USD x PC & Mobile)
+        $langCheckJs = @"
+(function(viewportTag) {
+  const expected = {
+    KRW: ['새제품', '조립중', '완성'],
+    JPY: ['未開封', '組立中', '完成'],
+    USD: ['Unbuilt', 'Building', 'Built']
+  };
+  const issues = [];
+  for (const lang of ['KRW', 'JPY', 'USD']) {
+    window.setCurrency(lang);
+    const grids = Array.from(document.querySelectorAll('#kits-grid .gs-qty-grid')).slice(0, 6);
+    if (grids.length === 0) {
+      issues.push(viewportTag + '/' + lang + ': no .gs-qty-grid');
+      continue;
+    }
+    grids.forEach((g, idx) => {
+      const labels = Array.from(g.querySelectorAll('.gs-qty-label'));
+      const texts = labels.map(el => el.textContent.trim());
+      if (JSON.stringify(texts) !== JSON.stringify(expected[lang])) {
+        issues.push(viewportTag + '/' + lang + '/card' + idx + ' labels=' + JSON.stringify(texts));
+      }
+      labels.forEach(el => {
+        if (el.scrollWidth > el.clientWidth + 1) {
+          issues.push(viewportTag + '/' + lang + '/card' + idx + ' truncated:' + el.textContent + '(' + el.scrollWidth + '>' + el.clientWidth + ')');
+        }
+      });
+    });
+    const bodyTxt = document.body.innerText || '';
+    if (bodyTxt.includes('프라탑') || bodyTxt.includes('積みプラ')) {
+      issues.push(viewportTag + '/' + lang + ': prohibited slang found in DOM');
+    }
+  }
+  window.setCurrency('KRW');
+  return { pass: issues.length === 0, issues };
+})
+"@
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = "($langCheckJs)('PC')"; returnByValue = $true }
+        $langPcRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        $lpc = $langPcRes.result.result.value
+
+        # Switch to Mobile (390x844) & check 3-lang labels + truncation + slang
+        Send-Cdp $ws $cmdId "Emulation.setDeviceMetricsOverride" @{ width = 390; height = 844; deviceScaleFactor = 2; mobile = $true }
+        [void](Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results))
+        $cmdId++
+        Start-Sleep -Milliseconds 250
+
+        Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = "($langCheckJs)('MOBILE')"; returnByValue = $true }
+        $langMobRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+        $cmdId++
+        $lmob = $langMobRes.result.result.value
+
+        $allLangIssues = @()
+        if ($lpc.issues) { $allLangIssues += $lpc.issues }
+        if ($lmob.issues) { $allLangIssues += $lmob.issues }
+        $langAllPass = ([bool]$lpc.pass -and [bool]$lmob.pass)
+        $results.checks += [ordered]@{ id = "P1-07_3LANG_CARD_LABELS_AND_SLANG"; pass = $langAllPass; detail = if ($langAllPass) { "KRW/JPY/USD x PC/MOBILE 3-cell labels exact, 0 truncations, 0 slang" } else { ($allLangIssues -join '; ') } }
+    }
+
+    # Final Runtime / Network Zero-Error Checks (P0-02)
+    $noJsErr = ($results.jsExceptions.Count -eq 0 -and $results.consoleErrors.Count -eq 0)
+    $noHttpErr = ($results.sameOriginHttpErr.Count -eq 0)
+    $results.checks += [ordered]@{ id = "P0-02_ZERO_JS_ERR"; pass = $noJsErr; detail = "exceptions=$($results.jsExceptions.Count), consoleErr=$($results.consoleErrors.Count)" }
+    $results.checks += [ordered]@{ id = "P0-02_ZERO_404"; pass = $noHttpErr; detail = "sameOriginHttpErr=$($results.sameOriginHttpErr.Count)" }
+
+    $allPassed = $true
+    foreach ($c in $results.checks) {
+        $icon = if ($c.pass) { "✅" } else { "❌"; $allPassed = $false }
+        Write-Output "$icon [$($c.id)] $($c.detail)"
+    }
+    if (-not $noJsErr) { Write-Output "   JS Errors: $($results.jsExceptions -join ' | ') $($results.consoleErrors -join ' | ')" }
+    if (-not $noHttpErr) { Write-Output "   HTTP Errors: $($results.sameOriginHttpErr -join ' | ')" }
+
+    $results.passed = $allPassed
+    $jsonOut = $results | ConvertTo-Json -Depth 5
+    [System.IO.File]::WriteAllText((Join-Path $scriptDir ".last_cdp_qa.json"), $jsonOut, (New-Object System.Text.UTF8Encoding($false)))
+
+    if (-not $allPassed) { exit 1 }
+    Write-Output "🎉 CDP Browser QA ($Mode) PASSED 100% (BUILD_ID=$($results.buildId))"
+} finally {
+    if ($ws) { try { $ws.Dispose() } catch {} }
+    if ($edgeProc -and -not $edgeProc.HasExited) { try { Stop-Process -Id $edgeProc.Id -Force } catch {} }
+    if ($localServerJob) {
+        try { Invoke-WebRequest -Uri "http://127.0.0.1:$httpPort/__shutdown" -UseBasicParsing -TimeoutSec 2 | Out-Null } catch {}
+        try { Wait-Job $localServerJob -Timeout 3 | Out-Null; Stop-Job $localServerJob -ErrorAction SilentlyContinue; Remove-Job $localServerJob -Force -ErrorAction SilentlyContinue } catch {}
+    }
+    Start-Sleep -Milliseconds 300
+    if (Test-Path $tempProfile) { try { Remove-Item $tempProfile -Recurse -Force -ErrorAction SilentlyContinue } catch {} }
+}

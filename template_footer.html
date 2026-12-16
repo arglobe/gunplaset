@@ -19,6 +19,8 @@
         selectedSeries: [],      // Array of selected series: e.g. ['機動戦士ガンダム SEED']
         selectedRun: 'all',
         sortBy: 'release_desc',
+        prevBrowseSortBy: 'release_desc',
+        userManuallySelectedSortInSearch: false,
         page: 1,
         pageSize: 48,
         userCollection: Object.create(null),
@@ -592,6 +594,7 @@
           optRunAll: '모든 발매구분',
           optRunStandard: '일반 발매판 (Standard)',
           optRunLimited: '한정판 / 클럽G (P-Bandai)',
+          optSortRelevance: '검색 관련도순 (Relevance)',
           optSortNewest: '최신 출시순 (Newest)',
           optSortOldest: '오래된 출시순 (Oldest)',
           optSortName: '이름 가나다순 (A-Z)',
@@ -719,6 +722,7 @@
           optRunAll: '全ての販売形態',
           optRunStandard: '一般販売品 (Standard)',
           optRunLimited: '限定品 / プレバン (P-Bandai)',
+          optSortRelevance: '関連度順 (Relevance)',
           optSortNewest: '発売日が新しい順 (Newest)',
           optSortOldest: '発売日が古い順 (Oldest)',
           optSortName: '名前順 (五十音 / アルファベット)',
@@ -846,6 +850,7 @@
           optRunAll: 'All Editions',
           optRunStandard: 'Standard Release',
           optRunLimited: 'Limited / P-Bandai',
+          optSortRelevance: 'Relevance',
           optSortNewest: 'Release: Newest',
           optSortOldest: 'Release: Oldest',
           optSortName: 'Name (A-Z)',
@@ -1255,14 +1260,16 @@
 
         const sortSelect = document.getElementById('sort-by');
         if (sortSelect) {
-          const curVal = sortSelect.value || 'release_desc';
-          sortSelect.innerHTML = '<option value="release_desc">' + t.optSortNewest + '</option>' +
+          const hasSearch = Boolean((state.searchQuery || '').trim());
+          const curVal = state.sortBy || sortSelect.value || 'release_desc';
+          sortSelect.innerHTML = '<option value="relevance"' + (hasSearch ? '' : ' hidden disabled') + '>' + t.optSortRelevance + '</option>' +
+            '<option value="release_desc">' + t.optSortNewest + '</option>' +
             '<option value="release_asc">' + t.optSortOldest + '</option>' +
             '<option value="name_asc">' + t.optSortName + '</option>' +
             '<option value="msrp_desc">' + t.optSortPriceHigh + '</option>' +
             '<option value="msrp_asc">' + t.optSortPriceLow + '</option>' +
             '<option value="owned_desc">' + t.optSortOwned + '</option>';
-          sortSelect.value = curVal;
+          sortSelect.value = (!hasSearch && curVal === 'relevance') ? (state.prevBrowseSortBy || 'release_desc') : curVal;
         }
 
         const gradeSelect = document.getElementById('filter-grade');
@@ -1388,7 +1395,46 @@
         return res;
       }
 
-      // KOREAN GUNPLA SLANG, NICKNAMES & POPULAR ALIAS DICTIONARY
+      // SYMMETRIC UNICODE & GUNPLA CANONICAL NORMALIZATION ENGINE (NFKC + Roman/Mark/Version Unification)
+      function normalizeUnicodeAndSymbols(str) {
+        if (!str) return '';
+        return String(str)
+          .normalize('NFKC')
+          .toLowerCase()
+          .replace(/[‐‑‒–—―－ー]/g, '-')
+          .replace(/[’'`]/g, "'");
+      }
+
+      function canonicalizeGunplaText(str) {
+        let s = normalizeUnicodeAndSymbols(str);
+        if (!s) return '';
+        // Pre-collapse whitespace once at entry so all downstream regexes run in strict O(n) linear time (zero ReDoS)
+        s = s.replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+
+        // 1) Mark / Mk / 마크 + Roman/Arabic/Korean numerals -> canonical mk1..mk5
+        //    Uses bounded \s?-?\s? (never \s*-?\s*) after pre-collapse to guarantee linear time even on adversarial input
+        s = s.replace(/(?:마크|mark|mk)\s?-?\s?(?:iii(?![a-z0-9]|i)|3(?![0-9])|쓰리)/g, ' mk3 ');
+        s = s.replace(/(?:마크|mark|mk)\s?-?\s?(?:iv(?![a-z0-9])|4(?![0-9])|포)/g, ' mk4 ');
+        s = s.replace(/(?:마크|mark|mk)\s?-?\s?(?:ii(?=(?:[^a-z0-9]|$|titans|aeug|a\.e\.u\.g|mg|hg|rg|pg|eg|sd|ver))|2(?![0-9])|투)/g, ' mk2 ');
+        s = s.replace(/(?:마크|mark|mk)\s?-?\s?(?:v(?![a-z0-9])|5(?![0-9])|파이브)/g, ' mk5 ');
+        s = s.replace(/(?:마크|mark|mk)\s?-?\s?(?:i(?![a-z0-9]|i|v)|1(?![0-9])|원)/g, ' mk1 ');
+
+        // 2) Boundary-safe Roman numeral normalization (supports '(' and '+' suffixes e.g. 자쿠 II(, 자쿠 II+, 짐 II(, 짐 III()
+        //    Zero false positives on diver/revive/narrative/v-dash/i-type
+        s = s.replace(/(^|[\s\-_/(\[]|(?:zaku|gm|dom|sniper|spec|type|age|beargguy|tallgeese|repair|hazel|d|z|자쿠|짐|돔|스나이퍼|스펙|타입|톨기스|리페어|헤이즐|베앗가이|비기나-?기나|ザク|ジム|ドム|トールギス|スナイパー))iii(?=$|[\s\-_/()+\]\.,]|fz|y)/g, '$1 3 ');
+        s = s.replace(/(^|[\s\-_/(\[]|(?:zaku|gm|dom|sniper|spec|type|age|beargguy|tallgeese|repair|hazel|d|z|자쿠|짐|돔|스나이퍼|스펙|타입|톨기스|리페어|헤이즐|베앗가이|비기나-?기나|ザク|ジム|ドム|トールギス|スナイパー))ii(?=$|[\s\-_/()+\]\.,]|fz|f|a)/g, '$1 2 ');
+        s = s.replace(/(^|[\s\-_/(\[가-힣])iv(?=$|[\s\-_/()+\]\.,가-힣])/g, '$1 4 ');
+        s = s.replace(/(zaku|자쿠|ザク)\s?-?\s?i(?=$|[\s\-_/()+\]\.,\[])/g, '$1 1 ');
+
+        // 3) Version & Edition normalization (ver.ka / 버카 -> verka, ver.2.0 / ver2 / 버전2 -> ver20)
+        s = s.replace(/(?:ver\.?\s?ka|버전\s?카|버카)(?![a-z])/g, ' verka ');
+        s = s.replace(/(?:ver\.?|버전)\s?(\d+)(?:\.(\d+))?/g, (_, maj, min) => ' ver' + maj + (min !== undefined ? min : '0') + ' ');
+
+        return s.replace(/\s+/g, ' ').trim();
+      }
+
+      // KOREAN GUNPLA SLANG, NICKNAMES & BIDIRECTIONAL ALIAS DICTIONARY
       const GUNPLA_ALIASES = {
         // First Gundam / O.Y.W
         '퍼건': ['rx782', 'rx78', '퍼스트'],
@@ -1398,7 +1444,13 @@
         'ㅈㅇ': ['zeong', '지옹'],
         '알지옹': ['zeong'],
         '샤자쿠': ['char', 'zaku'],
-        '자쿠': ['zaku', '자쿠'],
+        '자쿠': ['zaku', '자쿠', 'ザク'],
+        '자쿠1': ['zaku 1', '자쿠 1', 'ザク 1'],
+        'zaku1': ['zaku 1', '자쿠 1', 'ザク 1'],
+        '자쿠2': ['zaku 2', '자쿠 2', 'ザク 2'],
+        'zaku2': ['zaku 2', '자쿠 2', 'ザク 2'],
+        '자쿠3': ['zaku 3', '자쿠 3', 'ザク 3'],
+        'zaku3': ['zaku 3', '자쿠 3', 'ザク 3'],
         '구프': ['gouf', '구프'],
         '돔': ['dom', '돔'],
         '릭돔': ['rickdom', '릭돔'],
@@ -1413,7 +1465,11 @@
         '볼': ['rb79', 'ball', '볼'],
         '건탱크': ['guntank', '건탱크'],
         '건캐논': ['guncannon', '건캐논'],
-        '짐': ['rgm79', 'gm', '짐'],
+        '짐': ['rgm79', 'gm', '짐', 'ジム'],
+        '짐2': ['gm 2', '짐 2', 'ジム 2'],
+        'gm2': ['gm 2', '짐 2', 'ジム 2'],
+        '짐3': ['gm 3', '짐 3', 'ジム 3'],
+        'gm3': ['gm 3', '짐 3', 'ジム 3'],
         '겔구그': ['gelgoog', '겔구그'],
         '갼': ['gyan', '갼'],
         '캠퍼': ['kampfer', '캠퍼'],
@@ -1429,14 +1485,29 @@
         '가베라': ['gerbera', 'gp04', '가베라'],
 
         // Z / ZZ / CCA
-        '마크투': ['mkii', 'mk2', '마크ii', '마크2'],
-        '마크2': ['mkii', 'mk2', '마크ii', '마크2'],
-        'ㅁㅋㅌ': ['mkii', 'mk2'],
+        '마크투': ['mk2', 'mkii', '마크2'],
+        '마크2': ['mk2', 'mkii', '마크2'],
+        'mk2': ['mk2', 'mkii', '마크2'],
+        'mkii': ['mk2', 'mkii', '마크2'],
+        'ㅁㅋㅌ': ['mk2', 'mkii'],
+        '마크3': ['mk3', 'mkiii'],
+        '마크쓰리': ['mk3', 'mkiii'],
+        'mk3': ['mk3', 'mkiii'],
+        '마크4': ['mk4', 'mkiv'],
+        'mk4': ['mk4', 'mkiv'],
+        '마크5': ['mk5', 'mkv'],
+        '마크파이브': ['mk5', 'mkv'],
+        'mk5': ['mk5', 'mkv'],
+        '에우고': ['aeug', '에우고', 'エゥーゴ'],
+        'aeug': ['aeug', '에우고', 'エゥーゴ'],
+        '티탄즈': ['titans', '티탄즈', 'ティターンズ'],
+        'titans': ['titans', '티탄즈', 'ティターンズ'],
         '백식': ['hyakushiki', '백식'],
         'ㅂㅅ': ['hyakushiki', '백식', 'banshee', '밴시'],
         '제타': ['zgundam', 'zeta', '제타'],
         'ㅈㅌ': ['zgundam', 'zeta'],
-        '더블제타': ['zzgundam', 'doublezeta', '더블제타'],
+        '더블제타': ['zzgundam', 'zz건담', 'doublezeta', '더블제타', 'ダブルゼータ'],
+        'zz': ['zz', 'zzgundam', 'zz건담', '더블제타', 'ダブルゼータ'],
         'ㄷㅂㅈㅌ': ['zzgundam', 'doublezeta'],
         '디오': ['theo', 'the-o', '디오'],
         '큐베레이': ['qubeley', '큐베레이'],
@@ -1505,11 +1576,12 @@
         '블프': ['blueframe', '블루프레임'],
         '골프': ['goldframe', '골드프레임'],
 
-        // 00 (Double O)
-        '더블오': ['00gundam', '00raiser', '더블오'],
-        'ㄷㅂㅇ': ['00gundam', '00raiser'],
-        '퀀터': ['qant', '00qant', '퀀터'],
-        'ㅋㅌ': ['qant', '00qant'],
+        // 00 (Double O) — uses boundary-guarded '00' to avoid 1/100 scale false positives
+        '더블오': ['00', '더블오', 'ダブルオー'],
+        '00': ['00', '더블오', 'ダブルオー'],
+        'ㄷㅂㅇ': ['00', '더블오', 'ダブルオー'],
+        '퀀터': ['qant', '00 qant', '퀀터'],
+        'ㅋㅌ': ['qant', '00 qant'],
         '엑시아': ['exia', '엑시아'],
         '엑시': ['exia', '엑시아'],
         '액시아': ['exia', '엑시아'],
@@ -1532,6 +1604,10 @@
         '윙제로': ['wingzero', '윙제로'],
         '톨기': ['tallgeese', '톨기스'],
         '톨기스': ['tallgeese', '톨기스'],
+        '톨기스2': ['tallgeese 2', '톨기스 2', 'トールギス 2'],
+        'tallgeese2': ['tallgeese 2', '톨기스 2', 'トールギス 2'],
+        '톨기스3': ['tallgeese 3', '톨기스 3', 'トールギス 3'],
+        'tallgeese3': ['tallgeese 3', '톨기스 3', 'トールギス 3'],
         '에피': ['epyon', '에피온'],
         '에피온': ['epyon', '에피온'],
         '애피온': ['epyon', '에피온'],
@@ -1597,16 +1673,46 @@
         '파라디온': ['pharaoh', 'phara'],
         '미카엘리스': ['michaelis', '미카엘리스'],
 
-        // Grades & Editions
+        // Grades & Editions & V2
+        'v2': ['v2', 'victorytwo', '빅토리투'],
+        '브이투': ['v2', 'victorytwo', '빅토리투'],
+        '빅토리투': ['v2', 'victorytwo', '빅토리투'],
         '언리': ['unleashed', '언리쉬드'],
         '언리쉬드': ['unleashed', '언리쉬드'],
-        '버카': ['verka', 'ver.ka', '버카'],
-        'ㅂㅋ': ['verka', 'ver.ka', '버카'],
+        '버카': ['verka', '버카'],
+        'verka': ['verka', '버카'],
+        'ㅂㅋ': ['verka', '버카'],
+        '버전2': ['ver20'],
         '클G': ['pbandai', 'limited', '한정판'],
         '클럽G': ['pbandai', 'limited', '한정판'],
         '한정': ['limited', 'pbandai', '한정'],
         '건베': ['gundambase', '건담베이스', 'limited']
       };
+
+      // Precompute normalized GUNPLA_ALIASES table once (Zero per-keystroke overhead)
+      const NORMALIZED_ALIAS_MAP = Object.create(null);
+      const NORMALIZED_ALIAS_ENTRIES = [];
+      (function buildAliasIndex() {
+        const keys = Object.keys(GUNPLA_ALIASES);
+        for (let i = 0; i < keys.length; i++) {
+          const rawKey = keys[i];
+          const kClean = normalizeUnicodeAndSymbols(rawKey).replace(/[\s\-_/.]/g, '');
+          const kNorm = normalizeHangulVowels(kClean);
+          const list = GUNPLA_ALIASES[rawKey];
+          const canonTargets = [];
+          for (let j = 0; j < list.length; j++) {
+            const c = canonicalizeGunplaText(list[j]);
+            if (c) canonTargets.push(c);
+          }
+          if (!NORMALIZED_ALIAS_MAP[kClean]) NORMALIZED_ALIAS_MAP[kClean] = canonTargets;
+          else NORMALIZED_ALIAS_MAP[kClean] = NORMALIZED_ALIAS_MAP[kClean].concat(canonTargets);
+          if (kNorm && kNorm !== kClean) {
+            if (!NORMALIZED_ALIAS_MAP[kNorm]) NORMALIZED_ALIAS_MAP[kNorm] = canonTargets;
+            else NORMALIZED_ALIAS_MAP[kNorm] = NORMALIZED_ALIAS_MAP[kNorm].concat(canonTargets);
+          }
+          NORMALIZED_ALIAS_ENTRIES.push({ key: kClean, keyNorm: kNorm, targets: canonTargets });
+        }
+      })();
 
       function enrichKit(kit) {
         if (!kit.name) kit.name = kit.nameEn || kit.nameJp;
@@ -1740,19 +1846,34 @@
         }
         if (!kit.msrp_jpy) kit.msrp_jpy = (window.KIT_PRICE_DB && window.KIT_PRICE_DB[kit.id]) || kit.msrp || null;
 
-        // Search precomputations (Zero-latency O(1) text & Chosung indexing)
+        // Search precomputations (Zero-latency O(1) symmetric canonical & Chosung indexing)
         const sNameKo = kit.nameKo || '';
         const sNameEn = kit.nameEn || kit.name || '';
         const sNameJp = kit.nameJp || '';
         const sSeries = kit.series || '';
         const sClass = kit.classification || '';
         const sBrand = kit.brand || '';
+        const sGradeKey = kit.gradeKey || '';
         const sId = String(kit.id || '');
 
-        kit._searchStr = (sNameKo + ' ' + sNameEn + ' ' + sNameJp + ' ' + sSeries + ' ' + sClass + ' ' + sBrand + ' ' + sId).toLowerCase();
-        kit._searchNoSpace = kit._searchStr.replace(/[\s\-_/.]/g, '');
+        const rawNameAll = sNameKo + ' ' + sNameEn + ' ' + sNameJp;
+        const rawSearchAll = rawNameAll + ' ' + sSeries + ' ' + sClass + ' ' + sBrand + ' ' + sGradeKey + ' ' + sId;
+
+        kit._nameCanon = canonicalizeGunplaText(rawNameAll);
+        kit._nameCanonNoSpace = kit._nameCanon.replace(/[\s\-_/.]/g, '');
+        kit._nameVowelNorm = normalizeHangulVowels(kit._nameCanonNoSpace);
+
+        kit._searchStr = normalizeUnicodeAndSymbols(rawSearchAll);
+        kit._searchCanon = canonicalizeGunplaText(rawSearchAll);
+        kit._searchNoSpace = kit._searchCanon.replace(/[\s\-_/.]/g, '');
         kit._searchVowelNorm = normalizeHangulVowels(kit._searchNoSpace);
         kit._chosung = (getHangulChosung(sNameKo) + ' ' + getHangulChosung(sSeries)).replace(/[\s\-_/.]/g, '').toLowerCase();
+        kit._nameChosung = getHangulChosung(sNameKo).replace(/[\s\-_/.]/g, '').toLowerCase();
+
+        // Precompute relevance metadata (Accessory/Set detection & core name length)
+        const nameLowerForMeta = (sNameKo + ' ' + sNameEn).toLowerCase();
+        kit._isAccessoryOrSet = /(?:\b(?:option|weapon|weapons|booster|effect|expansion|unit|set|pack|parts|base|stand|led|armor)\b|세트|부스터|웨폰|이펙트|확장|파츠|옵션|유닛|스탠드|플라잉 아머|미션 팩)/i.test(nameLowerForMeta);
+        kit._nameCoreLen = (sNameKo || sNameEn).trim().length;
 
         return kit;
       }
@@ -1791,97 +1912,223 @@
         return 'badge-default';
       }
 
-      // HANGUL CHOSUNG & GUNPLA ALIAS MATCHING UNIT (With Prefix & Vowel Normalization)
-      let _lastQueryStr = null;
-      let _cachedParsedQuery = null;
+      // HANGUL CHOSUNG & GUNPLA CANONICAL ALIAS MATCHING UNIT (Hoisted Multi-Token + Boundary Protection)
+      const _parsedQueryCache = new Map();
+      const SHORT_NUM_TOKEN_RE = /^[0-9]{1,2}$/;
+      const SHORT_ALPHA_TOKEN_RE = /^[a-z]{1,2}$/;
+      const SHORT_ALNUM_TOKEN_RE = /^(?:[a-z][0-9]|[0-9][a-z])$/;
+
+      function escapeRegexLiteral(s) {
+        return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function buildBoundaryRegex(tok) {
+        if (!tok || tok.length > 16) return null;
+        const esc = escapeRegexLiteral(tok);
+        if (SHORT_NUM_TOKEN_RE.test(tok) || /^00[a-z0-9]{0,10}$/.test(tok)) {
+          return new RegExp('(?:^|[^0-9])' + esc + '(?=$|[^0-9])');
+        }
+        if (SHORT_ALPHA_TOKEN_RE.test(tok)) {
+          return new RegExp('(?:^|[^a-z])' + esc + '(?=$|[^a-z])');
+        }
+        if (SHORT_ALNUM_TOKEN_RE.test(tok)) {
+          return new RegExp('(?:^|[^a-z0-9])' + esc + '(?=$|[^a-z0-9])');
+        }
+        return null;
+      }
 
       function parseQueryTokens(term) {
         if (!term) return null;
-        if (term === _lastQueryStr && _cachedParsedQuery) return _cachedParsedQuery;
+        term = String(term).slice(0, 120);
+        const cached = _parsedQueryCache.get(term);
+        if (cached !== undefined) return cached;
 
-        const termLower = term.toLowerCase().trim();
-        const termNoSpace = termLower.replace(/[\s\-_/.]/g, '');
-        if (!termNoSpace) return null;
-
-        const termVowelNorm = normalizeHangulVowels(termNoSpace);
-        const tokens = new Set();
-        tokens.add(termLower);
-        tokens.add(termNoSpace);
-        if (termVowelNorm && termVowelNorm !== termNoSpace) {
-          tokens.add(termVowelNorm);
+        const rawNorm = normalizeUnicodeAndSymbols(term).replace(/\s+/g, ' ').trim();
+        const canon = canonicalizeGunplaText(term);
+        const termNoSpace = canon.replace(/[\s\-_/.]/g, '');
+        if (!termNoSpace) {
+          _parsedQueryCache.set(term, null);
+          return null;
         }
 
-        // 1. Direct and Vowel-normalized Alias Lookup
-        const directTargets = [termLower, termNoSpace, termVowelNorm];
+        const rawNoSpace = rawNorm.replace(/[\s\-_/.]/g, '');
+        const termVowelNorm = normalizeHangulVowels(termNoSpace);
+        const rawVowelNorm = normalizeHangulVowels(rawNoSpace);
+
+        const expSet = new Set();
+        const addExp = (val) => {
+          if (!val) return;
+          const v = String(val).trim();
+          if (v) expSet.add(v);
+        };
+
+        // 1. Direct & Vowel-normalized Alias Lookup (checks both raw and canonicalized keys)
+        const directTargets = [rawNorm, rawNoSpace, rawVowelNorm, canon, termNoSpace, termVowelNorm];
         for (let i = 0; i < directTargets.length; i++) {
           const t = directTargets[i];
-          if (t && GUNPLA_ALIASES[t]) {
-            const list = GUNPLA_ALIASES[t];
-            for (let j = 0; j < list.length; j++) {
-              tokens.add(list[j].toLowerCase());
-              tokens.add(list[j].toLowerCase().replace(/[\s\-_/.]/g, ''));
+          if (t && NORMALIZED_ALIAS_MAP[t]) {
+            const list = NORMALIZED_ALIAS_MAP[t];
+            for (let j = 0; j < list.length; j++) addExp(list[j]);
+          }
+        }
+
+        // 2. Prefix Alias Matching (Hangul-only partial typing without numerals e.g. "헤비", "해비", "데스", "샌드", "나이팅")
+        //    Excludes English/numeric queries to prevent false prefix expansions like "mki" -> "mkii"
+        const allowPrefix = /[가-힣ㄱ-ㅎ]/.test(rawNoSpace) && !/[0-9]/.test(rawNoSpace) && rawNoSpace.length >= 2;
+        if (allowPrefix) {
+          for (let i = 0; i < NORMALIZED_ALIAS_ENTRIES.length; i++) {
+            const ent = NORMALIZED_ALIAS_ENTRIES[i];
+            if (ent.key.startsWith(rawNoSpace) || ent.keyNorm.startsWith(rawNoSpace) ||
+                (rawVowelNorm && (ent.key.startsWith(rawVowelNorm) || ent.keyNorm.startsWith(rawVowelNorm)))) {
+              for (let j = 0; j < ent.targets.length; j++) addExp(ent.targets[j]);
             }
           }
         }
 
-        // 2. Prefix & Substring Alias Matching (Handles partial typing e.g. "헤비", "해비", "데스", "샌드", "나이팅")
-        if (termNoSpace.length >= 2 || (termVowelNorm && termVowelNorm.length >= 2)) {
-          const aliasKeys = Object.keys(GUNPLA_ALIASES);
-          for (let i = 0; i < aliasKeys.length; i++) {
-            const k = aliasKeys[i];
-            const kNorm = normalizeHangulVowels(k);
-            if (k.startsWith(termNoSpace) || kNorm.startsWith(termNoSpace) ||
-                (termVowelNorm && (k.startsWith(termVowelNorm) || kNorm.startsWith(termVowelNorm)))) {
-              const list = GUNPLA_ALIASES[k];
-              for (let j = 0; j < list.length; j++) {
-                tokens.add(list[j].toLowerCase());
-                tokens.add(list[j].toLowerCase().replace(/[\s\-_/.]/g, ''));
-              }
-            }
-          }
-        }
+        const expansions = Array.from(expSet).map(exp => {
+          const clean = exp.replace(/[\s\-_/.]/g, '');
+          const isChosungExp = /^[ㄱ-ㅎ]+$/.test(clean);
+          const boundaryRe = buildBoundaryRegex(exp);
+          return { raw: exp, clean, isChosung: isChosungExp, boundaryRe };
+        });
 
-        const isChosung = /^[ㄱ-ㅎ]+$/.test(termNoSpace);
-        _lastQueryStr = term;
-        _cachedParsedQuery = {
-          raw: termLower,
+        const parsed = {
+          raw: rawNorm,
+          canon: canon,
           clean: termNoSpace,
           vowelNorm: termVowelNorm,
-          isChosung: isChosung,
-          tokenList: Array.from(tokens)
+          isChosung: /^[ㄱ-ㅎ]+$/.test(termNoSpace),
+          boundaryRe: buildBoundaryRegex(canon),
+          expansions: expansions
         };
-        return _cachedParsedQuery;
+
+        // Keep cache bounded to avoid unbounded memory growth
+        if (_parsedQueryCache.size > 200) _parsedQueryCache.clear();
+        _parsedQueryCache.set(term, parsed);
+        return parsed;
+      }
+
+      function matchParsedAgainstFields(pq, canonStr, noSpaceStr, vowelStr, chosungStr, rawStr) {
+        if (!pq) return true;
+
+        // Short 1-2 char alphanumeric tokens (e.g. "00", "mk", "zz", "gm", "v2", "mg")
+        // MUST use boundary matching on space-preserved canonStr to prevent cross-word & 1/100 false positives!
+        if (pq.boundaryRe) {
+          if (canonStr && pq.boundaryRe.test(canonStr)) return true;
+        } else {
+          if (canonStr && canonStr.includes(pq.canon)) return true;
+          // Guard: Skip rawStr substring check when canonicalization transformed Roman/Mark/Version
+          // (prevents "mk-iii".includes("mk-ii") or "mk-ii".includes("mk-i") false positives)
+          if (rawStr && pq.canon === pq.raw && rawStr.includes(pq.raw)) return true;
+          if (noSpaceStr && noSpaceStr.includes(pq.clean)) return true;
+          if (pq.vowelNorm && vowelStr && vowelStr.includes(pq.vowelNorm)) return true;
+        }
+
+        if (pq.isChosung && chosungStr && chosungStr.includes(pq.clean)) return true;
+
+        for (let i = 0; i < pq.expansions.length; i++) {
+          const exp = pq.expansions[i];
+          if (exp.isChosung) {
+            if (chosungStr && chosungStr.includes(exp.clean)) return true;
+          } else if (exp.boundaryRe) {
+            if (canonStr && exp.boundaryRe.test(canonStr)) return true;
+          } else {
+            if (canonStr && canonStr.includes(exp.raw)) return true;
+            if (noSpaceStr && noSpaceStr.includes(exp.clean)) return true;
+          }
+        }
+        return false;
+      }
+
+      function matchKitParsed(kit, pq) {
+        return matchParsedAgainstFields(pq, kit._searchCanon, kit._searchNoSpace, kit._searchVowelNorm, kit._chosung, kit._searchStr);
+      }
+
+      function matchKitNameParsed(kit, pq) {
+        return matchParsedAgainstFields(pq, kit._nameCanon, kit._nameCanonNoSpace, kit._nameVowelNorm, kit._nameChosung, kit._nameCanon);
+      }
+
+      function prepareQueryContext(rawQuery) {
+        const q = String(rawQuery || '').trim().slice(0, 120);
+        if (!q) return null;
+        const canonFull = canonicalizeGunplaText(q);
+        const pqFull = parseQueryTokens(q);
+        const rawTokens = canonFull ? canonFull.split(/\s+/).filter(Boolean).slice(0, 12) : [];
+        const pqTokens = rawTokens.map(tok => parseQueryTokens(tok)).filter(Boolean);
+        return { q, canonFull, pqFull, pqTokens };
+      }
+
+      function matchKitWithContext(kit, ctx) {
+        if (!ctx) return true;
+        if (ctx.pqFull && matchKitParsed(kit, ctx.pqFull)) return true;
+        if (ctx.pqTokens.length > 1) {
+          for (let i = 0; i < ctx.pqTokens.length; i++) {
+            if (!matchKitParsed(kit, ctx.pqTokens[i])) return false;
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function scoreKitRelevance(kit, ctx) {
+        if (!ctx) return 0;
+        let score = 0;
+        const toks = ctx.pqTokens.length > 0 ? ctx.pqTokens : (ctx.pqFull ? [ctx.pqFull] : []);
+
+        // Priority 1: All search tokens directly match product name (_nameCanon)
+        let nameHits = 0;
+        for (let i = 0; i < toks.length; i++) {
+          if (matchKitNameParsed(kit, toks[i])) nameHits++;
+        }
+        if (toks.length > 0 && nameHits === toks.length) {
+          score += 1000;
+        } else if (ctx.pqFull && matchKitNameParsed(kit, ctx.pqFull)) {
+          score += 1000;
+        } else if (nameHits > 0) {
+          score += Math.floor((400 * nameHits) / toks.length);
+        }
+
+        // Priority 2: Standard main mobile suit body (not P-Bandai/Limited, not accessory/set) & concise core name
+        if (score >= 1000) {
+          if (kit.run === 'Standard') score += 200;
+          if (!kit._isAccessoryOrSet) score += 150;
+          if (kit._nameCoreLen <= 34) score += 50;
+          else if (kit._nameCoreLen <= 48) score += 25;
+        }
+
+        return score;
       }
 
       function matchKitQueryTerm(kit, term) {
         if (!term) return true;
         const pq = parseQueryTokens(term);
-        if (!pq) return true;
+        return matchKitParsed(kit, pq);
+      }
 
-        // 1. Direct standard substring match
-        if (kit._searchStr && kit._searchStr.includes(pq.raw)) return true;
+      function syncSearchSortState(newQuery) {
+        const hasSearch = Boolean((newQuery || '').trim());
+        const sortSelect = document.getElementById('sort-by');
+        const relOpt = sortSelect ? sortSelect.querySelector('option[value="relevance"]') : null;
 
-        // 2. Space/punctuation-insensitive match (e.g. "rx782" matches "rx-78-2", "뉴건담" matches "뉴 건담")
-        if (kit._searchNoSpace && kit._searchNoSpace.includes(pq.clean)) return true;
-
-        // 3. Vowel-normalized match (e.g. "해비" matches "헤비", "액시아" matches "엑시아")
-        if (pq.vowelNorm && kit._searchVowelNorm && kit._searchVowelNorm.includes(pq.vowelNorm)) return true;
-
-        // 4. Hangul Chosung match (e.g. "ㅍㄱ", "ㅅㄹㄷ", "ㅅㅈㅂ")
-        if (pq.isChosung && kit._chosung && kit._chosung.includes(pq.clean)) return true;
-
-        // 5. Korean Gunpla slang, prefix & alias dictionary expansion (e.g. "헤비", "해비", "퍼건", "스리덤", "인저")
-        for (let i = 0; i < pq.tokenList.length; i++) {
-          const exp = pq.tokenList[i];
-          if (/^[ㄱ-ㅎ]+$/.test(exp)) {
-            if (kit._chosung && kit._chosung.includes(exp)) return true;
-          } else {
-            if (kit._searchNoSpace && kit._searchNoSpace.includes(exp)) return true;
-            if (kit._searchStr && kit._searchStr.includes(exp)) return true;
+        if (hasSearch) {
+          if (relOpt) {
+            relOpt.hidden = false;
+            relOpt.disabled = false;
+          }
+          if (!state.userManuallySelectedSortInSearch) {
+            state.sortBy = 'relevance';
+          }
+        } else {
+          state.userManuallySelectedSortInSearch = false;
+          state.sortBy = state.prevBrowseSortBy || 'release_desc';
+          if (relOpt) {
+            relOpt.hidden = true;
+            relOpt.disabled = true;
           }
         }
-
-        return false;
+        if (sortSelect) {
+          sortSelect.value = state.sortBy;
+        }
       }
 
       // TOP-LEVEL PLAMO CATEGORY ENGINE (Gunpla / 30 MINUTES / Pokemon / All)
@@ -1933,10 +2180,14 @@
         applyFilters();
       };
 
-      // MULTI-SELECT COMPOUND FILTERING
+      // MULTI-SELECT COMPOUND FILTERING (Hoisted Query Context + Optional Relevance Sort)
       function getFilteredKits() {
-        const q = (state.searchQuery || '').toLowerCase().trim();
-        return KITS.filter(kit => {
+        // Hoist search query parsing ONCE outside the 2,738-kit filter loop (eliminates cache thrashing)
+        const queryCtx = prepareQueryContext(state.searchQuery);
+        const useRelevanceSort = (state.sortBy === 'relevance' && Boolean(queryCtx));
+        const relevanceScores = useRelevanceSort ? new Map() : null;
+
+        const filtered = KITS.filter(kit => {
           // 0. Main Plamo Category filter ('gunpla' | '30m' | 'pokemon' | 'all')
           if (state.mainCategory && state.mainCategory !== 'all') {
             if (kit.mainCategory !== state.mainCategory) return false;
@@ -1976,36 +2227,43 @@
             if (state.selectedRun === 'Standard' && kit.run !== 'Standard') return false;
           }
 
-          // 6. Search query (Multi-Word, Space-Insensitive, Hangul Chosung & Alias Expansion)
-          if (q) {
-            if (!matchKitQueryTerm(kit, q)) {
-              const tokens = q.split(/\s+/).filter(Boolean);
-              if (tokens.length > 1) {
-                const allMatch = tokens.every(tok => matchKitQueryTerm(kit, tok));
-                if (!allMatch) return false;
-              } else {
-                return false;
-              }
+          // 6. Search query (Multi-Word, Canonical Roman/Mark/Version, Hangul Chosung & Alias Expansion)
+          if (queryCtx) {
+            if (!matchKitWithContext(kit, queryCtx)) return false;
+            if (relevanceScores) {
+              relevanceScores.set(kit.id, scoreKitRelevance(kit, queryCtx));
             }
           }
 
           return true;
-        }).sort((a, b) => {
+        });
+
+        const compareReleaseDesc = (a, b) => {
+          const aVal = a.release_date || '';
+          const bVal = b.release_date || '';
+          const aIsNa = aVal === 'N/A' || !aVal;
+          const bIsNa = bVal === 'N/A' || !bVal;
+          if (aIsNa && !bIsNa) return 1;
+          if (!aIsNa && bIsNa) return -1;
+          return bVal.localeCompare(aVal);
+        };
+
+        return filtered.sort((a, b) => {
           const itemA = getItem(a.id);
           const itemB = getItem(b.id);
           const totalA = (itemA.backlog || 0) + (itemA.inProgress || 0) + (itemA.built || 0);
           const totalB = (itemB.backlog || 0) + (itemB.inProgress || 0) + (itemB.built || 0);
 
           switch (state.sortBy) {
-            case 'release_desc': {
-              const aVal = a.release_date || '';
-              const bVal = b.release_date || '';
-              const aIsNa = aVal === 'N/A' || !aVal;
-              const bIsNa = bVal === 'N/A' || !bVal;
-              if (aIsNa && !bIsNa) return 1;
-              if (!aIsNa && bIsNa) return -1;
-              return bVal.localeCompare(aVal);
+            case 'relevance': {
+              if (relevanceScores) {
+                const diff = (relevanceScores.get(b.id) || 0) - (relevanceScores.get(a.id) || 0);
+                if (diff !== 0) return diff;
+              }
+              return compareReleaseDesc(a, b);
             }
+            case 'release_desc':
+              return compareReleaseDesc(a, b);
             case 'release_asc': {
               const aVal = a.release_date || '';
               const bVal = b.release_date || '';
@@ -2262,7 +2520,15 @@
 
         // Search Query Chip
         if (state.searchQuery) {
-          chips.push({ label: '🔍 "' + state.searchQuery + '"', reset: () => { state.searchQuery = ''; document.getElementById('search-input').value = ''; applyFilters(); } });
+          chips.push({ label: '🔍 "' + state.searchQuery + '"', reset: () => {
+            state.searchQuery = '';
+            const si = document.getElementById('search-input');
+            if (si) si.value = '';
+            const cb = document.getElementById('btn-search-clear');
+            if (cb) cb.classList.add('hidden');
+            syncSearchSortState('');
+            applyFilters();
+          } });
         }
 
         if (chips.length > 0) {
@@ -2305,6 +2571,9 @@
         if (seriesSelect) seriesSelect.value = 'all';
         if (runSelect) runSelect.value = 'all';
         if (searchInput) searchInput.value = '';
+        const clearBtn = document.getElementById('btn-search-clear');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        syncSearchSortState('');
 
         applyFilters();
         showToast('↺ 모든 필터 조건이 초기화되었습니다.');
@@ -2387,9 +2656,9 @@
           const emptyTitle = state.currency === 'USD' ? 'No kits matched your filters in this category.' : (state.currency === 'JPY' ? '現在のカテゴリで条件に一致するキットが見つかりませんでした。' : '현재 선택된 대분류에서 조건에 일치하는 프라모델이 없습니다.');
           const emptySub = state.currency === 'USD' ? 'Try adjusting your search terms or switching top-level categories above.' : (state.currency === 'JPY' ? '上部の大分類タブまたは検索語を変更してお試しください。' : '상단 대분류 탭(건프라 / 30 MINUTES / 포켓몬 / 전체 통합)이나 검색어를 변경해 보세요.');
           let crossCategoryBtn = '';
-          const q = (state.searchQuery || '').toLowerCase().trim();
-          if (q && state.mainCategory !== 'all') {
-            const otherMatches = KITS.filter(k => k.mainCategory !== state.mainCategory && (matchKitQueryTerm(k, q) || q.split(/\s+/).filter(Boolean).every(tok => matchKitQueryTerm(k, tok))));
+          const crossCtx = prepareQueryContext(state.searchQuery);
+          if (crossCtx && state.mainCategory !== 'all') {
+            const otherMatches = KITS.filter(k => k.mainCategory !== state.mainCategory && matchKitWithContext(k, crossCtx));
             if (otherMatches.length > 0) {
               const btnTxt = state.currency === 'USD'
                 ? ('🌐 View ' + otherMatches.length + ' matching kits in other categories (All Combined)')
@@ -6482,6 +6751,7 @@
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(() => {
               state.searchQuery = e.target.value;
+              syncSearchSortState(state.searchQuery);
               applyFilters();
             }, 100);
           });
@@ -6520,7 +6790,14 @@
         });
 
         document.getElementById('sort-by')?.addEventListener('change', (e) => {
-          state.sortBy = e.target.value;
+          const val = e.target.value;
+          state.sortBy = val;
+          const hasSearch = Boolean((state.searchQuery || '').trim());
+          if (hasSearch) {
+            state.userManuallySelectedSortInSearch = true;
+          } else if (val !== 'relevance') {
+            state.prevBrowseSortBy = val;
+          }
           renderKits();
         });
       }

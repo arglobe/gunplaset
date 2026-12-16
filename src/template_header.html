@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="gs-build" content="__GUNPLASET_BUILD_ID__">
+  <meta name="referrer" content="no-referrer">
+  <title>GunplaSet (건프라셋) - 마스터 건프라 아카이브 & 컬렉션 도감</title>
+  
+  <!-- SEO & Social Sharing Meta Tags -->
+  <meta name="description" content="GunplaSet (건프라셋) - 2,723종 건프라 전 테마 반다이 공식 정가 카탈로그 및 나만의 프라모델 수집/조립/자산 관리 도구">
+  <meta name="keywords" content="건프라셋, GunplaSet, 건프라, 건담, 반다이, 건담베이스, 클럽G, PG, MG, RG, HG, 건프라 정가, 건프라 시세, 건프라 도감">
+  <meta name="author" content="GunplaSet Team">
+  <meta name="theme-color" content="#030712">
+  
+  <!-- OpenGraph (KakaoTalk, Discord, Facebook, etc.) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GunplaSet">
+  <meta property="og:title" content="GunplaSet (건프라셋) - 마스터 건프라 아카이브 & 컬렉션 도감">
+  <meta property="og:description" content="2,723종 건프라 전 테마 반다이 공식 정가 카탈로그 및 나만의 프라모델 수집/조립/자산 관리 도구">
+  <meta property="og:image" content="https://gunplaset.arglobe.workers.dev/images/og_banner.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GunplaSet (건프라셋) - 2,723종 마스터 건프라 아카이브 & 컬렉션 도감">
+  
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GunplaSet (건프라셋) - 마스터 건프라 아카이브 & 컬렉션 도감">
+  <meta name="twitter:description" content="2,723종 건프라 전 테마 반다이 공식 정가 카탈로그 및 나만의 컬렉션 관리">
+  <meta name="twitter:image" content="https://gunplaset.arglobe.workers.dev/images/og_banner.jpg">
+  
+  <!-- PWA & Mobile Web App Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GunplaSet">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="images/icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="shortcut icon" href="images/icon-192.png">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Identity Services (GIS) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <!-- Early OS Theme Detection (Zero Flash: Titanium Obsidian Dark / Museum Gallery Light) -->
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('gunplaset_theme_v1');
+        var isLight = saved ? (saved === 'light') : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.classList.toggle('theme-light', isLight);
+        document.documentElement.classList.toggle('theme-dark', !isLight);
+        document.documentElement.classList.toggle('dark', !isLight);
+      } catch(e) {}
+    })();
+  </script>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --font-sans: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+  --bg-main: #090b10;
+  --bg-surface: #11141c;
+  --bg-surface-2: #1a1f2b;
+  --bg-card: #11141c;
+  --bg-card-hover: #1a1f2b;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text-main: #f3f5f8;
+  --text-muted: #949db2;
+  --accent-primary: #d4af6a;
+  --accent-on: #11100c;
+  --accent-soft: rgba(212, 175, 106, 0.14);
+  --accent-line: rgba(212, 175, 106, 0.4);
+  --accent-cyan: #d4af6a;
+}
+
+html.theme-light {
+  --bg-main: #e2e8f0;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #e2e8f0;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --border-color: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent-primary: #1d4ed8;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(29, 78, 216, 0.12);
+  --accent-line: rgba(29, 78, 216, 0.38);
+  --accent-cyan: #1d4ed8;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Global V4 Refined 5-Tier Typography Scale (Crisp Hierarchy + tabular-nums) */
+.text-\[9px\], .text-\[10px\], .text-\[11px\] {
+  font-size: 11.5px !important;
+  line-height: 1.38 !important;
+}
+.text-xs {
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+}
+.text-sm {
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+}
+#kits-grid h3,
+#radar-list-container .font-bold.text-white,
+#radar-list-container .font-extrabold {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+}
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+.gs-footnote {
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+}
+.gs-pill-active {
+  background-color: var(--accent-soft) !important;
+  color: var(--accent-primary) !important;
+  border-color: var(--accent-line) !important;
+  font-weight: 700 !important;
+}
+
+.gs-surface {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main);
+}
+.gs-surface-2 {
+  background-color: var(--bg-surface-2) !important;
+  border-color: var(--border-strong) !important;
+}
+@media (min-width: 1024px) {
+  #radar-section.is-radar-collapsed {
+    height: auto !important;
+    max-height: none !important;
+    align-self: start !important;
+  }
+}
+.gs-accent-btn {
+  background-color: var(--accent-primary) !important;
+  color: var(--accent-on) !important;
+}
+.gs-accent-text { color: var(--accent-primary) !important; }
+.gs-muted-text { color: var(--text-muted) !important; }
+
+/* Museum Gallery Light Mode Overrides (High-Contrast Clear Section Separation) */
+html.theme-light header,
+html.theme-light nav,
+html.theme-light footer {
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html.theme-light nav {
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+html.theme-light .glass-card,
+html.theme-light #radar-section,
+html.theme-light #restock-radar-card,
+html.theme-light #user-dropdown-menu,
+html.theme-light #kit-modal > div,
+html.theme-light #policy-modal > div,
+html.theme-light #onboarding-modal > div,
+html.theme-light #auth-prompt-modal > div {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+/* Light Mode 4-Tier Surface Elevation (Canvas #e2e8f0 / Card #ffffff / Inner Row #f1f5f9 / Tray & Control #e2e8f0) */
+html.theme-light .bg-slate-950,
+html.theme-light .bg-slate-950\/90,
+html.theme-light .bg-slate-950\/80,
+html.theme-light .bg-slate-950\/60,
+html.theme-light .bg-\[\#0c111e\] {
+  background-color: #e9eef5 !important;
+  background-image: none !important;
+}
+html.theme-light .bg-slate-900,
+html.theme-light .bg-slate-900\/95,
+html.theme-light .bg-slate-900\/90,
+html.theme-light .bg-slate-900\/80,
+html.theme-light #radar-summary-container > div {
+  background-color: #f1f5f9 !important;
+  background-image: none !important;
+}
+html.theme-light .bg-slate-800,
+html.theme-light .bg-slate-800\/80,
+html.theme-light .bg-slate-800\/70,
+html.theme-light .bg-emerald-950\/50,
+html.theme-light .bg-pink-950,
+html.theme-light .bg-cyan-950 {
+  background-color: #e2e8f0 !important;
+  background-image: none !important;
+}
+html.theme-light #btn-login {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1e40af !important;
+}
+html.theme-light #btn-login:hover {
+  background: #1e40af !important;
+}
+html.theme-light .gs-kit-thumb {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+html.theme-light .gs-wish-btn {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12) !important;
+}
+html.theme-light .gs-wish-btn:hover {
+  background-color: #f43f5e !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+html.theme-light #theme-toggle-btn,
+html.theme-light #radar-list-container button.bg-slate-800\/80,
+html.theme-light #radar-list-container button.bg-slate-800 {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.theme-light #radar-list-container button.bg-slate-800\/80:hover,
+html.theme-light #radar-list-container button.bg-slate-800:hover,
+html.theme-light #theme-toggle-btn:hover {
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+html.theme-light .gs-unreleased-pill {
+  background-color: #fef3c7 !important;
+  color: #b45309 !important;
+  border-color: #f59e0b !important;
+}
+html.theme-light .border-slate-800,
+html.theme-light .border-slate-800\/90,
+html.theme-light .border-slate-800\/80,
+html.theme-light .border-slate-800\/70,
+html.theme-light .border-slate-800\/60,
+html.theme-light .border-slate-700,
+html.theme-light .border-slate-700\/80,
+html.theme-light .border-slate-700\/40 {
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .text-white,
+html.theme-light .text-slate-100,
+html.theme-light .text-slate-200 {
+  color: #111827 !important;
+}
+html.theme-light .text-slate-300,
+html.theme-light .text-slate-400 {
+  color: #4b5563 !important;
+}
+html.theme-light .text-slate-500 {
+  color: #6b7280 !important;
+}
+html.theme-light .text-cyan-400,
+html.theme-light .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+html.theme-light .text-amber-300,
+html.theme-light .text-amber-400,
+html.theme-light .text-yellow-400 {
+  color: #b45309 !important;
+}
+html.theme-light .text-emerald-300,
+html.theme-light .text-emerald-400 {
+  color: #047857 !important;
+}
+html.theme-light input,
+html.theme-light input[type="text"],
+html.theme-light #search-input,
+html.theme-light select,
+html.theme-light select[class*="bg-slate-"],
+html.theme-light textarea,
+html.theme-light textarea[class*="bg-slate-"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+html.theme-light #search-input:focus,
+html.theme-light select[class*="bg-slate-"]:focus {
+  border-color: #1d4ed8 !important;
+}
+html.theme-light .card-unowned {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07) !important;
+}
+html.theme-light .card-unowned:hover {
+  background: #ffffff !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09) !important;
+}
+html.theme-light .card-owned {
+  background: linear-gradient(180deg, rgba(29, 78, 216, 0.06) 0%, #ffffff 100%) !important;
+  border: 2px solid #1d4ed8 !important;
+  box-shadow: 0 6px 20px rgba(29, 78, 216, 0.14) !important;
+}
+html.theme-light #btn-login,
+html.theme-light .cat-active-keep-white {
+  color: #ffffff !important;
+}
+html.theme-light #logo-brand-img {
+  filter: invert(1) hue-rotate(180deg) contrast(1.1);
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-main); }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+.glass-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-unowned {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+.card-unowned:hover {
+  background: var(--bg-surface-2);
+  border-color: var(--accent-line);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+}
+
+.card-owned {
+  background: linear-gradient(180deg, rgba(212, 175, 106, 0.12) 0%, #11141c 100%);
+  border: 2px solid #d4af6a;
+  box-shadow: 0 0 18px rgba(212, 175, 106, 0.22), 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: scale(1.005);
+}
+.card-owned:hover {
+  border-color: #e5c484;
+  transform: translateY(-2px) scale(1.01);
+}
+
+.badge-pg { background: linear-gradient(135deg, #d4af6a, #b88c3a); color: #11100c; font-weight: 800; }
+.badge-mg { background: linear-gradient(135deg, #be123c, #9f1239); color: #fff; font-weight: 800; }
+.badge-rg { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; font-weight: 800; }
+.badge-hg { background: linear-gradient(135deg, #047857, #065f46); color: #fff; font-weight: 800; }
+.badge-eg { background: linear-gradient(135deg, #0d9488, #0f766e); color: #fff; font-weight: 800; }
+.badge-sd { background: linear-gradient(135deg, #b45309, #92400e); color: #fff; font-weight: 800; }
+.badge-fm { background: linear-gradient(135deg, #6d28d9, #5b21b6); color: #fff; font-weight: 800; }
+.badge-default { background: #334155; color: #fff; font-weight: 800; }
+
+.year-pill, .subfacet-pill {
+  transition: all 0.2s ease;
+  user-select: none;
+}
+.year-pill.active, .subfacet-pill.active {
+  background: var(--accent-primary) !important;
+  color: var(--accent-on) !important;
+  font-weight: 800 !important;
+  border-color: var(--accent-primary) !important;
+}
+
+.subfacet-mode-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  border-color: var(--accent-line);
+}
+
+/* ==========================================================================
+   V5 Semantic Card 3-Cell Quantity Grid & Owned Badge (Zero Tailwind Override Collision)
+   ========================================================================== */
+.gs-qty-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.gs-qty-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 4px;
+  border-radius: 10px;
+  background-color: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.gs-qty-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  color: #94a3b8;
+}
+.gs-qty-ctrl {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.gs-qty-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.gs-qty-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.gs-qty-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+.gs-qty-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #64748b;
+  min-width: 14px;
+  text-align: center;
+}
+
+/* Dark Mode Active State Illumination */
+.gs-qty-cell.is-backlog {
+  background-color: rgba(34, 211, 238, 0.10);
+  border-color: rgba(34, 211, 238, 0.50);
+}
+.gs-qty-cell.is-backlog .gs-qty-label,
+.gs-qty-cell.is-backlog .gs-qty-val,
+.gs-qty-cell.is-backlog .gs-qty-btn-plus {
+  color: #22d3ee;
+}
+.gs-qty-cell.is-inprogress {
+  background-color: rgba(251, 191, 36, 0.10);
+  border-color: rgba(251, 191, 36, 0.50);
+}
+.gs-qty-cell.is-inprogress .gs-qty-label,
+.gs-qty-cell.is-inprogress .gs-qty-val,
+.gs-qty-cell.is-inprogress .gs-qty-btn-plus {
+  color: #fbbf24;
+}
+.gs-qty-cell.is-built {
+  background-color: rgba(52, 211, 153, 0.10);
+  border-color: rgba(52, 211, 153, 0.50);
+}
+.gs-qty-cell.is-built .gs-qty-label,
+.gs-qty-cell.is-built .gs-qty-val,
+.gs-qty-cell.is-built .gs-qty-btn-plus {
+  color: #34d399;
+}
+
+/* Top-Left Owned Count Badge */
+.gs-owned-badge {
+  background-color: #d4af6a;
+  color: #11100c;
+}
+
+/* Responsive Button & Grid Tuning */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .gs-qty-grid {
+    gap: 4px;
+  }
+  .gs-qty-btn {
+    width: 20px;
+    height: 22px;
+  }
+}
+@media (max-width: 639px) {
+  .gs-qty-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+}
+
+/* Light Mode WCAG AA High-Contrast Overrides */
+html.theme-light .gs-qty-cell {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-label {
+  color: #475569 !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-val {
+  color: #64748b !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-btn {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-btn:hover:not(:disabled) {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html.theme-light .gs-qty-cell.is-backlog {
+  background-color: #eff6ff !important;
+  border-color: #3b82f6 !important;
+}
+html.theme-light .gs-qty-cell.is-backlog .gs-qty-label,
+html.theme-light .gs-qty-cell.is-backlog .gs-qty-val,
+html.theme-light .gs-qty-cell.is-backlog .gs-qty-btn-plus {
+  color: #1d4ed8 !important;
+}
+html.theme-light .gs-qty-cell.is-inprogress {
+  background-color: #fffbeb !important;
+  border-color: #d97706 !important;
+}
+html.theme-light .gs-qty-cell.is-inprogress .gs-qty-label,
+html.theme-light .gs-qty-cell.is-inprogress .gs-qty-val,
+html.theme-light .gs-qty-cell.is-inprogress .gs-qty-btn-plus {
+  color: #b45309 !important;
+}
+html.theme-light .gs-qty-cell.is-built {
+  background-color: #ecfdf5 !important;
+  border-color: #10b981 !important;
+}
+html.theme-light .gs-qty-cell.is-built .gs-qty-label,
+html.theme-light .gs-qty-cell.is-built .gs-qty-val,
+html.theme-light .gs-qty-cell.is-built .gs-qty-btn-plus {
+  color: #047857 !important;
+}
+html.theme-light .gs-owned-badge {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- TOP APP HEADER (Slim Single-Row Luxury Chrome) -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-4 lg:px-8 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+        <!-- Left: GunplaSet Logo + MASTER ARCHIVE (Clean Single-Line Brand) -->
+        <a href="/" class="flex items-center gap-2 sm:gap-3 shrink-0 group min-w-0">
+          <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-6 sm:h-8 md:h-9 w-auto max-w-[96px] sm:max-w-none object-contain transition-transform group-hover:scale-105" />
+          <span class="hidden sm:inline-block border-l border-slate-800/90 pl-3 text-[11px] font-bold tracking-widest uppercase gs-accent-text whitespace-nowrap">MASTER ARCHIVE</span>
+        </a>
+
+        <!-- Right: Currency Selector, Theme Toggle & Auth (Single Slim Row) -->
+        <div class="flex items-center justify-end gap-1 sm:gap-2 text-xs min-w-0 shrink-0">
+          <!-- Currency Selector Tabs -->
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-[11px] sm:text-xs font-bold font-mono shrink-0 shadow-inner">
+            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all border gs-pill-active text-[11px] sm:text-xs" title="반다이남코코리아 공식 등록 정가 기준">
+              KRW
+            </button>
+            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent text-[11px] sm:text-xs" title="반다이 일본 공식 엔화(MSRP) 기준">
+              JPY
+            </button>
+            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent text-[11px] sm:text-xs" title="반다이 아메리카(BNTCA) 공식 달러 기준">
+              USD
+            </button>
+          </div>
+
+          <!-- OS-Auto Dark / Light Theme Toggle -->
+          <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme()" class="px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0" title="다크 모드 / 라이트 모드 전환">
+            <span id="theme-toggle-icon" class="gs-accent-text flex items-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+            <span id="theme-toggle-label" class="hidden sm:inline">Dark</span>
+          </button>
+
+          <!-- Modern Google Login & User Profile Dropdown -->
+          <div id="user-auth-container" class="relative shrink-0">
+            <!-- 1. Logged-out State: Refined Brand Google Login Button -->
+            <button id="btn-login" onclick="window.handleLoginClick()" class="px-2 sm:px-3.5 py-1.5 rounded-xl bg-[#d4af6a] hover:bg-[#e0bf7e] text-[#11100c] text-[11px] sm:text-xs font-bold shadow-sm border border-[#d4af6a]/60 transition-all flex items-center gap-1 sm:gap-1.5">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+              <span id="btn-login-text" class="whitespace-nowrap">Google 로그인</span>
+            </button>
+
+            <!-- 2. Logged-in State: Profile Button -->
+            <button id="user-profile-btn" onclick="window.toggleUserMenu(event)" class="hidden items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 shadow-md transition-all cursor-pointer">
+              <img id="user-avatar" src="" class="w-5 h-5 rounded-full object-cover border border-cyan-400">
+              <span id="user-display-name" class="text-xs font-semibold text-slate-200 truncate max-w-[56px] sm:max-w-[90px]"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+
+            <!-- 3. User Dropdown Menu Card (My Page) -->
+            <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-xl p-4 z-50 text-xs">
+              <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+                <img id="menu-user-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-cyan-400">
+                <div class="overflow-hidden">
+                  <div id="menu-user-name" class="font-bold text-white text-sm truncate">컬렉터</div>
+                  <div id="menu-user-email" class="text-slate-400 text-[11px] truncate"></div>
+                </div>
+              </div>
+
+              <div class="py-3 border-b border-slate-800 space-y-1.5 text-slate-300">
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400">📍 거주 지역:</span>
+                  <span id="menu-user-region" class="font-semibold text-slate-200">설정 안 됨</span>
+                </div>
+                <div class="flex justify-between items-center">
+                  <span class="text-slate-400">🎂 연령대:</span>
+                  <span id="menu-user-age" class="font-semibold text-slate-200">설정 안 됨</span>
+                </div>
+                <div class="flex justify-between items-center pt-1">
+                  <span class="text-slate-400">📬 업데이트 메일:</span>
+                  <button id="menu-email-optin-btn" type="button" onclick="window.toggleEmailOptIn()" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-cyan-500/50 transition-colors">미수신 (켜기)</button>
+                </div>
+                <div class="pt-1.5 flex items-center justify-between gap-2">
+                  <button id="menu-supporter-note-btn" type="button" onclick="window.promptSupporterNote()" class="text-[11px] text-amber-400 hover:text-amber-300 underline font-medium">☕ 후원자 메모</button>
+                  <button onclick="window.openOnboardingModal(); window.closeUserMenu();" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-medium">✏️ 프로필 정보 수정</button>
+                </div>
+              </div>
+
+              <div class="py-3 border-b border-slate-800 space-y-2">
+                <button onclick="window.exportCSV(); window.closeUserMenu();" class="w-full py-2 px-3 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 font-bold border border-emerald-800/40 flex items-center justify-center gap-2 transition-all shadow-sm">
+                  <span>📊 내 소장 목록 엑셀(CSV) 받기</span>
+                </button>
+                <div id="menu-admin-stats-box" class="hidden rounded-xl bg-amber-950/35 border border-amber-700/45 p-2.5 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-amber-300">👥 [관리자] 실시간 회원 현황</span>
+                    <button id="menu-admin-stats-refresh" type="button" onclick="window.refreshAdminStats(event)" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/60 hover:bg-amber-800/80 text-amber-200 border border-amber-700/50 transition-colors">↻ 새로고침</button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">총 가입 회원</div>
+                      <div id="admin-stat-total" class="font-bold text-cyan-300 font-mono">- 명</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">최근 7일 신규</div>
+                      <div id="admin-stat-recent" class="font-bold text-emerald-300 font-mono">- 명</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">메일 수신동의</div>
+                      <div id="admin-stat-optin" class="font-bold text-amber-300 font-mono">- 명</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
+                      <div class="text-[10px] text-slate-400">국가별 분포</div>
+                      <div id="admin-stat-countries" class="font-semibold text-slate-200 truncate">-</div>
+                    </div>
+                  </div>
+                </div>
+                <button id="menu-admin-csv-btn" type="button" onclick="window.downloadAdminSubscribersCsv()" class="hidden w-full py-2 px-3 rounded-xl bg-amber-950/60 hover:bg-amber-900/80 text-amber-300 font-bold border border-amber-700/50 flex items-center justify-center gap-2 transition-all shadow-sm">
+                  <span>📥 [관리자] 구독/후원 이메일 CSV</span>
+                </button>
+              </div>
+
+              <div class="pt-3 flex items-center justify-between">
+                <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-mono">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>클라우드 자동 동기화 켬</span>
+                </div>
+                <button onclick="window.handleLogout(); window.closeUserMenu();" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-red-400 font-bold hover:bg-red-950/40 transition-colors">
+                  🚪 로그아웃
+                </button>
+              </div>
+
+              <div class="pt-2 mt-2 border-t border-slate-800/80 space-y-2 text-center">
+                <button id="pwa-menu-install-btn" onclick="window.triggerPwaInstall(); window.closeUserMenu();" class="w-full py-1.5 px-2 rounded-xl bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-300 font-semibold flex items-center justify-center gap-1.5 transition-all text-xs">
+                  <span>📲 홈 화면에 앱 설치 (PWA)</span>
+                </button>
+                <button onclick="window.handleAccountDeletion(); window.closeUserMenu();" class="w-full py-1 text-[11px] text-slate-500 hover:text-red-400 hover:bg-red-950/20 rounded-lg transition-colors flex items-center justify-center gap-1" title="계정과 모든 소장품 데이터를 영구 삭제합니다">
+                  <span>🗑️ 회원 탈퇴 (데이터 영구 삭제)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Compact Portfolio Stats Strip (Shown ONLY when user owns >= 1 kit; hidden on logged-out 0-state) -->
+      <div id="header-stats-strip" class="hidden flex-nowrap items-center justify-start md:justify-end gap-1.5 text-xs font-mono overflow-x-auto scrollbar-none pt-1 border-t border-slate-800/60">
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+            <span class="text-slate-400" id="header-label-total">총 보유:</span>
+            <span class="text-white font-bold" id="header-total-all">0 개</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+            <span class="text-slate-400" id="header-label-backlog">새제품:</span>
+            <span class="text-cyan-400 font-bold" id="header-backlog-count">0 개</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span class="text-slate-400" id="header-label-inprogress">조립중:</span>
+            <span class="text-amber-400 font-bold" id="header-inprogress-count">0 개</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span class="text-slate-400" id="header-label-built">완성:</span>
+            <span class="text-emerald-400 font-bold" id="header-built-count">0 개</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+            <span class="text-slate-400" id="header-label-value">새제품 가치:</span>
+            <span class="text-yellow-400 font-bold font-mono" id="header-total-value">₩0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS (Refined Luxury Readability, Zero Emoji) -->
+  <nav class="relative z-30 bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <!-- Left: Core 6 Navigation Tabs -->
+      <div class="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 overflow-x-auto">
+        <button id="nav-tab-all" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
+          전체 탐색
+        </button>
+        <button id="nav-tab-backlog" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
+          새제품
+        </button>
+        <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
+          조립중
+        </button>
+        <button id="nav-tab-built" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
+          완성
+        </button>
+        <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
+          위시리스트
+        </button>
+        <button id="nav-tab-analytics" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
+          컬렉션 통계
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto w-full px-4 lg:px-8 py-5 flex-1">
+
+    <div id="kits-section">
+
+      <!-- Mobile-Only 1-Card Radar Switcher (Cuts mobile above-the-fold height in half so Search Bar is immediately visible) -->
+      <div id="mobile-radar-switcher" class="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/90 border border-slate-800 mb-3">
+        <button id="mob-radar-tab-release" type="button" onclick="window.switchMobileRadarPanel('release')" class="py-2 px-3 rounded-lg text-xs font-bold transition-all border gs-pill-active">
+          공식 출하 · 클럽G
+        </button>
+        <button id="mob-radar-tab-store" type="button" onclick="window.switchMobileRadarPanel('store')" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 border border-transparent transition-all">
+          지점 공지 · 재입고
+        </button>
+      </div>
+
+      <!-- 0. BRICKSET-STYLE 2-COLUMN DASHBOARD: LEFT (OFFICIAL RELEASE) + RIGHT (STORE & RESTOCK RADAR, 1:1 ALIGNED) -->
+      <div id="top-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
+
+      <!-- Left 8 cols: OFFICIAL RELEASE -->
+      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col lg:h-[396px] lg:max-h-[396px]">
+        <!-- Official Release Header (Single Compact Row, 1:1 Aligned with Right Card) -->
+        <div class="px-4 py-3 border-b border-slate-800 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="gs-accent-text shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <h2 class="text-sm font-extrabold tracking-widest uppercase whitespace-nowrap">
+                OFFICIAL RELEASE
+              </h2>
+              <span id="radar-header-badge" class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-800/80 text-slate-300 whitespace-nowrap">
+                프리미엄 반다이 · 클럽G 현황
+              </span>
+              <span id="radar-header-wish-badge" class="hidden"></span>
+            </div>
+
+            <!-- Controls: Month Dropdown Selector & Collapse Toggle -->
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center">
+                <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="bg-slate-950 font-semibold font-mono border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer">
+                  <option value="latest" selected>현재 예약 가능 (전체)</option>
+                  <option value="2026-12">2026. 12 (이번 달 등록)</option>
+                  <option value="2026-11">2026. 11 (지난 달 등록)</option>
+                  <option value="2026-10">2026. 10</option>
+                  <option value="2026-09">2026. 09</option>
+                  <option value="2026-08">2026. 08</option>
+                  <option value="2026-07">2026. 07</option>
+                  <option value="2026-06">2026. 06</option>
+                  <option value="2026-05">2026. 05</option>
+                  <option value="2026-04">2026. 04</option>
+                  <option value="2026-03">2026. 03</option>
+                  <option value="2026-02">2026. 02</option>
+                  <option value="2026-01">2026. 01</option>
+                </select>
+              </div>
+              <button onclick="window.toggleRadarCollapse()" id="radar-btn-collapse" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors" title="접기/펼치기">
+                <span id="radar-collapse-arrow">▲</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Release Collapsible Body -->
+        <div id="radar-collapsible-body" class="p-3.5 space-y-2.5 flex-1 flex flex-col min-h-0">
+          <!-- Summary Banner & Channels Filter -->
+          <div id="radar-summary-container" class="shrink-0"></div>
+          
+          <!-- Compact Scrollable Rows -->
+          <div id="radar-list-container" class="space-y-2 overflow-y-auto custom-scroll pr-1 flex-1 min-h-0 max-h-[260px] lg:max-h-none"></div>
+
+          <!-- Radar Scope & Accuracy Disclaimer (Compact 1-Line Footnote) -->
+          <div id="radar-disclaimer-bar" class="pt-1.5 border-t border-slate-800/80 gs-footnote text-slate-400 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="gs-accent-text shrink-0 font-bold">※</span>
+              <span id="radar-disclaimer-text" class="truncate" title="공식 출처 기준 정기 업데이트 · 변동 가능하므로 구매 전 공식몰 확인 권장">공식 출처 기준 정기 업데이트 · 변동 가능하므로 구매 전 공식몰 확인 권장</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsed Summary Bar (1-Line View when collapsed) -->
+        <div id="radar-collapsed-summary" class="hidden p-3.5 bg-slate-950/90 flex items-center justify-between text-xs cursor-pointer hover:bg-slate-900/90 transition-colors" onclick="window.toggleRadarCollapse()">
+          <div class="flex flex-wrap items-center gap-2" id="radar-mini-summary-content">
+            <span class="gs-accent-text font-bold">위시리스트 매칭 계산 중...</span>
+          </div>
+          <button class="text-xs gs-accent-text hover:underline font-bold flex items-center gap-1 shrink-0">
+            <span>펼쳐보기</span>
+            <span>▼</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right 4 cols: STORE & RESTOCK RADAR (1:1 Height-Aligned with OFFICIAL RELEASE; hidden on mobile until tab clicked) -->
+      <div id="radar-right-col" class="hidden lg:flex lg:col-span-4 flex-col lg:h-[396px] lg:max-h-[396px] min-h-0">
+
+        <!-- STORE & RESTOCK RADAR (Option A: Tabbed Store Notices + Restock Estimates) -->
+        <div id="restock-radar-card" class="rounded-2xl border gs-surface shadow-xl flex flex-col overflow-hidden lg:h-[396px] lg:max-h-[396px] min-h-0">
+          <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase min-w-0">
+              <span class="gs-accent-text shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6a6 6 0 1 0 6 6"/><circle cx="12" cy="12" r="2"/></svg>
+              </span>
+              <span id="restock-radar-title" class="truncate">STORE &amp; RESTOCK</span>
+            </div>
+            <span id="restock-radar-sub" class="text-xs gs-muted-text font-medium shrink-0">지점 공지 · 입고</span>
+          </div>
+
+          <div class="p-3.5 flex-1 flex flex-col min-h-0">
+          <!-- KRW-Only Tab Switcher -->
+          <div id="right-radar-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl gs-surface-2 border border-slate-800/80 mb-2 shrink-0">
+            <button id="tab-btn-store-notice" type="button" onclick="window.switchRightRadarTab('store')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn">
+              지점 공지 · 입고
+            </button>
+            <button id="tab-btn-restock-est" type="button" onclick="window.switchRightRadarTab('restock')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-muted-text hover:opacity-90">
+              국내 재입고
+            </button>
+          </div>
+
+          <!-- KRW-Only Store Selector + Official Cafe Link -->
+          <div id="gbase-store-controls" class="flex items-center justify-between gap-2 mb-2 shrink-0">
+            <select id="gbase-store-select" onchange="window.selectGbaseStore(this.value)" aria-label="건담베이스 지점 선택" class="flex-1 bg-slate-950 font-semibold border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer">
+              <option value="all">전국 전체 (10개 지점)</option>
+              <option value="판교점">판교점</option>
+              <option value="아이파크점">아이파크점</option>
+              <option value="코엑스점">코엑스점</option>
+              <option value="고양점">고양점</option>
+              <option value="수원점">수원점</option>
+              <option value="대전점">대전점</option>
+              <option value="대구점">대구점</option>
+              <option value="센텀시티점">센텀시티점</option>
+              <option value="서면점">서면점</option>
+              <option value="펀스퀘어">펀스퀘어</option>
+            </select>
+            <a href="https://cafe.naver.com/gbasekorea" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg gs-surface-2 border border-slate-700/80 text-xs font-semibold gs-accent-text hover:underline shrink-0">
+              공식 카페 ↗
+            </a>
+          </div>
+
+          <div id="restock-radar-list" class="divide-y divide-slate-800/70 overflow-y-auto custom-scroll pr-1 flex-1 min-h-0 max-h-[260px] lg:max-h-none"></div>
+          <p id="restock-radar-note" class="gs-footnote gs-muted-text mt-2 pt-2 border-t border-slate-800/70 shrink-0">
+            ※ 건담베이스 코리아 공식 네이버 카페 공지 원문으로 연결됩니다. 방문 전 대기줄·휴무 안내를 확인해 주세요.
+          </p>
+          </div>
+        </div>
+
+      </div>
+      </div>
+
+      <!-- 1. PRIMARY SEARCH & EXPLORATION BAR (Compact & Clean) -->
+      <div class="glass-card p-3 rounded-2xl mb-4 border gs-surface shadow-xl">
+        <!-- Top-Level Plamo Category Switcher (Default: Gunpla Only) -->
+        <div id="main-category-bar" class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="label-main-category" class="text-xs font-bold gs-muted-text tracking-wider uppercase px-1 whitespace-nowrap shrink-0">CATEGORY</span>
+            <div id="main-category-tabs" class="flex flex-wrap items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
+              <button id="cat-tab-gunpla" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-gunpla">GUNPLA</span>
+                <span id="cat-cnt-gunpla" class="font-mono text-xs opacity-80">2,232</span>
+              </button>
+              <button id="cat-tab-30m" onclick="window.switchMainCategory('30m')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-30m">30 MINUTES</span>
+                <span id="cat-cnt-30m" class="font-mono text-xs opacity-75">389</span>
+              </button>
+              <button id="cat-tab-pokemon" onclick="window.switchMainCategory('pokemon')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-pokemon">POKÉMON</span>
+                <span id="cat-cnt-pokemon" class="font-mono text-xs opacity-75">117</span>
+              </button>
+              <button id="cat-tab-all" onclick="window.switchMainCategory('all')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-all">ALL KITS</span>
+                <span id="cat-cnt-all" class="font-mono text-xs opacity-75">2,738</span>
+              </button>
+            </div>
+          </div>
+          <span class="text-xs gs-accent-text font-mono font-semibold whitespace-nowrap" id="filtered-count">0 개의 건프라 카탈로그</span>
+        </div>
+
+        <!-- Row 1: Full-Width Search Input -->
+        <div class="relative w-full mb-2.5">
+          <input type="text" id="search-input" maxlength="120" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-amber-400/50 focus:border-amber-400/70 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
+          <svg class="w-4 h-4 gs-accent-text absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2.5 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
+        </div>
+
+        <!-- Row 2: Filter Selects -->
+        <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-year-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+              <option value="all">모든 연도 (All Years)</option>
+            </select>
+
+            <select id="filter-grade" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+              <option value="all">모든 등급 (All Grades)</option>
+              <option value="HG">HG / HGUC (High Grade)</option>
+              <option value="MG">MG / MGEX / MGSD (Master Grade)</option>
+              <option value="RG">RG (Real Grade)</option>
+              <option value="PG">PG (Perfect Grade)</option>
+              <option value="EG">ENTRY GRADE (EG)</option>
+              <option value="FM">Full Mechanics / RE/100</option>
+              <option value="SD">SD / SDCS / BB전사</option>
+              <option value="Mega">Mega Size (1/48)</option>
+              <option value="30MM">30 MINUTES (30MM/30MS)</option>
+              <option value="Pokemon">포켓몬 프라모델</option>
+              <option value="Other">기타 반다이 프라</option>
+            </select>
+
+            <select id="filter-series-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-amber-400/70 max-w-[220px] truncate">
+              <option value="all">모든 시리즈 (All Series)</option>
+            </select>
+
+            <select id="filter-run" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+              <option value="all">모든 발매구분</option>
+              <option value="Standard">일반 발매판 (Standard)</option>
+              <option value="P-Bandai">한정판 / 클럽G (P-Bandai)</option>
+            </select>
+
+            <select id="sort-by" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+              <option value="relevance" hidden disabled>검색 관련도순 (Relevance)</option>
+              <option value="release_desc" selected>최신 출시순 (Newest)</option>
+              <option value="release_asc">오래된 출시순 (Oldest)</option>
+              <option value="name_asc">이름 가나다순 (A-Z)</option>
+              <option value="msrp_desc">가격 높은순 (Price: High)</option>
+              <option value="msrp_asc">가격 낮은순 (Price: Low)</option>
+              <option value="owned_desc">내 보유 많은순</option>
+            </select>
+        </div>
+
+        <!-- Active Compound Filter Chips -->
+        <div id="active-filters-bar" class="flex flex-wrap items-center gap-2 pt-2.5 mt-2.5 border-t border-slate-800/60 hidden">
+          <span class="text-[11px] text-slate-400 font-medium" id="label-applied-filters">적용된 조건:</span>
+          <div id="active-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+          <button id="btn-reset-filters" onclick="window.resetAllFilters()" class="ml-auto text-[11px] text-rose-400 hover:text-rose-300 font-semibold underline flex items-center gap-1">
+            ↺ 전체 필터 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- KITS GRID -->
+      <div id="kits-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-5"></div>
+
+      <!-- LOAD MORE -->
+      <div id="load-more-container" class="mt-8 text-center"></div>
+
+    </div>
+
+    <!-- ANALYTICS SECTION -->
+    <div id="analytics-section" class="hidden">
+      <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 id="analytics-title-heading" class="text-xl font-bold text-white mb-1">📊 내 건프라 컬렉션 & 자산 가치 분석</h2>
+          <p id="analytics-sub-heading" class="text-xs text-slate-400 font-mono">My Gunpla Portfolio & Valuation Dashboard</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-stat-card" type="button" onclick="window.downloadStatCardPNG()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold border border-amber-400/40 transition-all flex items-center gap-1.5 shadow-sm">
+            <span>🖼️ 컬렉션 스탯 카드 저장 (PNG)</span>
+          </button>
+          <button id="btn-export-csv" type="button" onclick="window.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold border border-emerald-500/40 transition-all flex items-center gap-1.5 shadow-sm">
+            <span>📊 내 소장 목록 엑셀(CSV) 다운로드</span>
+          </button>
+        </div>
+      </div>
+      <div id="analytics-view"></div>
+    </div>
+
+  </main>
+
+  <!-- GLOBAL USER ONBOARDING MODAL (Cascading Country & Region Selector) -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 relative border border-cyan-500/40 shadow-2xl bg-slate-900/95">
+      <button id="onboard-close-btn" type="button" onclick="window.closeOnboardingModal()" class="hidden absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">✕</button>
+      <div class="text-center mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/30 text-2xl">
+          🤖
+        </div>
+        <h3 id="onboard-title" class="text-lg font-bold text-white mb-1">🎉 구글 인증 완료! 마지막 필수 단계</h3>
+        <p id="onboard-sub" class="text-xs text-slate-400 leading-relaxed">
+          거주 지역과 연령대를 선택하시면 회원가입이 완료됩니다.<br>
+          <span class="text-cyan-400 font-medium">※ Google 계정 식별자·이메일은 인증·동기화(및 별도 동의 시 소식 안내) 목적으로만 저장되며, 통계에는 개인을 식별할 수 없는 집계 데이터만 사용됩니다.</span>
+        </p>
+      </div>
+
+      <div class="space-y-4 text-xs font-medium">
+        <!-- 1. 국가 선택 (Country) -->
+        <div>
+          <label id="onboard-lbl-country" class="block text-slate-300 font-semibold mb-1.5">🌍 거주 국가 (Country)</label>
+          <select id="onboard-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors" onchange="window.handleOnboardCountryChange()">
+            <option value="KR">🇰🇷 대한민국 (South Korea)</option>
+            <option value="JP">🇯🇵 日本 (Japan)</option>
+            <option value="US">🇺🇸 United States (미국)</option>
+            <option value="CA">🇨🇦 Canada (캐나다)</option>
+            <option value="GB">🇬🇧 United Kingdom (영국)</option>
+            <option value="FR">🇫🇷 France (프랑스)</option>
+            <option value="DE">🇩🇪 Germany (독일)</option>
+            <option value="TW">🇹🇼 台灣 (Taiwan)</option>
+            <option value="HK">🇭🇰 香港 (Hong Kong)</option>
+            <option value="SG">🇸🇬 Singapore (싱가포르)</option>
+            <option value="AU">🇦🇺 Australia (호주)</option>
+            <option value="OT">🌐 기타 국가 (Other Countries)</option>
+          </select>
+        </div>
+
+        <!-- 2. 세부 거주 지역 (Cascading Sub-Region) -->
+        <div>
+          <label id="onboard-lbl-region" class="block text-slate-300 font-semibold mb-1.5">📍 세부 거주 지역 (State / Province / Region)</label>
+          <select id="onboard-region" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
+            <!-- Dynamically populated by JS based on Country -->
+          </select>
+        </div>
+
+        <!-- 3. 연령대 (Age Group) -->
+        <div>
+          <label id="onboard-lbl-age" class="block text-slate-300 font-semibold mb-1.5">🎂 연령대 (Age Group)</label>
+          <select id="onboard-age" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
+            <option value="10s">14~19세 (만 14세 이상)</option>
+            <option value="20s">20대 (20 ~ 29세)</option>
+            <option value="30s" selected>30대 (30 ~ 39세)</option>
+            <option value="40s">40대 (40 ~ 49세)</option>
+            <option value="50s">50대 (50 ~ 59세)</option>
+            <option value="60s+">60대 이상 (60+)</option>
+          </select>
+        </div>
+
+        <!-- 4. 성별 (Gender) -->
+        <div>
+          <label id="onboard-lbl-gender" class="block text-slate-300 font-semibold mb-1.5">👤 성별 (Gender - 선택 사항)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" class="gender-btn py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 font-bold transition-all" data-val="M" onclick="window.setGenderSelect('M')">남성</button>
+            <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="F" onclick="window.setGenderSelect('F')">여성</button>
+            <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="U" onclick="window.setGenderSelect('U')">선택 안 함</button>
+          </div>
+        </div>
+
+        <!-- 5. 필수 개인정보 및 선택 이메일 수신 동의 (PIPA / 정보통신망법 준수) -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-800">
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition-colors">
+            <input type="checkbox" id="onboard-privacy-agree" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500">
+            <span class="text-[11px] text-slate-300 leading-snug">
+              <b class="text-cyan-400">[필수]</b> 만 14세 이상이며, <button type="button" onclick="window.openPolicyModal('privacy')" class="underline text-cyan-300 hover:text-white">개인정보 수집·이용 및 국외 이전(Cloudflare/Google)</button>에 동의합니다.
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-amber-500/40 transition-colors">
+            <input type="checkbox" id="onboard-email-optin" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500">
+            <span class="text-[11px] text-slate-300 leading-snug">
+              <b class="text-amber-400">[선택]</b> 신제품 DB 업데이트·재입고 레이더 소식 이메일 수신에 동의합니다.<br>
+              <span class="text-[10px] text-slate-500">목적: 업데이트 안내 | 항목: 이메일 | 보유: 수신 철회·탈퇴 시까지 | 미동의 시에도 모든 기능 이용 가능</span>
+            </span>
+          </label>
+          <div>
+            <label for="onboard-supporter-note" class="block text-[11px] text-slate-400 mb-1">☕ 후원자 응원/소식지 메모 (선택, 최대 200자 · 연락처/주소 입력 금지)</label>
+            <input type="text" id="onboard-supporter-note" maxlength="200" placeholder="예: 카카오페이 후원했어요! / RG 소식 기대합니다" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-400">
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <button onclick="window.submitOnboarding()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm shadow-xl shadow-cyan-500/25 transition-all">
+          ✨ 온보딩 완료 및 클라우드 동기화 시작
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH PROMPT MODAL (Triggered on collection mutation attempt without login) -->
+  <div id="auth-prompt-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden" onclick="window.closeAuthPromptModal(event)">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-6 relative border border-cyan-500/40 shadow-2xl bg-slate-900/95 text-center" onclick="event.stopPropagation()">
+      <button onclick="window.closeAuthPromptModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">✕</button>
+      
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-cyan-500/30 text-3xl">
+        📦
+      </div>
+      
+      <h3 class="text-lg font-bold text-white mb-1.5">나만의 건프라 컬렉션 저장</h3>
+      <p class="text-xs text-slate-400 leading-relaxed mb-6">
+        소장 수량과 위시리스트를 안전하게 보관하려면<br>
+        <span class="text-cyan-400 font-semibold">Google 간편 로그인</span>이 필요합니다.<br>
+        <span class="text-slate-500 text-[11px] mt-1 inline-block">스마트폰 & PC 어디서든 실시간 자동 동기화!</span>
+      </p>
+
+      <div class="space-y-3 mb-4">
+        <!-- Direct Google Login Trigger Button inside Modal -->
+        <button onclick="window.triggerModalGoogleLogin()" class="w-full py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-2.5 border border-slate-200">
+          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+          <span>Google 계정으로 계속하기</span>
+        </button>
+
+        <div id="modal-gis-btn" class="flex justify-center"></div>
+      </div>
+
+      <button onclick="window.closeAuthPromptModal()" class="w-full py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-750 text-slate-400 hover:text-slate-200 text-xs font-medium transition-all">
+        나중에 하기 (둘러보기)
+      </button>
+    </div>
+  </div>
+
+  <!-- KIT DETAIL MODAL -->
+  <div id="kit-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card max-w-4xl w-full rounded-3xl p-6 relative max-h-[92vh] overflow-y-auto border border-slate-700 shadow-2xl">
+      <button class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center z-10" onclick="window.closeKitModal()">✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN LIGHTBOX ZOOM MODAL -->
+  <div id="lightbox-modal" class="fixed inset-0 z-[100] bg-black/95 backdrop-blur-lg flex flex-col items-center justify-center p-4 hidden select-none" onclick="window.closeLightbox(event)">
+    <button class="absolute top-5 right-5 w-10 h-10 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-lg border border-slate-700 shadow-2xl z-20" onclick="window.closeLightbox(event)">✕</button>
+    <div class="relative max-w-[95vw] max-h-[85vh] flex items-center justify-center" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" alt="Zoomed Gunpla" referrerpolicy="no-referrer" class="max-w-[95vw] max-h-[85vh] object-contain rounded-xl shadow-2xl border border-slate-800/80">
+      <button id="lightbox-prev" class="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xl font-bold border border-slate-700 shadow-2xl" onclick="window.nextLightboxImage(-1)">‹</button>
+      <button id="lightbox-next" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xl font-bold border border-slate-700 shadow-2xl" onclick="window.nextLightboxImage(1)">›</button>
+    </div>
+    <div class="mt-4 flex items-center gap-3">
+      <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-slate-900 text-cyan-400 text-xs font-mono border border-slate-800">1 / 1</span>
+      <span id="lightbox-title" class="text-xs text-slate-300 font-medium"></span>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-2xl shadow-cyan-500/20 transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
+    알림 메시지
+  </div>
+
+  <!-- PWA INSTALL FLOATING BANNER (Mobile / Desktop prompt) -->
+  <div id="pwa-install-banner" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 p-4 rounded-2xl bg-slate-900/95 border border-cyan-500/40 shadow-2xl backdrop-blur-xl transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
+    <div class="flex items-start gap-3">
+      <img src="images/icon-192.png" class="w-11 h-11 rounded-xl object-cover shadow-md border border-cyan-400/40 shrink-0" alt="GunplaSet App">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between">
+          <h4 class="font-bold text-white text-xs flex items-center gap-1.5">
+            <span>GunplaSet 전용 앱 설치</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30 font-mono">PWA</span>
+          </h4>
+          <button onclick="window.dismissPwaBanner()" class="text-slate-400 hover:text-slate-200 text-xs p-1" aria-label="닫기">✕</button>
+        </div>
+        <p class="text-[11px] text-slate-300 mt-1 leading-snug">
+          홈 화면에 추가하면 브라우저 주소창 없이 전체 화면으로 쾌적하게 즐길 수 있습니다.
+        </p>
+        <div id="ios-install-guide" class="hidden text-[11px] text-amber-300 bg-amber-950/40 border border-amber-500/30 rounded-lg p-2 mt-2">
+          💡 <b>아이폰/iPad 설치 안내</b>: 사파리 하단의 <b>공유 버튼(⎋)</b>을 누른 후 <b>[홈 화면에 추가]</b>를 선택해 주세요.
+        </div>
+        <div class="flex items-center gap-2 mt-3">
+          <button id="pwa-btn-install" onclick="window.triggerPwaInstall()" class="flex-1 py-1.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs shadow-md transition-all">
+            홈 화면에 추가
+          </button>
+          <button onclick="window.dismissPwaBanner()" class="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 text-xs font-medium transition-all">
+            나중에
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER (Refined Minimal Archive Footer) -->
+  <footer class="mt-14 pt-8 pb-10 border-t border-slate-800/90 bg-slate-950/95 text-xs text-slate-400 relative">
+    <div class="max-w-7xl mx-auto px-4 lg:px-8 space-y-5">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+        
+        <!-- Left: Clean Brand Signature -->
+        <div class="flex items-center gap-3">
+          <img src="images/logo_brand.png" alt="GunplaSet" class="h-7 md:h-8 w-auto object-contain" />
+          <div class="border-l border-slate-800/80 pl-3">
+            <div class="text-[11px] font-bold tracking-widest uppercase gs-accent-text">MASTER ARCHIVE</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Gunpla Release Radar &amp; Collection Portfolio</div>
+          </div>
+        </div>
+
+        <!-- Right: Clean Emoji-Free Policy Navigation Links -->
+        <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300 font-medium">
+          <button onclick="window.openPolicyModal('about')" class="hover:opacity-80 gs-accent-text transition-opacity">
+            <span id="footer-lbl-about">서비스 소개</span>
+          </button>
+          <span class="text-slate-600">&bull;</span>
+          <button onclick="window.openPolicyModal('privacy')" class="hover:opacity-80 transition-opacity">
+            <span id="footer-lbl-privacy">개인정보처리방침</span>
+          </button>
+          <span class="text-slate-600">&bull;</span>
+          <button onclick="window.openPolicyModal('terms')" class="hover:opacity-80 transition-opacity">
+            <span id="footer-lbl-terms">이용약관 및 면책고지</span>
+          </button>
+          <span class="text-slate-600">&bull;</span>
+          <button onclick="window.openPolicyModal('contact')" class="hover:opacity-80 transition-opacity">
+            <span id="footer-lbl-contact">문의 및 제보</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Legal Disclaimer Box -->
+      <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-center md:text-left space-y-2.5 text-[11px] text-slate-400 leading-relaxed">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-800/60 pb-2">
+          <span class="text-amber-400/90 font-mono font-semibold flex items-center gap-1.5">
+            <span>❖</span> <span>Unofficial Fan-Made Model Kit Archive &amp; Asset Management Tool</span>
+          </span>
+          <span class="text-slate-500 font-mono text-[10px]">&copy; 2026 GunplaSet. All Rights Reserved.</span>
+        </div>
+        <p id="footer-disclaimer-copyright" class="text-slate-400">
+          본 웹사이트는 건프라 팬 및 모형 제작 수집가를 위한 비영리 팬 아카이브이자 개인 컬렉션 포트폴리오 관리 도구입니다.<br class="hidden sm:inline">
+          모든 건담 및 건프라 관련 상표 및 저작권은 <b>(주)반다이남코 엔터테인먼트 (BANDAI SPIRITS CO., LTD.)</b> 및 <b>&copy;SOTSU &bull; SUNRISE (소츠 &bull; 선라이즈)</b>에 귀속되며, 본 서비스는 반다이남코와 공식 제휴 관계가 없습니다.
+        </p>
+        <p id="footer-disclaimer-accuracy" class="text-slate-400 pt-2 border-t border-slate-800/60">
+          <b class="text-amber-300/90">⚠️ 정보 정확성 및 업데이트 주기 면책 고지 (Disclaimer)</b>: 본 사이트에 수록된 제품 정보, 공식 정가(MSRP), 출시일 및 출하·재입고 일정은 정기 업데이트 주기에 따라 공지 반영이 지연(시차 발생)되거나 실제 정보와 일부 오차·오류가 있을 수 있습니다. 모든 데이터는 단순 참고용으로만 제공되며 제조사·유통사 사정에 따라 예고 없이 변경될 수 있으므로, 실제 구매 및 매장 방문 전 반드시 공식 판매처(반다이남코코리아몰, 건담베이스 등)의 최신 공지를 직접 확인하시기 바랍니다. 본 사이트의 정보를 신뢰하여 발생한 직·간접적 손해에 대해 운영진은 법적 책임을 지지 않습니다.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- POLICY / ABOUT MODAL -->
+  <div id="policy-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card max-w-2xl w-full rounded-3xl p-6 relative max-h-[85vh] overflow-y-auto border border-slate-700 shadow-2xl bg-slate-900/95 text-slate-300 text-xs leading-relaxed space-y-4">
+      <button class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center z-10" onclick="window.closePolicyModal()">✕</button>
+      <div id="policy-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Cloud Collection synced via Cloudflare D1 (/api/collection) -->

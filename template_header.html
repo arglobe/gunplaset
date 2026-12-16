@@ -941,7 +941,7 @@ html.theme-light .gs-owned-badge {
 
         <!-- Row 1: Full-Width Search Input -->
         <div class="relative w-full mb-2.5">
-          <input type="text" id="search-input" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-amber-400/50 focus:border-amber-400/70 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
+          <input type="text" id="search-input" maxlength="120" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-amber-400/50 focus:border-amber-400/70 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
           <svg class="w-4 h-4 gs-accent-text absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2.5 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
         </div>
@@ -978,7 +978,8 @@ html.theme-light .gs-owned-badge {
             </select>
 
             <select id="sort-by" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
-              <option value="release_desc">최신 출시순 (Newest)</option>
+              <option value="relevance" hidden disabled>검색 관련도순 (Relevance)</option>
+              <option value="release_desc" selected>최신 출시순 (Newest)</option>
               <option value="release_asc">오래된 출시순 (Oldest)</option>
               <option value="name_asc">이름 가나다순 (A-Z)</option>
               <option value="msrp_desc">가격 높은순 (Price: High)</option>

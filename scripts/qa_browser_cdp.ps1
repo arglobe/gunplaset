@@ -594,6 +594,174 @@ try {
     $results.checks += [ordered]@{ id = "P1-10_SEARCH_RELEVANCE_SORT_UX"; pass = [bool]$sv.sortPass; detail = $sv.sortDetail }
     $results.searchSamples = $sv.samples
 
+    # 9. Modal Gallery Scroll Preservation, Unsaved Memo Guard & BOX Badge Check (P1-11)
+    $modalGalleryQaJs = @'
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const fails = [];
+  const kits = window.GUNPLA_MASTER_DATA || [];
+  let targetKit = kits.find(k => String(k.id) === '2284');
+  if (!targetKit || !Array.isArray(targetKit.gallery) || targetKit.gallery.length < 7) {
+    targetKit = kits.find(k => Array.isArray(k.gallery) && k.gallery.length >= 8) || kits[0];
+  }
+  if (!targetKit) {
+    return { pass: false, detail: 'No kit found for modal gallery test' };
+  }
+
+  const targetId = String(targetKit.id);
+  const expectedLen = Array.isArray(targetKit.gallery) && targetKit.gallery.length > 0 ? targetKit.gallery.length : 1;
+  const draftMemo = 'QA_UNSAVED_MEMO_' + targetId;
+
+  window.openKitModal(targetId);
+  await sleep(120);
+
+  const stripBefore = document.getElementById('modal-thumb-strip');
+  const noteBefore = document.getElementById('modal-notes');
+  const mainImg = document.getElementById('modal-main-img');
+  const counterEl = document.getElementById('modal-img-counter');
+
+  if (!mainImg) fails.push('missing #modal-main-img');
+  if (!document.getElementById('modal-main-fallback')) fails.push('missing #modal-main-fallback');
+  if (!counterEl) fails.push('missing #modal-img-counter');
+  if (!stripBefore) fails.push('missing #modal-thumb-strip');
+  if (!noteBefore) fails.push('missing #modal-notes');
+
+  let scrollBefore = 0;
+  let scrollAfterClick = 0;
+  let scrollAfterRerender = 0;
+  let counterAfterClick = '';
+  let counterAfterWrap = '';
+  let memoAfterClick = '';
+  let memoAfterRerender = '';
+  let sameStripNode = false;
+  let checkedFyiKits = 0;
+  let badBoxBadges = 0;
+
+  if (stripBefore && noteBefore) {
+    // 1. Enter unsaved draft memo
+    noteBefore.value = draftMemo;
+    noteBefore.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // 2. Scroll thumbnail strip to far right & click last thumbnail
+    stripBefore.scrollLeft = stripBefore.scrollWidth;
+    await sleep(60);
+    scrollBefore = Math.round(stripBefore.scrollLeft);
+    if (scrollBefore <= 40) fails.push('thumb strip did not scroll >40px: ' + scrollBefore);
+
+    const thumbBtns = Array.from(stripBefore.querySelectorAll('[data-thumb-idx]'));
+    if (thumbBtns.length !== expectedLen) {
+      fails.push('thumb count mismatch: ' + thumbBtns.length + ' vs ' + expectedLen);
+    } else {
+      thumbBtns[thumbBtns.length - 1].click();
+      await sleep(180);
+
+      const stripAfter = document.getElementById('modal-thumb-strip');
+      sameStripNode = (stripAfter === stripBefore);
+      scrollAfterClick = stripAfter ? Math.round(stripAfter.scrollLeft) : -1;
+      counterAfterClick = (document.getElementById('modal-img-counter')?.textContent || '').trim();
+      memoAfterClick = document.getElementById('modal-notes')?.value || '';
+
+      if (!sameStripNode) fails.push('#modal-thumb-strip DOM was destroyed on thumb click');
+      if (scrollAfterClick <= 20) fails.push('scrollLeft reset on thumb click: ' + scrollAfterClick);
+      if (counterAfterClick !== (expectedLen + ' / ' + expectedLen)) {
+        fails.push('counter mismatch after last thumb click: ' + counterAfterClick + ' (expected ' + expectedLen + ' / ' + expectedLen + ')');
+      }
+      if (memoAfterClick !== draftMemo) fails.push('unsaved memo lost on thumb click: ' + JSON.stringify(memoAfterClick));
+
+      // 3. Re-render via currency switch while modal is open -> must preserve scrollLeft & unsaved memo
+      if (typeof window.setCurrency === 'function') {
+        window.setCurrency('JPY');
+        window.setCurrency('KRW');
+        await sleep(80);
+        scrollAfterRerender = Math.round(document.getElementById('modal-thumb-strip')?.scrollLeft || 0);
+        memoAfterRerender = document.getElementById('modal-notes')?.value || '';
+        if (scrollAfterRerender <= 20) fails.push('scrollLeft lost on renderModalContent re-render: ' + scrollAfterRerender);
+        if (memoAfterRerender !== draftMemo) fails.push('unsaved memo lost on renderModalContent re-render: ' + JSON.stringify(memoAfterRerender));
+      }
+
+      // 4. Arrow wrap-around (last -> first) keeps unsaved memo and updates counter to 1 / N
+      if (typeof window.nextModalImage === 'function') {
+        window.nextModalImage(1);
+        await sleep(180);
+        counterAfterWrap = (document.getElementById('modal-img-counter')?.textContent || '').trim();
+        const memoAfterWrap = document.getElementById('modal-notes')?.value || '';
+        if (counterAfterWrap !== ('1 / ' + expectedLen)) fails.push('counter mismatch on wrap-around: ' + counterAfterWrap);
+        if (memoAfterWrap !== draftMemo) fails.push('unsaved memo lost on arrow wrap: ' + JSON.stringify(memoAfterWrap));
+      }
+    }
+  }
+
+  // 5. Verify unverified gunpla.fyi cuts never display BOX badge
+  const fyiKits = kits.filter(k =>
+    Array.isArray(k.gallery) && k.gallery.length > 1 &&
+    k.gallery.some(g => String((g && g.url) || g || '').toLowerCase().includes('gunpla.fyi'))
+  ).slice(0, 3);
+
+  for (const fk of fyiKits) {
+    checkedFyiKits++;
+    window.openKitModal(String(fk.id));
+    await sleep(60);
+    const btns = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
+    for (const btn of btns) {
+      const img = btn.querySelector('img');
+      const src = (img ? (img.getAttribute('src') || '') : '').toLowerCase();
+      const hasBox = btn.textContent.trim().includes('BOX');
+      if (src.includes('gunpla.fyi') && hasBox) {
+        badBoxBadges++;
+        fails.push('unverified gunpla.fyi cut has BOX badge in kit #' + fk.id);
+      }
+    }
+  }
+
+  // 6. Verify 4 reported kits live DOM (#615, #824, #4503, #1006)
+  window.openKitModal('615');
+  await sleep(60);
+  const t615 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
+  const has154_615 = t615.some(b => (b.querySelector('img')?.getAttribute('src') || '').includes('bandai-hobby.net/images/154_'));
+  if (t615.length !== 6) fails.push('#615 gallery count != 6: ' + t615.length);
+  if (has154_615) fails.push('#615 still contains 154_ image');
+
+  window.openKitModal('824');
+  await sleep(60);
+  const t824 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
+  const has154_824 = t824.some(b => (b.querySelector('img')?.getAttribute('src') || '').includes('bandai-hobby.net/images/154_'));
+  if (t824.length !== 4) fails.push('#824 gallery count != 4: ' + t824.length);
+  if (has154_824) fails.push('#824 still contains 154_ image');
+
+  window.openKitModal('4503');
+  await sleep(60);
+  const t4503 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
+  const body4503 = document.getElementById('modal-body')?.textContent || '';
+  if (t4503.length !== 6) fails.push('#4503 gallery count != 6: ' + t4503.length);
+  if (t4503.length === 6) {
+    const boxAt5 = t4503[5].textContent.trim().includes('BOX');
+    const badEarlierBox = t4503.slice(0, 5).some(b => b.textContent.trim().includes('BOX'));
+    if (!boxAt5 || badEarlierBox) fails.push('#4503 BOX badge mismatch (at6=' + boxAt5 + ', earlier=' + badEarlierBox + ')');
+  }
+  if (!body4503.includes('115,200')) fails.push('#4503 modal price missing 115,200');
+
+  window.openKitModal('1006');
+  await sleep(60);
+  const main1006 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  if (!main1006.endsWith('1000100813_1.jpg')) fails.push('#1006 main img != 1000100813_1.jpg: ' + main1006);
+
+  window.closeKitModal();
+  await sleep(60);
+
+  return {
+    pass: fails.length === 0,
+    detail: fails.length === 0
+      ? ('kit=#' + targetId + '(' + expectedLen + 'cuts), scroll(' + scrollBefore + '->click:' + scrollAfterClick + '->rerender:' + scrollAfterRerender + '), counter=' + counterAfterClick + '->wrap:' + counterAfterWrap + ', memoPreserved=true, fyiBoxAudit=' + checkedFyiKits + 'kits/0bad, reported4=(#615:6,#824:4,#4503:6+BOX+115200,#1006:_1.jpg)')
+      : fails.join('; ')
+  };
+})();
+'@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $modalGalleryQaJs; returnByValue = $true; awaitPromise = $true }
+    $mgRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $mgv = $mgRes.result.result.value
+    $results.checks += [ordered]@{ id = "P1-11_MODAL_GALLERY_SCROLL_AND_MEMO"; pass = [bool]$mgv.pass; detail = $mgv.detail }
+
     if ($CaptureScreenshots) {
         Send-Cdp $ws $cmdId "Page.captureScreenshot" @{ format = "png" }
         $shotPc = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)

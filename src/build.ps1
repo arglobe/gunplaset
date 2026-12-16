@@ -728,6 +728,181 @@ if ($gate13Violations.Count -gt 0) {
 }
 Write-Output "✅ 100% Gate 13 (UI Terminology & Card Label Guard) Passed: 0 slang ('프라탑'/'積みプラ'), 0 legacy terms, 0 1-char card abbreviations."
 
+# ==============================================================================
+# 🛡️ GATE 14: IMAGE CROSS-KIT CONTAMINATION GATE (154_ & CROSS-PID / AKAMAI ID GUARD)
+# ==============================================================================
+Write-Output "🔍 Running Gate 14: Image Cross-Kit Contamination Gate (154_ purge, Bandai pid & Akamai ID consistency)..."
+$gate14Violations = @()
+$imgDbProps = @($imgDbObj.PSObject.Properties)
+
+foreach ($prop in $imgDbProps) {
+    $kitId = [string]$prop.Name
+    $entry = $prop.Value
+    if ($null -eq $entry) { continue }
+
+    # 14.1 Zero tolerance for bandai-hobby.net/images/154_* across all top-level & gallery URL/CDN fields
+    foreach ($fName in @('product_url', 'product_cdn_url', 'boxart_url', 'boxart_cdn_url')) {
+        $fVal = if ($null -ne $entry.PSObject.Properties[$fName]) { [string]$entry.$fName } else { '' }
+        if ($fVal -match '(?i)bandai-hobby\.net/images/154_') {
+            $gate14Violations += "#${kitId} ($fName): contaminated 154_ URL ($fVal)"
+        }
+    }
+
+    $pUrl = if ($null -ne $entry.PSObject.Properties['product_url']) { [string]$entry.product_url } else { '' }
+    $pCdnUrl = if ($null -ne $entry.PSObject.Properties['product_cdn_url']) { [string]$entry.product_cdn_url } else { '' }
+
+    $kitBandaiPids = New-Object System.Collections.Generic.HashSet[string]
+    $kitAkamaiIds = New-Object System.Collections.Generic.HashSet[string]
+
+    foreach ($topU in @($pUrl, $pCdnUrl)) {
+        if ($topU -match '(?i)bandai-hobby\.net/images/\d+_(\d+)_') { [void]$kitBandaiPids.Add($Matches[1]) }
+        if ($topU -match '(?i)bandai-a\.akamaihd\.net/bc/img/model/xl/(\d+)_') { [void]$kitAkamaiIds.Add($Matches[1]) }
+    }
+
+    $galArr = if ($null -ne $entry.PSObject.Properties['gallery'] -and $null -ne $entry.gallery) { @($entry.gallery) } else { @() }
+    for ($gi = 0; $gi -lt $galArr.Count; $gi++) {
+        $gItem = $galArr[$gi]
+        $gUrl = if ($gItem -is [string]) { $gItem } elseif ($null -ne $gItem -and $null -ne $gItem.PSObject.Properties['url']) { [string]$gItem.url } else { '' }
+        $gCdn = if ($gItem -isnot [string] -and $null -ne $gItem -and $null -ne $gItem.PSObject.Properties['cdn_url']) { [string]$gItem.cdn_url } else { '' }
+
+        foreach ($pair in @(@('url', $gUrl), @('cdn_url', $gCdn))) {
+            $lbl = $pair[0]
+            $uVal = $pair[1]
+            if (-not $uVal) { continue }
+            if ($uVal -match '(?i)bandai-hobby\.net/images/154_') {
+                $gate14Violations += "#${kitId} (gallery[$gi].$lbl): contaminated 154_ URL ($uVal)"
+            }
+            if ($uVal -match '(?i)bandai-hobby\.net/images/\d+_(\d+)_') {
+                [void]$kitBandaiPids.Add($Matches[1])
+            }
+            if ($uVal -match '(?i)bandai-a\.akamaihd\.net/bc/img/model/xl/(\d+)_') {
+                [void]$kitAkamaiIds.Add($Matches[1])
+            }
+        }
+    }
+
+    if ($kitBandaiPids.Count -gt 1) {
+        $gate14Violations += "#${kitId}: multiple Bandai pids within single kit ($($kitBandaiPids -join ', '))"
+    }
+    if ($kitAkamaiIds.Count -gt 1) {
+        $gate14Violations += "#${kitId}: multiple Akamai xl IDs within single kit ($($kitAkamaiIds -join ', '))"
+    }
+}
+
+if ($gate14Violations.Count -gt 0) {
+    $preview14 = ($gate14Violations | Select-Object -First 20) -join "`n"
+    Write-Error "🚨 BUILD REJECTED (Gate 14): $($gate14Violations.Count) cross-kit image contamination violation(s) detected!`n$preview14"
+    exit 1
+}
+Write-Output "✅ 100% Gate 14 (Image Cross-Kit Contamination Gate) Passed: $($imgDbProps.Count) kits verified (0 '154_' leaks, 0 multi-pid / multi-akamai contaminations across url & cdn_url)."
+
+# ==============================================================================
+# 🛡️ GATE 15: IMAGE SCHEMA, HOST WHITELIST, XSS & DUPLICATE INTEGRITY GATE
+# ==============================================================================
+Write-Output "🔍 Running Gate 15: Image Schema, Host Whitelist, XSS & Duplicate Integrity Gate..."
+$gate15Violations = @()
+$globalProductUrlOwner = @{}
+$allowedImageHosts = @('bandai-hobby.net', 'bandai-a.akamaihd.net', 'gunpla.fyi', 'images.gunplacentral.com', 'bnkrmall.co.kr')
+
+# 15.0 Raw script/protocol injection scan on kit_image_db.js
+$rawXssHits = [regex]::Matches($imgDbRaw, '(?i)</script|javascript:|data:')
+if ($rawXssHits.Count -gt 0) {
+    $samplesXss = ($rawXssHits | Select-Object -First 5 | ForEach-Object { $_.Value }) -join ', '
+    $gate15Violations += "kit_image_db.js raw content contains prohibited script/URI pattern(s): $samplesXss"
+}
+
+function Test-AllowedImageDbUrl {
+    param([string]$urlVal, [string[]]$hostWhitelist)
+    if ([string]::IsNullOrWhiteSpace($urlVal)) { return $true }
+    $t = $urlVal.Trim()
+    if ($t.Contains('..')) { return $false }
+    if ($t -match '^https://') {
+        try {
+            $h = ([Uri]$t).Host.ToLower()
+            foreach ($ah in $hostWhitelist) {
+                if ($h -eq $ah -or $h.EndsWith('.' + $ah)) { return $true }
+            }
+            return $false
+        } catch {
+            return $false
+        }
+    }
+    if ($t -match '^images/[A-Za-z0-9_.\-/]+$') { return $true }
+    return $false
+}
+
+foreach ($prop in $imgDbProps) {
+    $kitId = [string]$prop.Name
+    $entry = $prop.Value
+    if ($null -eq $entry) {
+        $gate15Violations += "#${kitId}: null entry"
+        continue
+    }
+
+    foreach ($fName in @('product_url', 'product_cdn_url', 'boxart_url', 'boxart_cdn_url')) {
+        $fVal = if ($null -ne $entry.PSObject.Properties[$fName]) { [string]$entry.$fName } else { '' }
+        if ($fVal -and -not (Test-AllowedImageDbUrl -urlVal $fVal -hostWhitelist $allowedImageHosts)) {
+            $gate15Violations += "#${kitId} ($fName): non-whitelisted host or unsafe path ($fVal)"
+        }
+    }
+
+    $pUrl = if ($null -ne $entry.PSObject.Properties['product_url']) { [string]$entry.product_url } else { '' }
+    if ([string]::IsNullOrWhiteSpace($pUrl)) {
+        $gate15Violations += "#${kitId}: empty product_url"
+    } else {
+        if ($globalProductUrlOwner.ContainsKey($pUrl)) {
+            $gate15Violations += "#${kitId}: duplicate product_url with #$($globalProductUrlOwner[$pUrl]) ($pUrl)"
+        } else {
+            $globalProductUrlOwner[$pUrl] = $kitId
+        }
+    }
+
+    $galArr = if ($null -ne $entry.PSObject.Properties['gallery'] -and $null -ne $entry.gallery) { @($entry.gallery) } else { @() }
+    if ($galArr.Count -eq 0) {
+        $gate15Violations += "#${kitId}: empty gallery (0 images)"
+        continue
+    }
+
+    $seenGalUrls = New-Object System.Collections.Generic.HashSet[string]
+    $firstGalUrl = $null
+    for ($gi = 0; $gi -lt $galArr.Count; $gi++) {
+        $item = $galArr[$gi]
+        if ($item -is [string] -or $null -eq $item -or $item -isnot [PSCustomObject]) {
+            $gate15Violations += "#${kitId} gallery[$gi]: non-object schema (legacy string or invalid element)"
+            continue
+        }
+        $hasUrl = ($null -ne $item.PSObject.Properties['url']) -and ($item.url -is [string]) -and (-not [string]::IsNullOrWhiteSpace($item.url))
+        $hasBox = ($null -ne $item.PSObject.Properties['is_boxart']) -and ($item.is_boxart -is [bool])
+        if (-not $hasUrl -or -not $hasBox) {
+            $gate15Violations += "#${kitId} gallery[$gi]: missing required schema fields { url:string, is_boxart:bool }"
+            continue
+        }
+        $uStr = [string]$item.url
+        if (-not (Test-AllowedImageDbUrl -urlVal $uStr -hostWhitelist $allowedImageHosts)) {
+            $gate15Violations += "#${kitId} gallery[$gi].url: non-whitelisted host or unsafe path ($uStr)"
+        }
+        $cdnStr = if ($null -ne $item.PSObject.Properties['cdn_url']) { [string]$item.cdn_url } else { '' }
+        if ($cdnStr -and -not (Test-AllowedImageDbUrl -urlVal $cdnStr -hostWhitelist $allowedImageHosts)) {
+            $gate15Violations += "#${kitId} gallery[$gi].cdn_url: non-whitelisted host or unsafe path ($cdnStr)"
+        }
+        if ($gi -eq 0) { $firstGalUrl = $uStr }
+        if (-not $seenGalUrls.Add($uStr)) {
+            $gate15Violations += "#${kitId} gallery[$gi]: duplicate URL within same kit gallery ($uStr)"
+        }
+    }
+
+    if ($null -ne $firstGalUrl -and $pUrl -ne $firstGalUrl) {
+        $gate15Violations += "#${kitId}: product_url ($pUrl) != gallery[0].url ($firstGalUrl)"
+    }
+}
+
+if ($gate15Violations.Count -gt 0) {
+    $preview15 = ($gate15Violations | Select-Object -First 20) -join "`n"
+    Write-Error "🚨 BUILD REJECTED (Gate 15): $($gate15Violations.Count) image schema / security / duplicate integrity violation(s) detected!`n$preview15"
+    exit 1
+}
+Write-Output "✅ 100% Gate 15 (Image Schema, Host Whitelist, XSS & Duplicate Gate) Passed: $($imgDbProps.Count) kits verified (0 XSS patterns, 0 non-whitelisted hosts, 0 empty galleries, 0 legacy strings, 0 intra-kit dups, 0 duplicate product_urls, 100% product_url==gallery[0].url)."
+
 if ($fullHtml.Length -lt 3500000) {
     Write-Error "🚨 BUILD REJECTED: Generated index.html size ($($fullHtml.Length) bytes) is below 3.5MB safety threshold!"
     exit 1

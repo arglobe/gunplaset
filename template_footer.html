@@ -2807,6 +2807,12 @@
         state.activeImageIndex = 0;
         const modal = document.getElementById('kit-modal');
         if (!modal) return;
+        const modalBody = document.getElementById('modal-body');
+        if (modalBody) {
+          delete modalBody.dataset.kitId;
+          delete modalBody.dataset.userId;
+          delete modalBody.dataset.savedNote;
+        }
         renderModalContent();
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
@@ -2815,6 +2821,14 @@
       window.closeKitModal = function() {
         const modal = document.getElementById('kit-modal');
         if (modal) modal.classList.add('hidden');
+        state.selectedKit = null;
+        const modalBody = document.getElementById('modal-body');
+        if (modalBody) {
+          delete modalBody.dataset.kitId;
+          delete modalBody.dataset.userId;
+          delete modalBody.dataset.savedNote;
+          modalBody.innerHTML = '';
+        }
         document.body.style.overflow = 'auto';
       };
 
@@ -2876,19 +2890,120 @@
         document.body.style.overflow = 'auto';
       };
 
+      function getNormalizedModalGallery(kit) {
+        const rawGallery = (kit && Array.isArray(kit.gallery) && kit.gallery.length > 0)
+          ? kit.gallery
+          : [{ url: (kit && (kit.product_url || kit.image_url)) || '' }];
+        return rawGallery.map(g => (typeof g === 'object' && g !== null && g.url)
+          ? g
+          : { url: (typeof g === 'string' ? g : (kit ? kit.product_url : '')), cdn_url: (kit ? kit.product_url : '') });
+      }
+
+      function isSafeModalImgUrl(u) {
+        if (typeof u !== 'string') return false;
+        const trimmed = u.trim();
+        if (!trimmed || trimmed.includes('..')) return false;
+        return /^https:\/\//i.test(trimmed) || /^images\/[A-Za-z0-9_.\-\/]+$/.test(trimmed);
+      }
+
+      function updateModalActiveImage(scrollMode) {
+        const kit = state.selectedKit;
+        if (!kit) return;
+        const gallery = getNormalizedModalGallery(kit);
+        if (gallery.length === 0) return;
+
+        if (state.activeImageIndex < 0 || state.activeImageIndex >= gallery.length) {
+          state.activeImageIndex = 0;
+        }
+
+        const mainImg = document.getElementById('modal-main-img');
+        if (!mainImg) {
+          renderModalContent();
+          return;
+        }
+
+        const fallbackEl = document.getElementById('modal-main-fallback');
+        const counterEl = document.getElementById('modal-img-counter');
+        const thumbStrip = document.getElementById('modal-thumb-strip');
+
+        const currentImgObj = gallery[state.activeImageIndex] || gallery[0] || {};
+        const currentImgUrl = currentImgObj.url || kit.product_url || kit.boxart_url || '';
+        const fallbackBoxart = (kit.boxart_url && kit.boxart_url !== currentImgUrl)
+          ? kit.boxart_url
+          : ((currentImgObj.cdn_url && currentImgObj.cdn_url !== currentImgUrl) ? currentImgObj.cdn_url : '');
+        const safeCurrImg = isSafeModalImgUrl(currentImgUrl) ? currentImgUrl.trim() : '';
+        const safeFallImg = isSafeModalImgUrl(fallbackBoxart) ? fallbackBoxart.trim() : '';
+
+        mainImg.dataset.fallback = safeFallImg;
+        mainImg.alt = getLocalizedKitName(kit, state.currency) || '';
+        if (safeCurrImg) {
+          mainImg.style.display = '';
+          if (fallbackEl) fallbackEl.classList.add('hidden');
+          mainImg.onerror = function() {
+            this.onerror = null;
+            if (this.dataset.fallback && this.src !== this.dataset.fallback) {
+              this.src = this.dataset.fallback;
+            } else {
+              this.style.display = 'none';
+              const fb = document.getElementById('modal-main-fallback');
+              if (fb) fb.classList.remove('hidden');
+            }
+          };
+          mainImg.src = safeCurrImg;
+        } else {
+          mainImg.removeAttribute('src');
+          mainImg.style.display = 'none';
+          if (fallbackEl) fallbackEl.classList.remove('hidden');
+        }
+
+        if (counterEl) {
+          counterEl.textContent = (state.activeImageIndex + 1) + ' / ' + gallery.length;
+        }
+
+        if (thumbStrip) {
+          const activeClasses = ['border-2', 'border-amber-400', 'ring-2', 'ring-amber-400/25', 'shadow-md'];
+          const inactiveClasses = ['border', 'border-slate-800/80', 'opacity-65', 'hover:opacity-100', 'hover:border-slate-600'];
+          let activeBtn = null;
+          thumbStrip.querySelectorAll('[data-thumb-idx]').forEach(btn => {
+            const isSel = Number(btn.dataset.thumbIdx) === state.activeImageIndex;
+            btn.setAttribute('aria-current', isSel ? 'true' : 'false');
+            if (isSel) {
+              activeBtn = btn;
+              inactiveClasses.forEach(c => btn.classList.remove(c));
+              activeClasses.forEach(c => btn.classList.add(c));
+            } else {
+              activeClasses.forEach(c => btn.classList.remove(c));
+              inactiveClasses.forEach(c => btn.classList.add(c));
+            }
+          });
+          if (activeBtn && (scrollMode === 'center' || scrollMode === 'nearest')) {
+            try {
+              activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: scrollMode });
+            } catch (e) {}
+          }
+        }
+      }
+
       window.setModalImageIndex = function(idx) {
-        state.activeImageIndex = idx;
-        renderModalContent();
+        const kit = state.selectedKit;
+        if (!kit) return;
+        const gallery = getNormalizedModalGallery(kit);
+        const n = Number(idx);
+        if (!Number.isFinite(n) || n < 0 || n >= gallery.length) return;
+        state.activeImageIndex = n;
+        updateModalActiveImage('nearest');
       };
 
       window.nextModalImage = function(delta) {
         const kit = state.selectedKit;
-        if (!kit || !kit.gallery || kit.gallery.length <= 1) return;
+        if (!kit) return;
+        const gallery = getNormalizedModalGallery(kit);
+        if (gallery.length <= 1) return;
         let newIdx = state.activeImageIndex + delta;
-        if (newIdx < 0) newIdx = kit.gallery.length - 1;
-        if (newIdx >= kit.gallery.length) newIdx = 0;
+        if (newIdx < 0) newIdx = gallery.length - 1;
+        if (newIdx >= gallery.length) newIdx = 0;
         state.activeImageIndex = newIdx;
-        renderModalContent();
+        updateModalActiveImage('center');
       };
 
       window.openLightbox = function() {
@@ -2898,15 +3013,20 @@
         const img = document.getElementById('lightbox-img');
         const counter = document.getElementById('lightbox-counter');
         const title = document.getElementById('lightbox-title');
-        const rawGallery = kit.gallery && kit.gallery.length > 0 ? kit.gallery : [ { url: kit.product_url || kit.image_url } ];
-        const gallery = rawGallery.map(g => (typeof g === 'object' && g !== null && g.url) ? g : { url: (typeof g === 'string' ? g : kit.product_url), cdn_url: kit.product_url });
+        const gallery = getNormalizedModalGallery(kit);
         const cur = gallery[state.activeImageIndex] || gallery[0] || {};
-        const curUrl = cur.url || kit.product_url || kit.boxart_url;
-        const curCdn = cur.cdn_url || kit.boxart_url || curUrl;
+        const curUrlRaw = cur.url || kit.product_url || kit.boxart_url || '';
+        const curCdnRaw = cur.cdn_url || kit.boxart_url || curUrlRaw;
+        const safeCurUrl = isSafeModalImgUrl(curUrlRaw) ? curUrlRaw.trim() : '';
+        const safeCurCdn = isSafeModalImgUrl(curCdnRaw) ? curCdnRaw.trim() : '';
 
         if (img) {
-          img.src = curUrl;
-          img.dataset.fallback = curCdn;
+          img.dataset.fallback = safeCurCdn;
+          if (safeCurUrl) {
+            img.src = safeCurUrl;
+          } else {
+            img.removeAttribute('src');
+          }
           img.onerror = function() {
             this.onerror = null;
             if (this.dataset.fallback && this.src !== this.dataset.fallback) {
@@ -2977,6 +3097,20 @@
         const item = getItem(kit.id);
         const modalBody = document.getElementById('modal-body');
         if (!modalBody) return;
+
+        // Preserve thumbnail scroll position and unsaved draft note on same-kit re-render
+        const currKitId = String(kit.id || '');
+        const currUserId = (typeof authState !== 'undefined' && authState.user && authState.user.userId) ? String(authState.user.userId) : '';
+        const prevKitId = modalBody.dataset.kitId || '';
+        const prevUserId = modalBody.dataset.userId || '';
+        const isSameKit = prevKitId !== '' && prevKitId === currKitId;
+        const isSameUser = prevUserId === currUserId;
+        const existingStrip = isSameKit ? document.getElementById('modal-thumb-strip') : null;
+        const preservedScrollLeft = existingStrip ? existingStrip.scrollLeft : null;
+        const existingNoteEl = (isSameKit && isSameUser) ? document.getElementById('modal-notes') : null;
+        const prevSavedNote = modalBody.dataset.savedNote || '';
+        const preservedNoteValue = (existingNoteEl && existingNoteEl.value !== prevSavedNote) ? existingNoteEl.value : null;
+
         const t = UI_I18N[state.currency] || UI_I18N.KRW;
         const b = item.backlog || 0;
         const p = item.inProgress || 0;
@@ -3002,8 +3136,10 @@
           valRun = state.currency === 'USD' ? 'Limited (PB)' : (state.currency === 'JPY' ? '限定品(プレバン)' : '한정판/클럽G');
         }
 
-        const rawGallery = kit.gallery && kit.gallery.length > 0 ? kit.gallery : [ { url: kit.product_url || kit.image_url } ];
-        const gallery = rawGallery.map(g => (typeof g === 'object' && g !== null && g.url) ? g : { url: (typeof g === 'string' ? g : kit.product_url), cdn_url: kit.product_url });
+        const gallery = getNormalizedModalGallery(kit);
+        if (state.activeImageIndex < 0 || state.activeImageIndex >= gallery.length) {
+          state.activeImageIndex = 0;
+        }
 
         const currentImgObj = gallery[state.activeImageIndex] || gallery[0] || {};
         const currentImgUrl = currentImgObj.url || kit.product_url || kit.boxart_url;
@@ -3022,9 +3158,8 @@
             '</a>'
           : '';
 
-        const isSafeModalImg = (u) => typeof u === 'string' && (/^https:\/\//i.test(u.trim()) || /^images\/[A-Za-z0-9_.\-\/]+$/.test(u.trim()));
-        const safeCurrImg = isSafeModalImg(currentImgUrl) ? escapeHtml(currentImgUrl.trim()) : '';
-        const safeFallImg = isSafeModalImg(fallbackBoxart) ? escapeHtml(fallbackBoxart.trim()) : '';
+        const safeCurrImg = isSafeModalImgUrl(currentImgUrl) ? escapeHtml(currentImgUrl.trim()) : '';
+        const safeFallImg = isSafeModalImgUrl(fallbackBoxart) ? escapeHtml(fallbackBoxart.trim()) : '';
         const safeModalTitle = escapeHtml(getLocalizedKitName(kit, state.currency) || '');
         const safeModalSeries = escapeHtml(getLocalizedSeries(kit.series) || '');
         const safeModalGrade = escapeHtml(modalGrade || '');
@@ -3038,24 +3173,24 @@
         modalBody.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">' +
           '<div class="flex flex-col">' +
             '<div class="gs-kit-thumb relative w-full h-[380px] md:h-[440px] bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center p-3 border border-slate-800 group cursor-zoom-in" onclick="window.openLightbox()">' +
-              '<img src="' + safeCurrImg + '" data-fallback="' + safeFallImg + '" alt="' + safeModalTitle + '" referrerpolicy="no-referrer" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; if(this.nextElementSibling){ this.nextElementSibling.classList.remove(\'hidden\'); } }">' +
-              '<div class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-4 text-center z-0">' +
+              '<img id="modal-main-img" src="' + safeCurrImg + '" data-fallback="' + safeFallImg + '" alt="' + safeModalTitle + '" referrerpolicy="no-referrer" class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; if(this.nextElementSibling){ this.nextElementSibling.classList.remove(\'hidden\'); } }">' +
+              '<div id="modal-main-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-4 text-center z-0">' +
                 '<span class="text-xs text-slate-400 font-medium">' + safeModalTitle + '</span>' +
               '</div>' +
-              (gallery.length > 1 ? '<button class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(-1)">‹</button>' : '') +
-              (gallery.length > 1 ? '<button class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(1)">›</button>' : '') +
-              '<div class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] bg-slate-900/90 gs-accent-text font-mono border border-slate-800 shadow-md">' + (state.activeImageIndex + 1) + ' / ' + gallery.length + '</div>' +
+              (gallery.length > 1 ? '<button type="button" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(-1)">‹</button>' : '') +
+              (gallery.length > 1 ? '<button type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(1)">›</button>' : '') +
+              '<div id="modal-img-counter" class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] bg-slate-900/90 gs-accent-text font-mono border border-slate-800 shadow-md">' + (state.activeImageIndex + 1) + ' / ' + gallery.length + '</div>' +
               '<div class="absolute bottom-3 left-3 px-2.5 py-1 rounded-xl text-[10px] bg-slate-900/90 text-slate-300 font-medium border border-slate-800/90 shadow-md flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none">' +
                 '<span>' + escapeHtml(zoomHint) + '</span>' +
               '</div>' +
             '</div>' +
-            (gallery.length > 1 ? '<div class="flex items-center gap-2 mt-3 overflow-x-auto pb-1.5">' +
+            (gallery.length > 1 ? '<div id="modal-thumb-strip" class="flex items-center gap-2 mt-3 overflow-x-auto pb-1.5">' +
               gallery.map((g, idx) => {
                 const isSelected = idx === state.activeImageIndex;
-                const isBoxart = g.is_boxart || (idx === gallery.length - 1 && kit.boxart_url === g.url && gallery.length > 1);
-                const thumbUrl = isSafeModalImg(g.url || kit.product_url) ? escapeHtml((g.url || kit.product_url).trim()) : '';
-                const thumbCdn = isSafeModalImg(g.cdn_url || g.url || kit.product_url) ? escapeHtml((g.cdn_url || g.url || kit.product_url).trim()) : '';
-                return '<button class="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-slate-900 transition-all ' + (isSelected ? 'border-2 border-amber-400 ring-2 ring-amber-400/25 shadow-md' : 'border border-slate-800/80 opacity-65 hover:opacity-100 hover:border-slate-600') + '" onclick="window.setModalImageIndex(' + idx + ')">' +
+                const isBoxart = g.is_boxart === true && !String(g.url || '').toLowerCase().includes('gunpla.fyi');
+                const thumbUrl = isSafeModalImgUrl(g.url || kit.product_url) ? escapeHtml((g.url || kit.product_url).trim()) : '';
+                const thumbCdn = isSafeModalImgUrl(g.cdn_url || g.url || kit.product_url) ? escapeHtml((g.cdn_url || g.url || kit.product_url).trim()) : '';
+                return '<button type="button" data-thumb-idx="' + idx + '" aria-current="' + (isSelected ? 'true' : 'false') + '" class="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-slate-900 transition-all ' + (isSelected ? 'border-2 border-amber-400 ring-2 ring-amber-400/25 shadow-md' : 'border border-slate-800/80 opacity-65 hover:opacity-100 hover:border-slate-600') + '" onclick="window.setModalImageIndex(' + idx + ')">' +
                   '<img src="' + thumbUrl + '" data-fallback="' + thumbCdn + '" referrerpolicy="no-referrer" class="w-full h-full object-cover" alt="thumb ' + (idx + 1) + '" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; }">' +
                   (isBoxart ? '<span class="absolute bottom-0 inset-x-0 bg-slate-950/90 text-[9px] text-amber-300 font-bold text-center leading-tight py-0.5">BOX</span>' : '') +
                 '</button>';
@@ -3154,6 +3289,18 @@
             '</div>' +
           '</div>' +
         '</div>';
+
+        modalBody.dataset.kitId = currKitId;
+        modalBody.dataset.userId = currUserId;
+        modalBody.dataset.savedNote = item.notes || '';
+        if (preservedScrollLeft !== null) {
+          const newStrip = document.getElementById('modal-thumb-strip');
+          if (newStrip) newStrip.scrollLeft = preservedScrollLeft;
+        }
+        if (preservedNoteValue !== null) {
+          const newNoteEl = document.getElementById('modal-notes');
+          if (newNoteEl) newNoteEl.value = preservedNoteValue;
+        }
       }
       window.renderModalContent = renderModalContent;
 
@@ -3171,6 +3318,10 @@
         if (!requireAuth()) return;
         const notes = document.getElementById('modal-notes')?.value || '';
         updateItem(id, { notes });
+        const modalBody = document.getElementById('modal-body');
+        if (modalBody && modalBody.dataset.kitId === String(id)) {
+          modalBody.dataset.savedNote = notes;
+        }
         const t = UI_I18N[state.currency] || UI_I18N.KRW;
         showToast(t.toastNoteSaved || '메모가 저장되었습니다.');
       };
@@ -7009,6 +7160,7 @@
                 applyLocalUserStore();
                 updateGlobalStats();
                 renderKits();
+                if (state.selectedKit) renderModalContent();
                 hydrateFromCloud();
               }
             }
@@ -7257,6 +7409,17 @@
         } catch(e) {}
 
         // 3. UI State Reset & Notification
+        state.selectedKit = null;
+        const deletedKitModal = document.getElementById('kit-modal');
+        if (deletedKitModal) deletedKitModal.classList.add('hidden');
+        const deletedModalBody = document.getElementById('modal-body');
+        if (deletedModalBody) {
+          delete deletedModalBody.dataset.kitId;
+          delete deletedModalBody.dataset.userId;
+          delete deletedModalBody.dataset.savedNote;
+          deletedModalBody.innerHTML = '';
+        }
+        document.body.style.overflow = 'auto';
         updateGlobalStats();
         renderKits();
         updateAuthUI();
@@ -7469,12 +7632,14 @@
 
         const isPrivacyConsented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
         if (!isPrivacyConsented) {
+          if (state.selectedKit) renderModalContent();
           openOnboardingModal();
         } else {
           applyLocalUserStore();
           updateGlobalStats();
           renderKits();
           if (state.activeView === 'analytics') renderAnalytics();
+          if (state.selectedKit) renderModalContent();
           showToast('👋 ' + (authState.user?.name || '컬렉터') + '님 환영합니다! 로그인 성공');
           updateAuthUI();
           hydrateFromCloud();
@@ -7529,7 +7694,7 @@
               updateGlobalStats();
               renderKits();
               if (state.activeView === 'analytics') renderAnalytics();
-              if (state.selectedKit) syncModalQtyDisplay(state.selectedKit.id);
+              if (state.selectedKit) renderModalContent();
 
               // 3. Only push to cloud if there are actual unsynced pendingOps (never re-upload on clean load)
               if (pendingKeys.length > 0) {

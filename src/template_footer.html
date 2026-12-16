@@ -1,7 +1,10 @@
 ;
 
     (function() {
-      const STORAGE_KEY = 'gunplaset_user_collection_v2';
+      const STORAGE_PREFIX_V3 = 'gunplaset_col_v3_';
+      const LEGACY_STORAGE_KEY_V2 = 'gunplaset_user_collection_v2';
+      const VALID_KIT_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+      const BLOCKED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
       let KITS = [];
 
       let state = {
@@ -18,35 +21,144 @@
         sortBy: 'release_desc',
         page: 1,
         pageSize: 48,
-        userCollection: {},
+        userCollection: Object.create(null),
+        pendingOps: Object.create(null),
+        serverUpdatedAt: null,
         selectedKit: null,
         activeImageIndex: 0
       };
 
-      function loadUserCollection() {
-        let local = {};
-        try {
-          const d = localStorage.getItem(STORAGE_KEY);
-          if (d) local = JSON.parse(d);
-        } catch(e) {}
-
-        // Seamless Merge with window.SAVED_COLLECTION_DATA from my_collection.js
-        if (window.SAVED_COLLECTION_DATA && typeof window.SAVED_COLLECTION_DATA === 'object') {
-          local = { ...window.SAVED_COLLECTION_DATA, ...local };
-        }
-        return local;
+      function isSafeKitId(id) {
+        const s = String(id === null || id === undefined ? '' : id);
+        return VALID_KIT_ID_RE.test(s) && !BLOCKED_OBJECT_KEYS.has(s);
       }
 
-      function saveUserCollection() {
-        try {
-          // 1. Save to LocalStorage ONLY when authenticated (prevents overwriting local backup with empty {} while logged out)
-          if (typeof authState !== 'undefined' && authState.token) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userCollection));
-          }
-          updateGlobalStats();
+      function clampQtyInt(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return 0;
+        const i = Math.floor(n);
+        return i < 0 ? 0 : (i > 999 ? 999 : i);
+      }
 
-          // 2. Cloud Database Realtime Sync (Debounced Zero-Lag)
-          if (typeof syncCollectionToCloud === 'function' && typeof authState !== 'undefined' && authState.token) {
+      function normalizeItem(raw) {
+        const src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+        const notes = typeof src.notes === 'string'
+          ? src.notes.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').slice(0, 500)
+          : '';
+        const cpNum = (src.customPrice !== null && src.customPrice !== undefined && src.customPrice !== '')
+          ? Number(src.customPrice)
+          : null;
+        const customPrice = (cpNum !== null && Number.isFinite(cpNum) && cpNum > 0)
+          ? Math.round(cpNum * 100) / 100
+          : null;
+        return {
+          backlog: clampQtyInt(src.backlog),
+          inProgress: clampQtyInt(src.inProgress),
+          built: clampQtyInt(src.built),
+          wishlist: src.wishlist === true,
+          notes,
+          customPrice
+        };
+      }
+
+      function isEmptyItem(item) {
+        return item.backlog === 0 && item.inProgress === 0 && item.built === 0 && !item.wishlist && !item.notes && item.customPrice === null;
+      }
+
+      function sanitizeCollectionMap(rawObj) {
+        const out = Object.create(null);
+        if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return out;
+        for (const k of Object.keys(rawObj)) {
+          if (!Object.prototype.hasOwnProperty.call(rawObj, k)) continue;
+          if (!isSafeKitId(k)) continue;
+          const norm = normalizeItem(rawObj[k]);
+          if (!isEmptyItem(norm)) {
+            out[k] = norm;
+          }
+        }
+        return out;
+      }
+
+      function sanitizePendingOpsMap(rawObj) {
+        const out = Object.create(null);
+        if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return out;
+        for (const k of Object.keys(rawObj)) {
+          if (!Object.prototype.hasOwnProperty.call(rawObj, k)) continue;
+          if (!isSafeKitId(k)) continue;
+          const v = rawObj[k];
+          if (v === null) {
+            out[k] = null;
+          } else if (v && typeof v === 'object') {
+            const norm = normalizeItem(v);
+            out[k] = isEmptyItem(norm) ? null : norm;
+          }
+        }
+        return out;
+      }
+
+      function getCurrentUserId() {
+        if (typeof authState === 'undefined' || !authState || !authState.user || !authState.user.userId) return null;
+        const uid = String(authState.user.userId).trim();
+        return uid ? uid : null;
+      }
+
+      function getUserStorageKey(userId) {
+        const uid = userId || getCurrentUserId();
+        return uid ? (STORAGE_PREFIX_V3 + uid) : null;
+      }
+
+      function loadUserCollection(userId) {
+        const empty = {
+          collection: Object.create(null),
+          pendingOps: Object.create(null),
+          serverUpdatedAt: null
+        };
+        const storageKey = getUserStorageKey(userId);
+        if (!storageKey) return empty;
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (!raw) return empty;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return empty;
+          return {
+            collection: sanitizeCollectionMap(parsed.collection),
+            pendingOps: sanitizePendingOpsMap(parsed.pendingOps),
+            serverUpdatedAt: typeof parsed.serverUpdatedAt === 'string' ? parsed.serverUpdatedAt : null
+          };
+        } catch(e) {
+          return empty;
+        }
+      }
+
+      function applyLocalUserStore(userId) {
+        const loaded = loadUserCollection(userId);
+        state.userCollection = loaded.collection;
+        state.pendingOps = loaded.pendingOps;
+        state.serverUpdatedAt = loaded.serverUpdatedAt;
+      }
+
+      function persistLocalSnapshot() {
+        try {
+          const storageKey = getUserStorageKey();
+          if (storageKey && typeof authState !== 'undefined' && authState.token) {
+            const payload = {
+              collection: state.userCollection,
+              pendingOps: state.pendingOps,
+              serverUpdatedAt: state.serverUpdatedAt
+            };
+            localStorage.setItem(storageKey, JSON.stringify(payload));
+          }
+        } catch(e) {
+          console.error('Storage persist error:', e);
+        }
+      }
+
+      function saveUserCollection(options) {
+        try {
+          persistLocalSnapshot();
+          updateGlobalStats();
+          const skipCloud = Boolean(options && options.skipCloudSync);
+          if (!skipCloud && typeof syncCollectionToCloud === 'function' && typeof authState !== 'undefined' && authState.token) {
             syncCollectionToCloud();
           }
         } catch(e) {
@@ -55,34 +167,51 @@
       }
 
       window.addEventListener('beforeunload', () => {
-        try {
-          if (typeof authState !== 'undefined' && authState.token) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userCollection));
-          }
-        } catch(e) {}
+        persistLocalSnapshot();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          persistLocalSnapshot();
+          if (typeof flushCloudSyncNow === 'function') flushCloudSyncNow(true);
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        persistLocalSnapshot();
+        if (typeof flushCloudSyncNow === 'function') flushCloudSyncNow(true);
       });
 
       function getItem(id) {
-        return state.userCollection[id] || { backlog: 0, inProgress: 0, built: 0, wishlist: false, notes: '', customPrice: null };
+        const k = String(id === null || id === undefined ? '' : id);
+        if (!isSafeKitId(k)) return normalizeItem(null);
+        if (Object.prototype.hasOwnProperty.call(state.userCollection, k)) {
+          return normalizeItem(state.userCollection[k]);
+        }
+        return normalizeItem(null);
       }
 
       function updateItem(id, updates) {
-        const current = getItem(id);
-        const updated = { ...current, ...updates };
-        
-        if (updated.backlog === 0 && updated.inProgress === 0 && updated.built === 0 && !updated.wishlist && !updated.notes && !updated.customPrice) {
-          delete state.userCollection[id];
+        const k = String(id === null || id === undefined ? '' : id);
+        if (!isSafeKitId(k)) return;
+        const current = getItem(k);
+        const updated = normalizeItem({ ...current, ...updates });
+
+        if (isEmptyItem(updated)) {
+          delete state.userCollection[k];
+          state.pendingOps[k] = null; // Explicit deletion tombstone
         } else {
-          state.userCollection[id] = updated;
+          state.userCollection[k] = updated;
+          state.pendingOps[k] = { ...updated };
         }
-        
+
         saveUserCollection();
         renderKits();
         if (state.activeView === 'analytics') {
           renderAnalytics();
         }
-        if (state.selectedKit && String(state.selectedKit.id) === String(id)) {
-          syncModalQtyDisplay(id);
+        if (state.selectedKit && String(state.selectedKit.id) === k) {
+          syncModalQtyDisplay(k);
         }
       }
 
@@ -91,9 +220,9 @@
         if (!modal || modal.classList.contains('hidden')) return;
         if (!state.selectedKit || String(state.selectedKit.id) !== String(id)) return;
         const item = getItem(id);
-        const b = item.backlog || 0;
-        const p = item.inProgress || 0;
-        const u = item.built || 0;
+        const b = item.backlog;
+        const p = item.inProgress;
+        const u = item.built;
         const total = b + p + u;
         const t = UI_I18N[state.currency] || UI_I18N.KRW;
 
@@ -138,7 +267,10 @@
         }
       };
 
-      window.closeAuthPromptModal = function() {
+      window.closeAuthPromptModal = function(keepPending) {
+        if (keepPending !== true) {
+          window._pendingAuthAction = null;
+        }
         const modal = document.getElementById('auth-prompt-modal');
         if (modal) modal.classList.add('hidden');
       };
@@ -154,9 +286,13 @@
         }
       };
 
-      function requireAuth() {
-        if (!authState || !authState.token) {
+      function requireAuth(actionLabel) {
+        if (!authState || !authState.token || !authState.user) {
           window.openAuthPromptModal();
+          return false;
+        }
+        if (typeof isTokenExpired === 'function' && isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt(actionLabel || '컬렉션 수정', { preserveLocal: true });
           return false;
         }
         return true;
@@ -183,59 +319,59 @@
         return false;
       }
 
-      window.changeBacklog = function(id, delta, event) {
+      function mutateKitQuantity(id, field, delta, event) {
         if (event) event.stopPropagation();
-        if (!authState || !authState.token) {
-          if (delta > 0) window._pendingAuthAction = { type: 'backlog', id: String(id) };
+        if (field !== 'backlog' && field !== 'inProgress' && field !== 'built') return;
+        const kId = String(id === null || id === undefined ? '' : id);
+        if (!isSafeKitId(kId)) return;
+        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+
+        if (!authState || !authState.token || !authState.user) {
+          if (delta > 0) window._pendingAuthAction = { type: field, id: kId };
           window.openAuthPromptModal();
           return;
         }
-        const kit = KITS.find(k => String(k.id) === String(id));
-        if (kit && isKitUnreleased(kit) && delta > 0) {
-          showToast('🔒 아직 공식 출시 전인 제품입니다. 위시리스트에 담아두세요!');
+        if (typeof isTokenExpired === 'function' && isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt(t.sessionActionQty || '수량 변경', { preserveLocal: true });
           return;
         }
-        const item = getItem(id);
-        const newQty = Math.max(0, (item.backlog || 0) + delta);
-        updateItem(id, { backlog: newQty });
-        showToast(delta > 0 ? '📦 새것/미개봉 수량 +1 (현재: ' + newQty + '개)' : '📦 새것/미개봉 수량 -1 (현재: ' + newQty + '개)');
+
+        const kit = KITS.find(k => String(k.id) === kId);
+        if (kit && isKitUnreleased(kit) && delta > 0) {
+          showToast(t.toastUnreleased);
+          return;
+        }
+
+        const item = getItem(kId);
+        const curVal = clampQtyInt(item[field]);
+        const newQty = clampQtyInt(curVal + delta);
+        if (newQty === curVal) return;
+
+        updateItem(kId, { [field]: newQty });
+        const fieldLabel = field === 'backlog' ? t.qtyBacklog : (field === 'inProgress' ? t.qtyInProgress : t.qtyBuilt);
+        showToast(t.toastQtyChange(fieldLabel, delta, newQty));
+      }
+
+      window.changeBacklog = function(id, delta, event) {
+        mutateKitQuantity(id, 'backlog', delta, event);
       };
 
       window.changeInProgress = function(id, delta, event) {
-        if (event) event.stopPropagation();
-        if (!requireAuth()) return;
-        const kit = KITS.find(k => String(k.id) === String(id));
-        if (kit && isKitUnreleased(kit) && delta > 0) {
-          showToast('🔒 아직 공식 출시 전인 제품입니다. 위시리스트에 담아두세요!');
-          return;
-        }
-        const item = getItem(id);
-        const newQty = Math.max(0, (item.inProgress || 0) + delta);
-        updateItem(id, { inProgress: newQty });
-        showToast(delta > 0 ? '⚙️ 조립 중 수량 +1 (현재: ' + newQty + '개)' : '⚙️ 조립 중 수량 -1 (현재: ' + newQty + '개)');
+        mutateKitQuantity(id, 'inProgress', delta, event);
       };
 
       window.changeBuilt = function(id, delta, event) {
-        if (event) event.stopPropagation();
-        if (!requireAuth()) return;
-        const kit = KITS.find(k => String(k.id) === String(id));
-        if (kit && isKitUnreleased(kit) && delta > 0) {
-          showToast('🔒 아직 공식 출시 전인 제품입니다. 위시리스트에 담아두세요!');
-          return;
-        }
-        const item = getItem(id);
-        const newQty = Math.max(0, (item.built || 0) + delta);
-        updateItem(id, { built: newQty });
-        showToast(delta > 0 ? '🔨 조립완료 수량 +1 (현재: ' + newQty + '개)' : '🔨 조립완료 수량 -1 (현재: ' + newQty + '개)');
+        mutateKitQuantity(id, 'built', delta, event);
       };
 
       window.toggleWishlist = function(id, event) {
         if (event) event.stopPropagation();
-        if (!requireAuth()) return;
+        const t = UI_I18N[state.currency] || UI_I18N.KRW;
+        if (!requireAuth(t.sessionActionWish || '위시리스트 변경')) return;
         const item = getItem(id);
         const nextState = !item.wishlist;
         updateItem(id, { wishlist: nextState });
-        showToast(nextState ? '⭐ 위시리스트에 추가되었습니다.' : '⭐ 위시리스트에서 제외되었습니다.');
+        showToast(nextState ? t.toastWishAdd : t.toastWishRemove);
       };
 
       function showToast(msg) {
@@ -412,16 +548,27 @@
           btnRestore: '📂 복원',
           btnCsv: '📊 엑셀',
           dashTotal: '총 보유:',
-          dashBacklog: '새것(미개봉):',
-          dashInProgress: '조립중/부품:',
-          dashBuilt: '조립완료:',
-          dashValue: '미개봉 가치:',
+          dashBacklog: '새제품:',
+          dashInProgress: '조립중:',
+          dashBuilt: '완성:',
+          dashValue: '새제품 가치:',
           countUnit: '개',
-          boxUnit: '박스',
+          boxUnit: '개',
+          qtyBacklog: '새제품',
+          qtyInProgress: '조립중',
+          qtyBuilt: '완성',
+          ownedBadge: (cnt) => '보유 ' + cnt,
+          toastQtyChange: (lbl, delta, qty) => lbl + (delta > 0 ? ' +1' : ' -1') + ' (현재 ' + qty + '개)',
+          toastUnreleased: '🔒 아직 공식 출시 전인 제품입니다. 위시리스트에 담아두세요!',
+          toastWishAdd: '⭐ 위시리스트에 추가되었습니다.',
+          toastWishRemove: '⭐ 위시리스트에서 제외되었습니다.',
+          toastAuthAdded: '로그인 완료! 방금 선택한 킷이 컬렉션에 자동 추가되었습니다.',
+          sessionActionQty: '수량 변경',
+          sessionActionWish: '위시리스트 변경',
           navAll: '전체 탐색',
-          navBacklog: '새것 · 미개봉',
-          navInProgress: '조립 중',
-          navBuilt: '조립 완료',
+          navBacklog: '새제품',
+          navInProgress: '조립중',
+          navBuilt: '완성',
           navWishlist: '위시리스트',
           navAnalytics: '컬렉션 통계',
           yearBarTitle: '📅 연도별 발매 건프라 탐색',
@@ -453,11 +600,11 @@
           optSortOwned: '내 보유 많은순',
           msrpLabel: '정가:',
           orgNote: '반코 공식가',
-          cardBacklog: '📦 새것(미개봉)',
-          cardInProgress: '⚙️ 조립중/부품',
-          cardBuilt: '🔨 조립완료',
+          cardBacklog: '새제품',
+          cardInProgress: '조립중',
+          cardBuilt: '완성',
           totalOwned: (cnt) => '✨ 총 ' + cnt + '개 보유',
-          notOwned: '총 0개 (미소장)',
+          notOwned: '총 0개 (미보유)',
           released: (year) => year + '년 발매',
           pbandai: '한정/클럽G',
           loadMore: (vis, tot) => '더 불러오기 (' + vis + ' / ' + tot + ')',
@@ -468,10 +615,10 @@
           modalLimited: '한정판/클럽G',
           modalStatusTitle: '현재 내 보유 현황',
           modalTotal: (cnt) => '총 ' + cnt + '개',
-          modalBacklog: '📦 새것:',
-          modalInProgress: '⚙️ 조립중:',
-          modalBuilt: '🔨 완료:',
-          modalNotesLabel: '소장품 개인 메모 / 보관 장소',
+          modalBacklog: '새제품',
+          modalInProgress: '조립중',
+          modalBuilt: '완성',
+          modalNotesLabel: '컬렉션 개인 메모 / 보관 장소',
           modalNotesPlaceholder: '예: 창고 2번 박스 보관, 도색/개조 부품용 등',
           modalClose: '닫기',
           modalSaveNote: '메모 저장',
@@ -481,20 +628,20 @@
           analyticsTitle: '📊 내 건프라 컬렉션 & 자산 가치 분석',
           analyticsSub: 'My Gunpla Portfolio & Valuation Dashboard',
           statTotalOwned: '🏆 총 보유 합계',
-          statBacklog: '📦 새것 (미개봉)',
-          statInProgress: '⚙️ 조립 중 / 부품',
-          statBuilt: '🔨 조립 완료',
-          statValuation: '💰 미개봉 자산 가치',
-          btnStatCard: '🖼️ 프라탑 스탯 카드 저장 (PNG)',
+          statBacklog: '📦 새제품',
+          statInProgress: '⚙️ 조립중',
+          statBuilt: '🔨 완성',
+          statValuation: '💰 새제품 자산 가치',
+          btnStatCard: '🖼️ 컬렉션 스탯 카드 저장 (PNG)',
           btnExportCsv: '📊 내 소장 목록 엑셀(CSV) 다운로드',
-          statCardPreviewTitle: 'SNS 공유용 내 프라탑 스탯 카드 (1:1)',
+          statCardPreviewTitle: 'SNS 공유용 내 컬렉션 스탯 카드 (1:1)',
           statCardPreviewSub: '인스타그램·커뮤니티에 바로 올릴 수 있는 1080×1080 고화질 PNG (개인정보 미포함)',
-          statCardBadge: '내 프라탑 리포트',
-          statCardCompletion: '조립 달성률',
+          statCardBadge: '내 컬렉션 리포트',
+          statCardCompletion: '완성 달성률',
           statCardTopGrades: '등급별 보유 TOP 5',
           statCardWishlist: '위시리스트',
-          statCardEmptyHint: '도감에서 보유한 킷의 + 버튼을 누르면 나만의 프라탑 스탯 카드가 자동으로 채워집니다.',
-          statCardSavedToast: '🖼️ 프라탑 스탯 카드 PNG가 저장되었습니다.',
+          statCardEmptyHint: '도감에서 보유한 킷의 + 버튼을 누르면 나만의 컬렉션 스탯 카드가 자동으로 채워집니다.',
+          statCardSavedToast: '🖼️ 컬렉션 스탯 카드 PNG가 저장되었습니다.',
           statCardHideVal: '🙈 자산 가치(금액) 숨기기 (SNS 공유용)',
           statCardValHidden: '비공개',
           statCardValHiddenSub: 'SNS 공유용 금액 숨김 적용됨',
@@ -527,17 +674,28 @@
           btnBackup: '💾 バックアップ',
           btnRestore: '📂 復元',
           btnCsv: '📊 Excel出力',
-          dashTotal: '総所蔵:',
-          dashBacklog: '新品(未開封):',
-          dashInProgress: '組立中/パーツ:',
-          dashBuilt: '組立完了:',
-          dashValue: '未開封 価値:',
+          dashTotal: '総所持:',
+          dashBacklog: '未開封:',
+          dashInProgress: '組立中:',
+          dashBuilt: '完成:',
+          dashValue: '未開封価値:',
           countUnit: '個',
-          boxUnit: '箱',
+          boxUnit: '個',
+          qtyBacklog: '未開封',
+          qtyInProgress: '組立中',
+          qtyBuilt: '完成',
+          ownedBadge: (cnt) => '所持 ' + cnt,
+          toastQtyChange: (lbl, delta, qty) => lbl + (delta > 0 ? ' +1' : ' -1') + ' (現在 ' + qty + '個)',
+          toastUnreleased: '🔒 まだ発売前の商品です。欲しいものリストに追加してください。',
+          toastWishAdd: '⭐ 欲しいものリストに追加しました。',
+          toastWishRemove: '⭐ 欲しいものリストから削除しました。',
+          toastAuthAdded: 'ログイン完了！選択したキットをコレクションに追加しました。',
+          sessionActionQty: '数量変更',
+          sessionActionWish: '欲しいもの変更',
           navAll: '全て探す',
-          navBacklog: '新品・未開封',
+          navBacklog: '未開封',
           navInProgress: '組立中',
-          navBuilt: '組立完了',
+          navBuilt: '完成',
           navWishlist: '欲しいもの',
           navAnalytics: 'コレクション統計',
           yearBarTitle: '📅 年代別ガンプラ探索',
@@ -566,14 +724,14 @@
           optSortName: '名前順 (五十音 / アルファベット)',
           optSortPriceHigh: '価格が高い順 (Price: High)',
           optSortPriceLow: '価格が低い順 (Price: Low)',
-          optSortOwned: '所蔵数が多い順',
+          optSortOwned: '所持数が多い順',
           msrpLabel: '定価:',
           orgNote: '公式定価(税込)',
-          cardBacklog: '📦 新品(未開封)',
-          cardInProgress: '⚙️ 組立中/パーツ',
-          cardBuilt: '🔨 組立完了',
-          totalOwned: (cnt) => '✨ 計 ' + cnt + '個 所蔵',
-          notOwned: '所蔵 0個 (未所蔵)',
+          cardBacklog: '未開封',
+          cardInProgress: '組立中',
+          cardBuilt: '完成',
+          totalOwned: (cnt) => '✨ 計 ' + cnt + '個 所持',
+          notOwned: '所持 0個 (未所持)',
           released: (year) => year + '年 発売',
           pbandai: '限定 / プレバン',
           loadMore: (vis, tot) => 'さらに読み込む (' + vis + ' / ' + tot + ')',
@@ -582,11 +740,11 @@
           modalEdition: '販売形態:',
           modalStandard: '一般販売品',
           modalLimited: '限定品 / プレバン',
-          modalStatusTitle: '現在の所蔵状況',
+          modalStatusTitle: '現在の所持状況',
           modalTotal: (cnt) => '計 ' + cnt + '個',
-          modalBacklog: '📦 新品:',
-          modalInProgress: '⚙️ 組立中:',
-          modalBuilt: '🔨 完了:',
+          modalBacklog: '未開封',
+          modalInProgress: '組立中',
+          modalBuilt: '完成',
           modalNotesLabel: '個人メモ / 保管場所',
           modalNotesPlaceholder: '例: 押入れ2番箱、改造・塗装用など',
           modalClose: '閉じる',
@@ -594,23 +752,23 @@
           modalBuyBnkr: '公式ページ',
           modalOfficialPage: '公式ページ',
           toastNoteSaved: 'メモが保存されました。',
-          analyticsTitle: '📊 ガンプラ資産ポートフォリオ分析',
+          analyticsTitle: '📊 ガンプラコレクション & 資産価値分析',
           analyticsSub: 'My Gunpla Portfolio & Valuation Dashboard',
-          statTotalOwned: '🏆 総所蔵数 合計',
-          statBacklog: '📦 新品 (未開封)',
-          statInProgress: '⚙️ 組立中 / パーツ',
-          statBuilt: '🔨 組立完了',
-          statValuation: '💰 未開封 資産価値',
-          btnStatCard: '🖼️ 積みプラ統計カード保存 (PNG)',
-          btnExportCsv: '📊 所蔵リスト CSV ダウンロード',
-          statCardPreviewTitle: 'SNS共有用 積みプラ統計カード (1:1)',
+          statTotalOwned: '🏆 総所持数 合計',
+          statBacklog: '📦 未開封',
+          statInProgress: '⚙️ 組立中',
+          statBuilt: '🔨 完成',
+          statValuation: '💰 未開封資産価値',
+          btnStatCard: '🖼️ コレクション統計カード保存 (PNG)',
+          btnExportCsv: '📊 所持リスト CSV ダウンロード',
+          statCardPreviewTitle: 'SNS共有用 コレクション統計カード (1:1)',
           statCardPreviewSub: 'Instagram・SNS共有向け 1080×1080 高画質PNG (個人情報なし)',
-          statCardBadge: '積みプラレポート',
-          statCardCompletion: '組立達成率',
+          statCardBadge: 'コレクションレポート',
+          statCardCompletion: '完成達成率',
           statCardTopGrades: 'グレード別 TOP 5',
           statCardWishlist: '欲しいもの',
-          statCardEmptyHint: 'カタログで所蔵キットの＋ボタンを押すと、統計カードが自動生成されます。',
-          statCardSavedToast: '🖼️ 統計カードPNGを保存しました。',
+          statCardEmptyHint: 'カタログで所持キットの＋ボタンを押すと、コレクション統計カードが自動生成されます。',
+          statCardSavedToast: '🖼️ コレクション統計カードPNGを保存しました。',
           statCardHideVal: '🙈 資産価値(金額)を隠す (SNS共有用)',
           statCardValHidden: '非公開',
           statCardValHiddenSub: 'SNS共有用 金額非表示モード',
@@ -644,18 +802,29 @@
           btnRestore: '📂 Restore',
           btnCsv: '📊 Excel Export',
           dashTotal: 'Total Owned:',
-          dashBacklog: 'Backlog:',
-          dashInProgress: 'In-Progress/Parts:',
+          dashBacklog: 'Unbuilt:',
+          dashInProgress: 'Building:',
           dashBuilt: 'Built:',
-          dashValue: 'Backlog Value:',
+          dashValue: 'Unbuilt Value:',
           countUnit: 'kits',
-          boxUnit: 'boxes',
+          boxUnit: 'kits',
+          qtyBacklog: 'Unbuilt',
+          qtyInProgress: 'Building',
+          qtyBuilt: 'Built',
+          ownedBadge: (cnt) => 'Owned ' + cnt,
+          toastQtyChange: (lbl, delta, qty) => lbl + (delta > 0 ? ' +1' : ' -1') + ' (Now ' + qty + ' kits)',
+          toastUnreleased: '🔒 Not released yet. Add it to your Wishlist for now!',
+          toastWishAdd: '⭐ Added to Wishlist.',
+          toastWishRemove: '⭐ Removed from Wishlist.',
+          toastAuthAdded: 'Signed in! Added selected kit to your Collection.',
+          sessionActionQty: 'Quantity update',
+          sessionActionWish: 'Wishlist update',
           navAll: 'Browse All',
-          navBacklog: 'Backlog',
-          navInProgress: 'In Progress',
-          navBuilt: 'Completed',
+          navBacklog: 'Unbuilt',
+          navInProgress: 'Building',
+          navBuilt: 'Built',
           navWishlist: 'Wishlist',
-          navAnalytics: 'Analytics',
+          navAnalytics: 'Collection Stats',
           yearBarTitle: '📅 Browse by Release Year',
           yearBarSub: '(Click to multi-select release years)',
           catalogCount: (n) => n.toLocaleString() + ' Gunpla Catalog Items',
@@ -685,9 +854,9 @@
           optSortOwned: 'Most Owned',
           msrpLabel: 'MSRP:',
           orgNote: 'Bandai US',
-          cardBacklog: '📦 Backlog',
-          cardInProgress: '⚙️ In-Progress',
-          cardBuilt: '🔨 Built',
+          cardBacklog: 'Unbuilt',
+          cardInProgress: 'Building',
+          cardBuilt: 'Built',
           totalOwned: (cnt) => '✨ Total ' + cnt + ' Owned',
           notOwned: '0 Owned',
           released: (year) => 'Released ' + year,
@@ -699,10 +868,10 @@
           modalStandard: 'Standard',
           modalLimited: 'Limited (P-Bandai)',
           modalStatusTitle: 'My Collection Status',
-          modalTotal: (cnt) => 'Total ' + cnt,
-          modalBacklog: '📦 Backlog:',
-          modalInProgress: '⚙️ WIP:',
-          modalBuilt: '🔨 Built:',
+          modalTotal: (cnt) => 'Total ' + cnt + ' kits',
+          modalBacklog: 'Unbuilt',
+          modalInProgress: 'Building',
+          modalBuilt: 'Built',
           modalNotesLabel: 'Personal Notes / Storage Location',
           modalNotesPlaceholder: 'e.g. Box #2 in closet, Spare parts for painting, etc.',
           modalClose: 'Close',
@@ -710,23 +879,23 @@
           modalBuyBnkr: 'Official Page',
           modalOfficialPage: 'Official Page',
           toastNoteSaved: 'Note saved.',
-          analyticsTitle: '📊 Gunpla Portfolio & Valuation Dashboard',
-          analyticsSub: 'My Gunpla Portfolio & Valuation Dashboard',
-          statTotalOwned: '🏆 Total Kits Owned',
-          statBacklog: '📦 Backlog (Unbuilt)',
-          statInProgress: '⚙️ In-Progress / Parts',
-          statBuilt: '🔨 Completed / Built',
-          statValuation: '💰 Backlog Asset Value',
-          btnStatCard: '🖼️ Save Backlog Stat Card (PNG)',
+          analyticsTitle: '📊 Collection & Asset Valuation Dashboard',
+          analyticsSub: 'My Gunpla Collection & Valuation Dashboard',
+          statTotalOwned: '🏆 Total Owned',
+          statBacklog: '📦 Unbuilt',
+          statInProgress: '⚙️ Building',
+          statBuilt: '🔨 Built',
+          statValuation: '💰 Unbuilt Asset Value',
+          btnStatCard: '🖼️ Save Collection Stat Card (PNG)',
           btnExportCsv: '📊 Export Collection CSV',
-          statCardPreviewTitle: 'Shareable Backlog Stat Card (1:1)',
+          statCardPreviewTitle: 'Shareable Collection Stat Card (1:1)',
           statCardPreviewSub: '1080×1080 crisp PNG ready for Instagram & communities (Zero PII)',
-          statCardBadge: 'GUNPLA PORTFOLIO',
+          statCardBadge: 'COLLECTION REPORT',
           statCardCompletion: 'Build Completion',
           statCardTopGrades: 'Top 5 Grades',
           statCardWishlist: 'Wishlist',
-          statCardEmptyHint: 'Add kits from the catalog using + to populate your personal Gunpla stat card.',
-          statCardSavedToast: '🖼️ Backlog Stat Card PNG saved.',
+          statCardEmptyHint: 'Add kits from the catalog using + to populate your personal Collection Stat Card.',
+          statCardSavedToast: '🖼️ Collection Stat Card PNG saved.',
           statCardHideVal: '🙈 Hide Asset Value (for SNS Sharing)',
           statCardValHidden: 'PRIVATE',
           statCardValHiddenSub: 'Value hidden for SNS sharing',
@@ -2250,9 +2419,9 @@
           const imgUrl = (state.cardImageMode === 'boxart' ? boxartUrl : productUrl) || boxartUrl;
           const cdnFallback = (imgUrl !== boxartUrl && boxartUrl) ? boxartUrl : ((defaultBoxartCdn && defaultBoxartCdn !== imgUrl) ? defaultBoxartCdn : '');
 
-          const b = item.backlog || 0;
-          const p = item.inProgress || 0;
-          const u = item.built || 0;
+          const b = clampQtyInt(item.backlog);
+          const p = clampQtyInt(item.inProgress);
+          const u = clampQtyInt(item.built);
           const totalOwned = b + p + u;
 
           const pInfo = getKitPriceInfo(kit, state.currency);
@@ -2271,17 +2440,17 @@
           const safeDispGrade = escapeHtml(dispGrade || '');
           const safePriceFmt = escapeHtml(pInfo.formatted || '');
           const safeOrgNote = escapeHtml((pInfo.orgNote || '').replace(/\s*(?:🟢|🔵|🟡|⚪️?)/g, ''));
-          const addBtnLabel = state.currency === 'USD' ? '+ Add to Backlog' : (state.currency === 'JPY' ? '+ 積みプラに追加' : '+ 프라탑 담기');
           const unreleasedLabel = state.currency === 'USD' ? 'Upcoming (Wishlist Only)' : (state.currency === 'JPY' ? '発売前 (欲しいもののみ)' : '출시 전 (위시리스트만 가능)');
           const wishTitle = state.currency === 'USD' ? 'Wishlist' : (state.currency === 'JPY' ? '欲しいもの' : '위시리스트');
-          const lblB = state.currency === 'USD' ? 'NEW' : (state.currency === 'JPY' ? '未' : '새');
-          const lblP = state.currency === 'USD' ? 'WIP' : (state.currency === 'JPY' ? '中' : '중');
-          const lblU = state.currency === 'USD' ? 'FIN' : (state.currency === 'JPY' ? '完' : '완');
+          const lblBacklog = escapeHtml(t.qtyBacklog);
+          const lblInProgress = escapeHtml(t.qtyInProgress);
+          const lblBuilt = escapeHtml(t.qtyBuilt);
+          const ownedBadgeTxt = escapeHtml(t.ownedBadge(totalOwned));
           const metaParts = [getLocalizedSeries(kit.series)];
           if (kit.scale) metaParts.push(kit.scale);
           if (kit.year && kit.year !== 'Unknown') metaParts.push(String(kit.year));
 
-          return '<div class="glass-card rounded-2xl overflow-hidden flex flex-col group cursor-pointer transition-all duration-200 ' + cardBorderClass + '" onclick="window.openKitModal(\'' + safeKitId + '\')">' +
+          return '<div class="glass-card rounded-2xl overflow-hidden flex flex-col group cursor-pointer transition-all duration-200 ' + cardBorderClass + '" data-kit-id="' + safeKitId + '" onclick="window.openKitModal(\'' + safeKitId + '\')">' +
             '<div class="gs-kit-thumb relative w-full pt-[82%] bg-gradient-to-b from-slate-900/70 to-slate-950/90 overflow-hidden flex items-center justify-center p-3">' +
               '<img src="' + safeImgUrl + '" data-fallback="' + safeCdnFallback + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; this.nextElementSibling.classList.remove(\'hidden\'); }">' +
               '<div class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-2 text-center z-0">' +
@@ -2290,10 +2459,10 @@
               '<div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 z-10 max-w-[calc(100%-64px)]">' +
                 '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide ' + badgeClass + '">' + safeDispGrade + '</span>' +
                 (isPbandai ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-400 text-slate-950 shadow-sm">' + escapeHtml(pbandaiLabel) + '</span>' : '') +
-                (isOwned ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#d4af6a] text-[#11100c] shadow-sm font-mono">' + totalOwned + '</span>' : '') +
+                (isOwned ? '<span class="gs-owned-badge px-2 py-0.5 rounded-md text-[10px] font-extrabold shadow-sm font-mono">' + ownedBadgeTxt + '</span>' : '') +
               '</div>' +
               '<div class="absolute top-2.5 right-2.5 z-10">' +
-                '<button class="w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'gs-wish-btn bg-slate-900/85 border-slate-700/80 text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-400') + '" onclick="window.toggleWishlist(\'' + safeKitId + '\', event)" title="' + wishTitle + '">' +
+                '<button type="button" class="w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'gs-wish-btn bg-slate-900/85 border-slate-700/80 text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-400') + '" onclick="window.toggleWishlist(\'' + safeKitId + '\', event)" title="' + wishTitle + '">' +
                   '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
                 '</button>' +
               '</div>' +
@@ -2316,36 +2485,32 @@
                 '<div class="gs-unreleased-pill text-[11px] text-amber-300/90 bg-amber-950/30 border border-amber-500/25 rounded-xl px-3 py-2 text-center font-medium">' +
                   unreleasedLabel +
                 '</div>' :
-                (isOwned ?
-                  '<div class="grid grid-cols-3 gap-1.5 text-[11px]">' +
-                    '<div class="flex flex-col items-center bg-slate-900/90 rounded-lg px-1 py-1 border border-slate-800">' +
-                      '<span class="text-[9px] text-cyan-400/90 font-bold leading-none mb-0.5">' + lblB + '</span>' +
-                      '<div class="w-full flex items-center justify-between">' +
-                        '<button class="w-5 h-5 rounded text-slate-400 hover:text-white font-bold" onclick="window.changeBacklog(\'' + safeKitId + '\', -1, event)">-</button>' +
-                        '<span class="font-mono font-bold text-cyan-400" title="' + escapeHtml(t.cardBacklog) + '">' + b + '</span>' +
-                        '<button class="w-5 h-5 rounded text-cyan-400 hover:bg-cyan-500/20 font-bold" onclick="window.changeBacklog(\'' + safeKitId + '\', 1, event)">+</button>' +
-                      '</div>' +
+                '<div class="gs-qty-grid">' +
+                  '<div class="gs-qty-cell' + (b > 0 ? ' is-backlog' : '') + '">' +
+                    '<span class="gs-qty-label" title="' + lblBacklog + '">' + lblBacklog + '</span>' +
+                    '<div class="gs-qty-ctrl">' +
+                      '<button type="button" class="gs-qty-btn gs-qty-btn-minus" data-qty-action="backlog-minus" ' + (b <= 0 ? 'disabled ' : '') + 'aria-label="' + lblBacklog + ' -" onclick="window.changeBacklog(\'' + safeKitId + '\', -1, event)">-</button>' +
+                      '<span class="gs-qty-val" data-qty-role="backlog">' + b + '</span>' +
+                      '<button type="button" class="gs-qty-btn gs-qty-btn-plus" data-qty-action="backlog-plus" aria-label="' + lblBacklog + ' +" onclick="window.changeBacklog(\'' + safeKitId + '\', 1, event)">+</button>' +
                     '</div>' +
-                    '<div class="flex flex-col items-center bg-slate-900/90 rounded-lg px-1 py-1 border border-slate-800">' +
-                      '<span class="text-[9px] text-amber-400/90 font-bold leading-none mb-0.5">' + lblP + '</span>' +
-                      '<div class="w-full flex items-center justify-between">' +
-                        '<button class="w-5 h-5 rounded text-slate-400 hover:text-white font-bold" onclick="window.changeInProgress(\'' + safeKitId + '\', -1, event)">-</button>' +
-                        '<span class="font-mono font-bold text-amber-400" title="' + escapeHtml(t.cardInProgress) + '">' + p + '</span>' +
-                        '<button class="w-5 h-5 rounded text-amber-400 hover:bg-amber-500/20 font-bold" onclick="window.changeInProgress(\'' + safeKitId + '\', 1, event)">+</button>' +
-                      '</div>' +
+                  '</div>' +
+                  '<div class="gs-qty-cell' + (p > 0 ? ' is-inprogress' : '') + '">' +
+                    '<span class="gs-qty-label" title="' + lblInProgress + '">' + lblInProgress + '</span>' +
+                    '<div class="gs-qty-ctrl">' +
+                      '<button type="button" class="gs-qty-btn gs-qty-btn-minus" data-qty-action="inprogress-minus" ' + (p <= 0 ? 'disabled ' : '') + 'aria-label="' + lblInProgress + ' -" onclick="window.changeInProgress(\'' + safeKitId + '\', -1, event)">-</button>' +
+                      '<span class="gs-qty-val" data-qty-role="inprogress">' + p + '</span>' +
+                      '<button type="button" class="gs-qty-btn gs-qty-btn-plus" data-qty-action="inprogress-plus" aria-label="' + lblInProgress + ' +" onclick="window.changeInProgress(\'' + safeKitId + '\', 1, event)">+</button>' +
                     '</div>' +
-                    '<div class="flex flex-col items-center bg-slate-900/90 rounded-lg px-1 py-1 border border-slate-800">' +
-                      '<span class="text-[9px] text-emerald-400/90 font-bold leading-none mb-0.5">' + lblU + '</span>' +
-                      '<div class="w-full flex items-center justify-between">' +
-                        '<button class="w-5 h-5 rounded text-slate-400 hover:text-white font-bold" onclick="window.changeBuilt(\'' + safeKitId + '\', -1, event)">-</button>' +
-                        '<span class="font-mono font-bold text-emerald-400" title="' + escapeHtml(t.cardBuilt) + '">' + u + '</span>' +
-                        '<button class="w-5 h-5 rounded text-emerald-400 hover:bg-emerald-500/20 font-bold" onclick="window.changeBuilt(\'' + safeKitId + '\', 1, event)">+</button>' +
-                      '</div>' +
+                  '</div>' +
+                  '<div class="gs-qty-cell' + (u > 0 ? ' is-built' : '') + '">' +
+                    '<span class="gs-qty-label" title="' + lblBuilt + '">' + lblBuilt + '</span>' +
+                    '<div class="gs-qty-ctrl">' +
+                      '<button type="button" class="gs-qty-btn gs-qty-btn-minus" data-qty-action="built-minus" ' + (u <= 0 ? 'disabled ' : '') + 'aria-label="' + lblBuilt + ' -" onclick="window.changeBuilt(\'' + safeKitId + '\', -1, event)">-</button>' +
+                      '<span class="gs-qty-val" data-qty-role="built">' + u + '</span>' +
+                      '<button type="button" class="gs-qty-btn gs-qty-btn-plus" data-qty-action="built-plus" aria-label="' + lblBuilt + ' +" onclick="window.changeBuilt(\'' + safeKitId + '\', 1, event)">+</button>' +
                     '</div>' +
-                  '</div>' :
-                  '<button type="button" class="w-full py-2 px-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-400/50 text-xs font-bold text-slate-200 hover:text-amber-300 transition-all text-center" onclick="window.changeBacklog(\'' + safeKitId + '\', 1, event)">' +
-                    addBtnLabel +
-                  '</button>')) +
+                  '</div>' +
+                '</div>') +
               '</div>' +
             '</div>' +
           '</div>';
@@ -2392,11 +2557,11 @@
         if (type === 'about') {
           const totalKitsCount = (window.GUNPLA_MASTER_DATA ? window.GUNPLA_MASTER_DATA.length.toLocaleString() : '2,729');
           content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">🤖 GunplaSet 서비스 소개</h2>' +
-            '<p class="mb-2"><b>GunplaSet (건프라셋)</b>은 1980년부터 현재까지 출시된 ' + totalKitsCount + '종 이상의 반다이 정품 건프라 및 프라모델을 한눈에 조회하고, 나만의 프라모델 수집/조립 상태(새것/조립중/조립완료)와 자산 가치를 체계적으로 관리할 수 있는 글로벌 팬 아카이브 도구입니다.</p>' +
+            '<p class="mb-2"><b>GunplaSet (건프라셋)</b>은 1980년부터 현재까지 출시된 ' + totalKitsCount + '종 이상의 반다이 정품 건프라 및 프라모델을 한눈에 조회하고, 나만의 컬렉션 상태(새제품 / 조립중 / 완성)와 자산 가치를 체계적으로 관리할 수 있는 글로벌 팬 아카이브 도구입니다.</p>' +
             '<div class="bg-slate-950/60 p-3.5 rounded-2xl border border-cyan-500/20 space-y-1.5 mt-3">' +
               '<div class="text-cyan-400 font-bold">✨ 주요 핵심 기능</div>' +
               '<div>&bull; ' + totalKitsCount + '종 전 테마 반다이남코코리아 공식 등록 정가 100% 반영 및 실시간 조회 (정기 업데이트 기준 참고용 제공)</div>' +
-              '<div>&bull; 새것(미개봉), 조립중/부품, 조립완료 3단계 실시간 보유 현황 및 자산 가치 포트폴리오</div>' +
+              '<div>&bull; 새제품, 조립중, 완성 3단계 실시간 보유 현황 및 컬렉션 자산 가치 포트폴리오</div>' +
               '<div>&bull; 한국어, 일본어, 영어 3개국어 검색 및 KRW, JPY, USD 3대 통화 지원</div>' +
             '</div>' +
             '<div class="bg-amber-950/30 p-3 rounded-xl border border-amber-500/30 text-[11px] text-amber-200/90 mt-3">' +
@@ -2709,7 +2874,7 @@
               '</div>' +
             '</div>' +
             '<div class="pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2 mt-4">' +
-              '<button type="button" class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-500 hover:text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeItemId + '\', event); renderModalContent();">' +
+              '<button type="button" class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-500 hover:text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeItemId + '\', event); window.renderModalContent();">' +
                 '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
                 '<span>' + escapeHtml(item.wishlist ? lblWishSaved : lblWishAdd) + '</span>' +
               '</button>' +
@@ -2721,6 +2886,7 @@
           '</div>' +
         '</div>';
       }
+      window.renderModalContent = renderModalContent;
 
       function escapeHtml(str) {
         if (str === null || str === undefined) return '';
@@ -2741,7 +2907,7 @@
       };
 
       window.exportCSV = function() {
-        let csv = "\uFEFF제품명,등급,스케일,시리즈,출시일,발매구분,새것(미개봉),조립중,조립완료,총보유수량,공식정가(원화),공식정가(엔화),공식정가(달러),메모\n";
+        let csv = "\uFEFF제품명,등급,스케일,시리즈,출시일,발매구분,새제품,조립중,완성,총보유수량,공식정가(원화),공식정가(엔화),공식정가(달러),메모\n";
         Object.entries(state.userCollection).forEach(([id, data]) => {
           const kit = KITS.find(k => String(k.id) === String(id));
           if (!kit) return;
@@ -2844,26 +3010,26 @@
         const titles = {
           KRW: {
             empty: '건프라 입문 대기자',
-            legend: '전설의 프라탑 건축가',
-            sky: '프라탑 마천루 건설자',
-            master: '순조 마스터 빌더',
+            legend: '전설의 마스터 컬렉터',
+            sky: '대형 컬렉션 보유자',
+            master: '완성 마스터 빌더',
             ace: '베테랑 에이스 파일럿',
-            collector: '열정 건프라 콜렉터',
+            collector: '열정 건프라 컬렉터',
             rising: '신예 건프라 빌더'
           },
           JPY: {
             empty: 'ガンプラ入門待機中',
-            legend: '伝説の積みプラ建築家',
-            sky: '積みプラ高層ビルダー',
-            master: 'パチ組みマスター',
+            legend: '伝説のマスターコレクター',
+            sky: '大型コレクション所持者',
+            master: '完成マスタービルダー',
             ace: 'ベテランエースビルダー',
             collector: '熱血ガンプラコレクター',
             rising: 'ルーキービルダー'
           },
           USD: {
             empty: 'Rookie Hangar',
-            legend: 'Legendary Backlog Architect',
-            sky: 'Backlog Skyscraper Builder',
+            legend: 'Legendary Master Collector',
+            sky: 'Grand Collection Builder',
             master: 'Master Completionist',
             ace: 'Veteran Ace Builder',
             collector: 'Dedicated Collector',
@@ -2973,8 +3139,8 @@
         // 3. 2x2 Main KPI Cards
         const kpis = [
           { label: (t.statTotalOwned || 'Total Owned').replace(/^[^\s]+\s/, ''), value: stats.totalOwnedAll.toLocaleString() + ' ' + (t.countUnit || ''), accent: '#60a5fa', sub: '' },
-          { label: (t.statBacklog || 'Backlog').replace(/^[^\s]+\s/, ''), value: stats.totalBacklog.toLocaleString() + ' ' + (t.boxUnit || ''), accent: '#22d3ee', sub: '' },
-          { label: (t.statBuilt || 'Built').replace(/^[^\s]+\s/, ''), value: stats.totalBuilt.toLocaleString() + ' ' + (t.countUnit || ''), accent: '#34d399', sub: (t.statInProgress || 'In Progress').replace(/^[^\s]+\s/, '') + ': ' + stats.totalInProgress },
+          { label: (t.statBacklog || 'Unbuilt').replace(/^[^\s]+\s/, ''), value: stats.totalBacklog.toLocaleString() + ' ' + (t.boxUnit || ''), accent: '#22d3ee', sub: '' },
+          { label: (t.statBuilt || 'Built').replace(/^[^\s]+\s/, ''), value: stats.totalBuilt.toLocaleString() + ' ' + (t.countUnit || ''), accent: '#34d399', sub: (t.statInProgress || 'Building').replace(/^[^\s]+\s/, '') + ': ' + stats.totalInProgress },
           { label: (t.statValuation || 'Valuation').replace(/^[^\s]+\s/, '') + ' (' + state.currency + ')', value: statCardHideValuation ? (t.statCardValHidden || 'PRIVATE') : stats.formattedVal, accent: '#d4af6a', sub: statCardHideValuation ? (t.statCardValHiddenSub || 'Hidden') : stats.subValNote }
         ];
 
@@ -6382,17 +6548,41 @@
         return (p.exp * 1000) <= (Date.now() + 60000);
       }
 
-      function handleExpiredSessionPrompt(actionLabel) {
+      function handleExpiredSessionPrompt(actionLabel, opts) {
+        const preserveLocal = Boolean(opts && opts.preserveLocal);
+        if (preserveLocal) {
+          persistLocalSnapshot();
+        }
+        if (cloudSyncDebounce) {
+          clearTimeout(cloudSyncDebounce);
+          cloudSyncDebounce = null;
+        }
+        syncQueued = false;
         authState.token = null;
+        authState.user = null;
+        authState.profile = null;
         authState.isAdmin = false;
-        state.userCollection = {};
-        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch(e) {}
+        state.userCollection = Object.create(null);
+        state.pendingOps = Object.create(null);
+        state.serverUpdatedAt = null;
+        try {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+          localStorage.removeItem(USER_STORAGE_KEY);
+          localStorage.removeItem('gunplaset_user_info_v1');
+        } catch(e) {}
         updateGlobalStats();
         renderKits();
         if (state.activeView === 'analytics') renderAnalytics();
+        if (state.selectedKit) renderModalContent();
         updateAuthUI();
-        showToast('🔒 보안 세션이 만료되었습니다. ' + (actionLabel || '작업') + '을 위해 Google 다시 로그인을 진행해 주세요.');
-        if (window.handleLoginClick) window.handleLoginClick();
+        const curr = state.currency || 'KRW';
+        const expiredMsg = curr === 'USD'
+          ? '🔒 Your session expired. Please sign in with Google again to save your changes.'
+          : (curr === 'JPY'
+            ? '🔒 セッションの有効期限が切れました。変更を保存するためGoogleに再ログインしてください。'
+            : ('🔒 로그인 세션이 만료되었습니다. ' + (actionLabel || '작업') + ' 내용을 클라우드에 저장하려면 Google 다시 로그인을 진행해 주세요.'));
+        showToast(expiredMsg);
+        if (window.openAuthPromptModal) window.openAuthPromptModal();
       }
 
       // Global Cascading Country & Region Map
@@ -6539,10 +6729,10 @@
                   try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.profile)); } catch(e) {}
                 }
                 updateAuthUI();
-                state.userCollection = loadUserCollection();
+                applyLocalUserStore();
                 updateGlobalStats();
                 renderKits();
-                fetchCloudCollectionAndMerge();
+                hydrateFromCloud();
               }
             }
           } catch(e) {}
@@ -6696,11 +6886,19 @@
       };
 
       window.handleLogout = function() {
+        window._pendingAuthAction = null;
+        if (cloudSyncDebounce) {
+          clearTimeout(cloudSyncDebounce);
+          cloudSyncDebounce = null;
+        }
+        syncQueued = false;
         authState.token = null;
         authState.user = null;
         authState.profile = null;
         authState.isAdmin = false;
-        state.userCollection = {};
+        state.userCollection = Object.create(null);
+        state.pendingOps = Object.create(null);
+        state.serverUpdatedAt = null;
         try {
           localStorage.removeItem(AUTH_STORAGE_KEY);
           localStorage.removeItem(USER_STORAGE_KEY);
@@ -6709,6 +6907,7 @@
         updateGlobalStats();
         renderKits();
         if (state.activeView === 'analytics') renderAnalytics();
+        if (state.selectedKit) renderModalContent();
         updateAuthUI();
         showToast('로그아웃되었습니다.');
       };
@@ -6756,17 +6955,27 @@
         }
 
         // 2. Client Memory & Storage Complete Purge
+        const deletedStorageKey = getUserStorageKey();
+        window._pendingAuthAction = null;
+        if (cloudSyncDebounce) {
+          clearTimeout(cloudSyncDebounce);
+          cloudSyncDebounce = null;
+        }
+        syncQueued = false;
         authState.token = null;
         authState.user = null;
         authState.profile = null;
         authState.isAdmin = false;
-        state.userCollection = {};
+        state.userCollection = Object.create(null);
+        state.pendingOps = Object.create(null);
+        state.serverUpdatedAt = null;
 
         try {
           localStorage.removeItem(AUTH_STORAGE_KEY);
           localStorage.removeItem(USER_STORAGE_KEY);
           localStorage.removeItem('gunplaset_user_info_v1');
-          localStorage.removeItem(STORAGE_KEY);
+          if (deletedStorageKey) localStorage.removeItem(deletedStorageKey);
+          localStorage.removeItem(LEGACY_STORAGE_KEY_V2);
           localStorage.removeItem('gunplaset_cached_stats');
         } catch(e) {}
 
@@ -6919,6 +7128,20 @@
       async function handleGoogleCredentialResponse(response) {
         const idToken = response.credential;
         if (!idToken) return;
+
+        // Pre-reset prior account profile/collection state to prevent cross-account contamination
+        if (cloudSyncDebounce) {
+          clearTimeout(cloudSyncDebounce);
+          cloudSyncDebounce = null;
+        }
+        authState.profile = null;
+        authState.isAdmin = false;
+        state.userCollection = Object.create(null);
+        state.pendingOps = Object.create(null);
+        state.serverUpdatedAt = null;
+        syncQueued = false;
+        try { localStorage.removeItem(USER_STORAGE_KEY); } catch(e) {}
+
         authState.token = idToken;
         try { localStorage.setItem(AUTH_STORAGE_KEY, idToken); } catch(e) {}
 
@@ -6933,7 +7156,7 @@
           };
           try { localStorage.setItem('gunplaset_user_info_v1', JSON.stringify(authState.user)); } catch(e) {}
           updateAuthUI();
-          window.closeAuthPromptModal();
+          window.closeAuthPromptModal(true);
         }
 
         // 2. Try Backend Sync in Background (Graceful Fallback)
@@ -6971,94 +7194,298 @@
         if (!isPrivacyConsented) {
           openOnboardingModal();
         } else {
-          state.userCollection = loadUserCollection();
+          applyLocalUserStore();
           updateGlobalStats();
           renderKits();
           if (state.activeView === 'analytics') renderAnalytics();
           showToast('👋 ' + (authState.user?.name || '컬렉터') + '님 환영합니다! 로그인 성공');
           updateAuthUI();
-          fetchCloudCollectionAndMerge();
+          hydrateFromCloud();
         }
       }
 
-      async function fetchCloudCollectionAndMerge() {
-        if (!authState.token) return;
+      async function hydrateFromCloud() {
+        if (!authState.token || !authState.user) return;
+        if (isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt('컬렉션 동기화', { preserveLocal: true });
+          return;
+        }
+        const activeUserId = getCurrentUserId();
         try {
           const res = await fetch('/api/collection', {
             headers: { 'Authorization': 'Bearer ' + authState.token }
           });
-          const data = await res.json();
-          if (data.success && data.collection) {
-            const cloudColl = data.collection;
-            let mergedCount = 0;
-            for (const k in cloudColl) {
-              if (!state.userCollection[k]) {
-                state.userCollection[k] = cloudColl[k];
-                mergedCount++;
-              } else {
-                // If exists in both, prefer higher quantities
-                const localItem = state.userCollection[k];
-                const cloudItem = cloudColl[k];
-                localItem.backlog = Math.max(localItem.backlog || 0, cloudItem.backlog || 0);
-                localItem.inProgress = Math.max(localItem.inProgress || 0, cloudItem.inProgress || 0);
-                localItem.built = Math.max(localItem.built || 0, cloudItem.built || 0);
-                localItem.wishlist = localItem.wishlist || cloudItem.wishlist || false;
-                if (!localItem.notes && cloudItem.notes) localItem.notes = cloudItem.notes;
-              }
-            }
-            saveUserCollection();
-            renderKits();
-            if (state.activeView === 'analytics') renderAnalytics();
-            console.log('☁️ Merged ' + mergedCount + ' cloud kits seamlessly');
+          if (getCurrentUserId() !== activeUserId) return; // Guard against account switch / logout mid-flight before 401 handling
+          if (res.status === 401) {
+            handleExpiredSessionPrompt('컬렉션 동기화', { preserveLocal: true });
+            return;
           }
-          // Auto-apply pending pre-login "+ Add to Backlog" click seamlessly (Growth CRO)
-          if (window._pendingAuthAction && window._pendingAuthAction.id) {
-            const act = window._pendingAuthAction;
-            window._pendingAuthAction = null;
-            if (act.type === 'backlog') {
-              const targetKit = KITS.find(k => String(k.id) === String(act.id));
-              if (targetKit && !isKitUnreleased(targetKit)) {
-                const cur = getItem(act.id);
-                updateItem(act.id, { backlog: (cur.backlog || 0) + 1 });
-                const curr = state.currency || 'KRW';
-                showToast(curr === 'USD' ? 'Signed in! Added selected kit to your Backlog.' : (curr === 'JPY' ? 'ログイン完了！選択したキットを積みプラに追加しました。' : '로그인 완료! 방금 선택한 킷이 프라탑에 자동 추가되었습니다.'));
+          if (res.ok) {
+            const data = await res.json();
+            if (getCurrentUserId() !== activeUserId) return;
+            if (data && data.success) {
+              const serverCollection = sanitizeCollectionMap(data.collection);
+              const nextCollection = Object.create(null);
+
+              // 1. Server snapshot is Single Source of Truth
+              for (const k of Object.keys(serverCollection)) {
+                nextCollection[k] = serverCollection[k];
+              }
+
+              // 2. Overlay only unsynced local pendingOps (tombstone null = explicit delete; ZERO Math.max resurrection)
+              const pendingKeys = Object.keys(state.pendingOps);
+              for (const k of pendingKeys) {
+                if (!isSafeKitId(k)) continue;
+                const op = state.pendingOps[k];
+                if (op === null) {
+                  delete nextCollection[k];
+                } else {
+                  const norm = normalizeItem(op);
+                  if (isEmptyItem(norm)) delete nextCollection[k];
+                  else nextCollection[k] = norm;
+                }
+              }
+
+              state.userCollection = nextCollection;
+              if (data.updatedAt) state.serverUpdatedAt = data.updatedAt;
+              persistLocalSnapshot();
+              updateGlobalStats();
+              renderKits();
+              if (state.activeView === 'analytics') renderAnalytics();
+              if (state.selectedKit) syncModalQtyDisplay(state.selectedKit.id);
+
+              // 3. Only push to cloud if there are actual unsynced pendingOps (never re-upload on clean load)
+              if (pendingKeys.length > 0) {
+                syncCollectionToCloud({ immediate: true });
+              }
+
+              // 4. Auto-apply explicit pre-login "+" click ONLY after verified cloud hydration succeeds
+              if (window._pendingAuthAction && window._pendingAuthAction.id) {
+                const act = window._pendingAuthAction;
+                window._pendingAuthAction = null;
+                const field = (act.type === 'inProgress' || act.type === 'built') ? act.type : (act.type === 'backlog' ? 'backlog' : null);
+                if (field && isSafeKitId(act.id)) {
+                  const targetKit = KITS.find(k => String(k.id) === String(act.id));
+                  if (targetKit && !isKitUnreleased(targetKit)) {
+                    const cur = getItem(act.id);
+                    updateItem(act.id, { [field]: clampQtyInt(cur[field] + 1) });
+                    const t = UI_I18N[state.currency] || UI_I18N.KRW;
+                    showToast(t.toastAuthAdded);
+                  }
+                }
               }
             }
           }
         } catch(e) {
-          console.warn('Cloud fetch warning:', e);
+          console.warn('Cloud hydrate warning:', e);
         }
       }
 
       let cloudSyncDebounce = null;
-      function syncCollectionToCloud() {
-        if (!authState.token) return;
-        if (isTokenExpired(authState.token)) return;
-        if (cloudSyncDebounce) clearTimeout(cloudSyncDebounce);
-        cloudSyncDebounce = setTimeout(async () => {
-          try {
-            const res = await fetch('/api/collection/sync', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + authState.token
-              },
-              body: JSON.stringify({ collection: state.userCollection })
-            });
-            if (res.status === 401) {
-              console.warn('Cloud sync skipped: Google ID token expired.');
-              return;
-            }
-            if (res.ok) {
-              console.log('☁️ Auto-synced collection to Cloudflare D1');
-            }
-          } catch(e) {
-            console.warn('Cloud auto-sync warning:', e);
+      let syncInFlight = false;
+      let syncQueued = false;
+
+      async function executeCloudSync(options) {
+        const useKeepalive = Boolean(options && options.useKeepalive);
+        if (!authState.token || !authState.user) return;
+        if (isTokenExpired(authState.token)) {
+          if (!useKeepalive) {
+            handleExpiredSessionPrompt('컬렉션 저장', { preserveLocal: true });
           }
-        }, 3000);
+          return;
+        }
+        if (syncInFlight && !useKeepalive) {
+          syncQueued = true;
+          return;
+        }
+
+        const activeUserId = getCurrentUserId();
+        const sentPendingSnapshot = Object.create(null);
+        for (const k of Object.keys(state.pendingOps)) {
+          sentPendingSnapshot[k] = state.pendingOps[k] === null ? null : JSON.stringify(state.pendingOps[k]);
+        }
+
+        const payloadStr = JSON.stringify({ collection: state.userCollection });
+        let payloadBytes = payloadStr.length;
+        try { payloadBytes = new TextEncoder().encode(payloadStr).byteLength; } catch(e) {}
+        const canKeepalive = useKeepalive && payloadBytes <= 60000;
+
+        syncInFlight = true;
+        try {
+          const res = await fetch('/api/collection/sync', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + authState.token
+            },
+            body: payloadStr,
+            keepalive: canKeepalive
+          });
+          if (getCurrentUserId() !== activeUserId) return; // Guard against account switch / logout mid-flight before 401 handling
+          if (res.status === 401) {
+            if (!useKeepalive) {
+              handleExpiredSessionPrompt('컬렉션 저장', { preserveLocal: true });
+            }
+            return;
+          }
+          if (res.ok) {
+            const data = await res.json().catch(() => null);
+            if (getCurrentUserId() === activeUserId) {
+              for (const k of Object.keys(sentPendingSnapshot)) {
+                const curVal = Object.prototype.hasOwnProperty.call(state.pendingOps, k)
+                  ? (state.pendingOps[k] === null ? null : JSON.stringify(state.pendingOps[k]))
+                  : undefined;
+                if (curVal === sentPendingSnapshot[k]) {
+                  delete state.pendingOps[k];
+                }
+              }
+              if (data && data.updatedAt) {
+                state.serverUpdatedAt = data.updatedAt;
+              }
+              persistLocalSnapshot();
+            }
+          }
+        } catch(e) {
+          console.warn('Cloud sync warning:', e);
+        } finally {
+          syncInFlight = false;
+          if (syncQueued) {
+            syncQueued = false;
+            executeCloudSync({ useKeepalive: false });
+          }
+        }
       }
 
+      function flushCloudSyncNow(useKeepalive) {
+        if (cloudSyncDebounce) {
+          clearTimeout(cloudSyncDebounce);
+          cloudSyncDebounce = null;
+        }
+        if (!authState.token || !authState.user) return;
+        if (Object.keys(state.pendingOps).length === 0) return;
+        executeCloudSync({ useKeepalive: Boolean(useKeepalive) });
+      }
+
+      function syncCollectionToCloud(options) {
+        if (!authState.token || !authState.user) return;
+        if (isTokenExpired(authState.token)) {
+          handleExpiredSessionPrompt('컬렉션 저장', { preserveLocal: true });
+          return;
+        }
+        if (cloudSyncDebounce) clearTimeout(cloudSyncDebounce);
+        if (options && options.immediate) {
+          cloudSyncDebounce = null;
+          executeCloudSync({ useKeepalive: false });
+          return;
+        }
+        cloudSyncDebounce = setTimeout(() => {
+          cloudSyncDebounce = null;
+          executeCloudSync({ useKeepalive: false });
+        }, 500);
+      }
+
+      let sessionRestoreStarted = false;
+      function restoreSavedSession() {
+        if (sessionRestoreStarted) return;
+        sessionRestoreStarted = true;
+        if (!authState.token) {
+          updateAuthUI();
+          return;
+        }
+        if (isTokenExpired(authState.token)) {
+          syncQueued = false;
+          authState.token = null;
+          authState.user = null;
+          authState.profile = null;
+          authState.isAdmin = false;
+          state.userCollection = Object.create(null);
+          state.pendingOps = Object.create(null);
+          state.serverUpdatedAt = null;
+          try {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+            localStorage.removeItem(USER_STORAGE_KEY);
+            localStorage.removeItem('gunplaset_user_info_v1');
+          } catch(e) {}
+          updateGlobalStats();
+          renderKits();
+          updateAuthUI();
+          return;
+        }
+
+        const jwtPayload = parseJwt(authState.token);
+        if (jwtPayload && jwtPayload.sub) {
+          authState.user = {
+            userId: String(jwtPayload.sub),
+            email: jwtPayload.email || '',
+            name: jwtPayload.name || (jwtPayload.email ? jwtPayload.email.split('@')[0] : '') || '컬렉터',
+            picture: jwtPayload.picture || ''
+          };
+          try { localStorage.setItem('gunplaset_user_info_v1', JSON.stringify(authState.user)); } catch(e) {}
+        } else {
+          const savedUser = localStorage.getItem('gunplaset_user_info_v1');
+          if (savedUser) {
+            try { authState.user = JSON.parse(savedUser); } catch(e) {}
+          }
+        }
+
+        const savedProfile = localStorage.getItem(USER_STORAGE_KEY);
+        if (savedProfile) {
+          try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
+        }
+
+        if (!authState.user || !authState.user.userId) {
+          authState.token = null;
+          authState.profile = null;
+          try {
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+            localStorage.removeItem(USER_STORAGE_KEY);
+            localStorage.removeItem('gunplaset_user_info_v1');
+          } catch(e) {}
+          updateAuthUI();
+          return;
+        }
+
+        updateAuthUI();
+        const savedToken = authState.token;
+        // Verify token, admin status & privacy consent with backend BEFORE hydrating collection
+        fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id_token: savedToken })
+        }).then(r => {
+          if (authState.token !== savedToken) return null;
+          if (r.status === 401 || r.status === 403) {
+            handleExpiredSessionPrompt('자동 로그인 확인', { preserveLocal: true });
+            return null;
+          }
+          return r.ok ? r.json() : null;
+        }).then(d => {
+          if (authState.token !== savedToken) return;
+          if (d && d.success) {
+            if (typeof d.isAdmin === 'boolean') authState.isAdmin = d.isAdmin;
+            if (d.profile) {
+              authState.profile = d.profile;
+              try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(d.profile)); } catch(e) {}
+            }
+            updateAuthUI();
+            const consented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
+            if (!consented) {
+              openOnboardingModal();
+            } else {
+              applyLocalUserStore();
+              updateGlobalStats();
+              renderKits();
+              if (state.activeView === 'analytics') renderAnalytics();
+              hydrateFromCloud();
+            }
+          }
+        }).catch(() => {});
+      }
+
+      let gisInitialized = false;
       function initGoogleAuth() {
+        restoreSavedSession();
+        if (gisInitialized) return;
         if (window.google && window.google.accounts) {
           try {
             google.accounts.id.initialize({
@@ -7067,64 +7494,7 @@
               auto_select: false,
               cancel_on_tap_outside: true
             });
-
-            // Restore saved session only if token is still valid (not expired)
-            if (authState.token) {
-              if (isTokenExpired(authState.token)) {
-                authState.token = null;
-                authState.user = null;
-                authState.isAdmin = false;
-                try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch(e) {}
-                updateAuthUI();
-                return;
-              }
-              const savedUser = localStorage.getItem('gunplaset_user_info_v1');
-              if (savedUser) {
-                try { authState.user = JSON.parse(savedUser); } catch(e) {}
-              } else {
-                const jwtPayload = parseJwt(authState.token);
-                if (jwtPayload) {
-                  authState.user = {
-                    userId: jwtPayload.sub,
-                    email: jwtPayload.email || '',
-                    name: jwtPayload.name || jwtPayload.email?.split('@')[0] || '컬렉터',
-                    picture: jwtPayload.picture || ''
-                  };
-                }
-              }
-              const savedProfile = localStorage.getItem(USER_STORAGE_KEY);
-              if (savedProfile) {
-                try { authState.profile = JSON.parse(savedProfile); } catch(e) {}
-              }
-              if (authState.user) {
-                updateAuthUI();
-                // Verify admin status, privacy consent & fresh profile from server BEFORE loading/syncing collection
-                fetch('/api/auth/google', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ id_token: authState.token })
-                }).then(r => r.ok ? r.json() : null).then(d => {
-                  if (d && d.success) {
-                    if (typeof d.isAdmin === 'boolean') authState.isAdmin = d.isAdmin;
-                    if (d.profile) {
-                      authState.profile = d.profile;
-                      try { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(d.profile)); } catch(e) {}
-                    }
-                    updateAuthUI();
-                    const consented = Boolean(authState.profile && (authState.profile.privacy_agreed_at || authState.profile.privacy_agreed) && authState.profile.region);
-                    if (!consented) {
-                      openOnboardingModal();
-                    } else {
-                      state.userCollection = loadUserCollection();
-                      updateGlobalStats();
-                      renderKits();
-                      if (state.activeView === 'analytics') renderAnalytics();
-                      fetchCloudCollectionAndMerge();
-                    }
-                  }
-                }).catch(() => {});
-              }
-            }
+            gisInitialized = true;
           } catch(e) {
             console.error('Google Auth Init Exception:', e);
           }

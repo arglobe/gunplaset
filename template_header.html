@@ -386,37 +386,215 @@ html.theme-light #logo-brand-img {
   color: var(--accent-primary);
   border-color: var(--accent-line);
 }
+
+/* ==========================================================================
+   V5 Semantic Card 3-Cell Quantity Grid & Owned Badge (Zero Tailwind Override Collision)
+   ========================================================================== */
+.gs-qty-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.gs-qty-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 4px;
+  border-radius: 10px;
+  background-color: #0c1018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.gs-qty-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  color: #94a3b8;
+}
+.gs-qty-ctrl {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.gs-qty-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.gs-qty-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.gs-qty-btn:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+.gs-qty-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #64748b;
+  min-width: 14px;
+  text-align: center;
+}
+
+/* Dark Mode Active State Illumination */
+.gs-qty-cell.is-backlog {
+  background-color: rgba(34, 211, 238, 0.10);
+  border-color: rgba(34, 211, 238, 0.50);
+}
+.gs-qty-cell.is-backlog .gs-qty-label,
+.gs-qty-cell.is-backlog .gs-qty-val,
+.gs-qty-cell.is-backlog .gs-qty-btn-plus {
+  color: #22d3ee;
+}
+.gs-qty-cell.is-inprogress {
+  background-color: rgba(251, 191, 36, 0.10);
+  border-color: rgba(251, 191, 36, 0.50);
+}
+.gs-qty-cell.is-inprogress .gs-qty-label,
+.gs-qty-cell.is-inprogress .gs-qty-val,
+.gs-qty-cell.is-inprogress .gs-qty-btn-plus {
+  color: #fbbf24;
+}
+.gs-qty-cell.is-built {
+  background-color: rgba(52, 211, 153, 0.10);
+  border-color: rgba(52, 211, 153, 0.50);
+}
+.gs-qty-cell.is-built .gs-qty-label,
+.gs-qty-cell.is-built .gs-qty-val,
+.gs-qty-cell.is-built .gs-qty-btn-plus {
+  color: #34d399;
+}
+
+/* Top-Left Owned Count Badge */
+.gs-owned-badge {
+  background-color: #d4af6a;
+  color: #11100c;
+}
+
+/* Responsive Button & Grid Tuning */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .gs-qty-grid {
+    gap: 4px;
+  }
+  .gs-qty-btn {
+    width: 20px;
+    height: 22px;
+  }
+}
+@media (max-width: 639px) {
+  .gs-qty-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+}
+
+/* Light Mode WCAG AA High-Contrast Overrides */
+html.theme-light .gs-qty-cell {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-label {
+  color: #475569 !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-val {
+  color: #64748b !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-btn {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-btn:hover:not(:disabled) {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html.theme-light .gs-qty-cell.is-backlog {
+  background-color: #eff6ff !important;
+  border-color: #3b82f6 !important;
+}
+html.theme-light .gs-qty-cell.is-backlog .gs-qty-label,
+html.theme-light .gs-qty-cell.is-backlog .gs-qty-val,
+html.theme-light .gs-qty-cell.is-backlog .gs-qty-btn-plus {
+  color: #1d4ed8 !important;
+}
+html.theme-light .gs-qty-cell.is-inprogress {
+  background-color: #fffbeb !important;
+  border-color: #d97706 !important;
+}
+html.theme-light .gs-qty-cell.is-inprogress .gs-qty-label,
+html.theme-light .gs-qty-cell.is-inprogress .gs-qty-val,
+html.theme-light .gs-qty-cell.is-inprogress .gs-qty-btn-plus {
+  color: #b45309 !important;
+}
+html.theme-light .gs-qty-cell.is-built {
+  background-color: #ecfdf5 !important;
+  border-color: #10b981 !important;
+}
+html.theme-light .gs-qty-cell.is-built .gs-qty-label,
+html.theme-light .gs-qty-cell.is-built .gs-qty-val,
+html.theme-light .gs-qty-cell.is-built .gs-qty-btn-plus {
+  color: #047857 !important;
+}
+html.theme-light .gs-owned-badge {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
 
   <!-- TOP APP HEADER (Slim Single-Row Luxury Chrome) -->
-  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-2.5">
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-4 lg:px-8 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2">
         <!-- Left: GunplaSet Logo + MASTER ARCHIVE (Clean Single-Line Brand) -->
-        <a href="/" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
-          <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-8 md:h-9 w-auto object-contain transition-transform group-hover:scale-105" />
+        <a href="/" class="flex items-center gap-2 sm:gap-3 shrink-0 group min-w-0">
+          <img id="logo-brand-img" src="images/logo_brand.png" alt="GunplaSet" class="h-6 sm:h-8 md:h-9 w-auto max-w-[96px] sm:max-w-none object-contain transition-transform group-hover:scale-105" />
           <span class="hidden sm:inline-block border-l border-slate-800/90 pl-3 text-[11px] font-bold tracking-widest uppercase gs-accent-text whitespace-nowrap">MASTER ARCHIVE</span>
         </a>
 
         <!-- Right: Currency Selector, Theme Toggle & Auth (Single Slim Row) -->
-        <div class="flex items-center justify-end gap-1.5 sm:gap-2 text-xs min-w-0">
+        <div class="flex items-center justify-end gap-1 sm:gap-2 text-xs min-w-0 shrink-0">
           <!-- Currency Selector Tabs -->
-          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-xs font-bold font-mono shrink-0 shadow-inner">
-            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-2 sm:px-2.5 py-1 rounded-lg transition-all border gs-pill-active" title="반다이남코코리아 공식 등록 정가 기준">
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-[11px] sm:text-xs font-bold font-mono shrink-0 shadow-inner">
+            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all border gs-pill-active text-[11px] sm:text-xs" title="반다이남코코리아 공식 등록 정가 기준">
               KRW
             </button>
-            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-2 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 일본 공식 엔화(MSRP) 기준">
+            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent text-[11px] sm:text-xs" title="반다이 일본 공식 엔화(MSRP) 기준">
               JPY
             </button>
-            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-2 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent" title="반다이 아메리카(BNTCA) 공식 달러 기준">
+            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent text-[11px] sm:text-xs" title="반다이 아메리카(BNTCA) 공식 달러 기준">
               USD
             </button>
           </div>
 
           <!-- OS-Auto Dark / Light Theme Toggle -->
-          <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0" title="다크 모드 / 라이트 모드 전환">
+          <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme()" class="px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all shrink-0" title="다크 모드 / 라이트 모드 전환">
             <span id="theme-toggle-icon" class="gs-accent-text flex items-center">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </span>
@@ -426,15 +604,15 @@ html.theme-light #logo-brand-img {
           <!-- Modern Google Login & User Profile Dropdown -->
           <div id="user-auth-container" class="relative shrink-0">
             <!-- 1. Logged-out State: Refined Brand Google Login Button -->
-            <button id="btn-login" onclick="window.handleLoginClick()" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-[#d4af6a] hover:bg-[#e0bf7e] text-[#11100c] text-xs font-bold shadow-sm border border-[#d4af6a]/60 transition-all flex items-center gap-1.5">
+            <button id="btn-login" onclick="window.handleLoginClick()" class="px-2 sm:px-3.5 py-1.5 rounded-xl bg-[#d4af6a] hover:bg-[#e0bf7e] text-[#11100c] text-[11px] sm:text-xs font-bold shadow-sm border border-[#d4af6a]/60 transition-all flex items-center gap-1 sm:gap-1.5">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
               <span id="btn-login-text" class="whitespace-nowrap">Google 로그인</span>
             </button>
 
             <!-- 2. Logged-in State: Profile Button -->
-            <button id="user-profile-btn" onclick="window.toggleUserMenu(event)" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 shadow-md transition-all cursor-pointer">
+            <button id="user-profile-btn" onclick="window.toggleUserMenu(event)" class="hidden items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 shadow-md transition-all cursor-pointer">
               <img id="user-avatar" src="" class="w-5 h-5 rounded-full object-cover border border-cyan-400">
-              <span id="user-display-name" class="text-xs font-semibold text-slate-200 truncate max-w-[90px]"></span>
+              <span id="user-display-name" class="text-xs font-semibold text-slate-200 truncate max-w-[56px] sm:max-w-[90px]"></span>
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
@@ -534,25 +712,25 @@ html.theme-light #logo-brand-img {
 
           <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-            <span class="text-slate-400" id="header-label-backlog">새것(미개봉):</span>
-            <span class="text-cyan-400 font-bold" id="header-backlog-count">0 박스</span>
+            <span class="text-slate-400" id="header-label-backlog">새제품:</span>
+            <span class="text-cyan-400 font-bold" id="header-backlog-count">0 개</span>
           </div>
 
           <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            <span class="text-slate-400" id="header-label-inprogress">조립중/부품:</span>
+            <span class="text-slate-400" id="header-label-inprogress">조립중:</span>
             <span class="text-amber-400 font-bold" id="header-inprogress-count">0 개</span>
           </div>
 
           <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span class="text-slate-400" id="header-label-built">조립완료:</span>
+            <span class="text-slate-400" id="header-label-built">완성:</span>
             <span class="text-emerald-400 font-bold" id="header-built-count">0 개</span>
           </div>
 
           <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 shadow-sm shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
-            <span class="text-slate-400" id="header-label-value">미개봉 가치:</span>
+            <span class="text-slate-400" id="header-label-value">새제품 가치:</span>
             <span class="text-yellow-400 font-bold font-mono" id="header-total-value">₩0</span>
         </div>
       </div>
@@ -568,13 +746,13 @@ html.theme-light #logo-brand-img {
           전체 탐색
         </button>
         <button id="nav-tab-backlog" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
-          새것 · 미개봉
+          새제품
         </button>
         <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
-          조립 중
+          조립중
         </button>
         <button id="nav-tab-built" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
-          조립 완료
+          완성
         </button>
         <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
           위시리스트
@@ -836,7 +1014,7 @@ html.theme-light #logo-brand-img {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="btn-export-stat-card" type="button" onclick="window.downloadStatCardPNG()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold border border-amber-400/40 transition-all flex items-center gap-1.5 shadow-sm">
-            <span>🖼️ 프라탑 스탯 카드 저장 (PNG)</span>
+            <span>🖼️ 컬렉션 스탯 카드 저장 (PNG)</span>
           </button>
           <button id="btn-export-csv" type="button" onclick="window.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-bold border border-emerald-500/40 transition-all flex items-center gap-1.5 shadow-sm">
             <span>📊 내 소장 목록 엑셀(CSV) 다운로드</span>

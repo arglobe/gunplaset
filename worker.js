@@ -513,6 +513,59 @@ function sanitizeText(val, maxLen) {
   return val.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim().slice(0, maxLen);
 }
 
+const COLLECTION_KIT_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+const FORBIDDEN_COLLECTION_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeCollectionObject(rawObj) {
+  const clean = Object.create(null);
+  let totalOwned = 0;
+  let wishlistCount = 0;
+  if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
+    return { clean, totalOwned, wishlistCount };
+  }
+  for (const k of Object.keys(rawObj)) {
+    if (!Object.prototype.hasOwnProperty.call(rawObj, k)) continue;
+    if (!COLLECTION_KIT_ID_RE.test(k) || FORBIDDEN_COLLECTION_KEYS.has(k)) continue;
+    const item = rawObj[k];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+
+    const toClampedInt = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return 0;
+      const i = Math.floor(n);
+      return i < 0 ? 0 : (i > 999 ? 999 : i);
+    };
+
+    const b = toClampedInt(item.backlog);
+    const p = toClampedInt(item.inProgress);
+    const u = toClampedInt(item.built);
+    const wishlist = item.wishlist === true;
+    const notes = sanitizeText(typeof item.notes === 'string' ? item.notes : '', 500);
+    const cpNum = (item.customPrice !== null && item.customPrice !== undefined && item.customPrice !== '')
+      ? Number(item.customPrice)
+      : null;
+    const customPrice = (cpNum !== null && Number.isFinite(cpNum) && cpNum > 0)
+      ? Math.round(cpNum * 100) / 100
+      : null;
+
+    if (b === 0 && p === 0 && u === 0 && !wishlist && !notes && customPrice === null) {
+      continue;
+    }
+
+    clean[k] = {
+      backlog: b,
+      inProgress: p,
+      built: u,
+      wishlist,
+      notes,
+      customPrice
+    };
+    totalOwned += (b + p + u);
+    if (wishlist) wishlistCount++;
+  }
+  return { clean, totalOwned, wishlistCount };
+}
+
 function escapeCsvCell(val) {
   let str = val === null || val === undefined ? '' : String(val);
   str = str.replace(/\r\n|\r|\n/g, ' ');
@@ -825,9 +878,14 @@ export default {
           'SELECT collection_data, total_owned_count, wishlist_count, updated_at FROM user_collections WHERE user_id = ?'
         ).bind(verifiedUser.userId).first();
 
-        let parsed = {};
+        let parsed = Object.create(null);
         if (row && row.collection_data) {
-          try { parsed = JSON.parse(row.collection_data); } catch (_) { parsed = {}; }
+          try {
+            const rawParsed = JSON.parse(row.collection_data);
+            parsed = sanitizeCollectionObject(rawParsed).clean;
+          } catch (_) {
+            parsed = Object.create(null);
+          }
         }
 
         return jsonResponse(request, {
@@ -851,43 +909,34 @@ export default {
       }
 
       if (!env || !env.DB) {
-        return jsonResponse(request, { success: true, mode: 'local_only' });
+        return jsonResponse(request, { success: true, mode: 'local_only', updatedAt: new Date().toISOString() });
       }
 
       try {
         await ensureSchema(env.DB);
         const body = await readJsonWithLimit(request, 262144); // 256 KB cap
-        const collection = (body.collection && typeof body.collection === 'object' && !Array.isArray(body.collection)) ? body.collection : {};
-        const collectionJson = JSON.stringify(collection);
-
-        let totalOwned = 0;
-        let wishlistCount = 0;
-        for (const k of Object.keys(collection)) {
-          if (!Object.prototype.hasOwnProperty.call(collection, k)) continue;
-          const item = collection[k];
-          if (item && typeof item === 'object') {
-            const b = Number.isInteger(item.backlog) && item.backlog > 0 ? Math.min(item.backlog, 999) : 0;
-            const p = Number.isInteger(item.inProgress) && item.inProgress > 0 ? Math.min(item.inProgress, 999) : 0;
-            const u = Number.isInteger(item.built) && item.built > 0 ? Math.min(item.built, 999) : 0;
-            totalOwned += (b + p + u);
-            if (item.wishlist === true) wishlistCount++;
-          }
+        if (!body || typeof body.collection !== 'object' || body.collection === null || Array.isArray(body.collection)) {
+          return jsonResponse(request, { error: 'Invalid collection payload' }, 400);
         }
+        const rawCollection = body.collection;
+        const { clean, totalOwned, wishlistCount } = sanitizeCollectionObject(rawCollection);
+        const collectionJson = JSON.stringify(clean);
+        const updatedAt = new Date().toISOString();
 
         await env.DB.batch([
           env.DB.prepare('INSERT OR IGNORE INTO users (user_id, email) VALUES (?, ?)').bind(verifiedUser.userId, verifiedUser.email),
           env.DB.prepare(`
             INSERT INTO user_collections (user_id, collection_data, total_owned_count, wishlist_count, updated_at)
-            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(user_id) DO UPDATE SET
               collection_data = excluded.collection_data,
               total_owned_count = excluded.total_owned_count,
               wishlist_count = excluded.wishlist_count,
-              updated_at = CURRENT_TIMESTAMP
-          `).bind(verifiedUser.userId, collectionJson, totalOwned, wishlistCount)
+              updated_at = excluded.updated_at
+          `).bind(verifiedUser.userId, collectionJson, totalOwned, wishlistCount, updatedAt)
         ]);
 
-        return jsonResponse(request, { success: true, totalOwned, wishlistCount });
+        return jsonResponse(request, { success: true, totalOwned, wishlistCount, updatedAt });
       } catch (e) {
         if (e && e.message === 'PAYLOAD_TOO_LARGE') {
           return jsonResponse(request, { error: 'Payload Too Large' }, 413);

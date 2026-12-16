@@ -700,6 +700,34 @@ $utf8NoBomId = New-Object System.Text.UTF8Encoding($false)
 
 Write-Output "✅ 100% Gate 10 Passed: $($handlerCalls.Count) inline handlers verified, 0 .assetsignore conflicts, 0 secret leaks, BUILD_ID=$buildId stamped into index.html & sw.js."
 
+# ==============================================================================
+# 🛡️ GATE 13: UI TERMINOLOGY STANDARDIZATION & 1-CHAR CARD LABEL GUARD
+# ==============================================================================
+Write-Output "🔍 Running Gate 13: UI slang prohibition & 3-cell card label abbreviation guard..."
+$uiSourceCombined = $headerContent + "`n" + $footerContent
+$gate13Violations = @()
+
+if ($uiSourceCombined -match '프라탑|積みプラ') {
+    $slangHits = [regex]::Matches($uiSourceCombined, '프라탑|積みプラ') | ForEach-Object { $_.Value } | Select-Object -Unique
+    $gate13Violations += "Prohibited slang detected in UI source: $($slangHits -join ', ')"
+}
+if ($uiSourceCombined -match '새것\(미개봉\)|조립중/부품') {
+    $legacyHits = [regex]::Matches($uiSourceCombined, '새것\(미개봉\)|조립중/부품') | ForEach-Object { $_.Value } | Select-Object -Unique
+    $gate13Violations += "Legacy non-standard terminology detected in UI source: $($legacyHits -join ', ')"
+}
+$abbrLabelPattern = '(?:lbl[BPU]|qty(?:Backlog|InProgress|Built)|card(?:Backlog|InProgress|Built)|modal(?:Backlog|InProgress|Built))\s*[:=][^\r\n;]*[''"](?:새|중|완|未|中|完)[''"]'
+$abbrMatches = [regex]::Matches($uiSourceCombined, $abbrLabelPattern)
+if ($abbrMatches.Count -gt 0) {
+    $abbrVals = $abbrMatches | ForEach-Object { $_.Value.Trim() } | Select-Object -Unique
+    $gate13Violations += "1-char abbreviated card label(s) hardcoded: $($abbrVals -join ' | ')"
+}
+
+if ($gate13Violations.Count -gt 0) {
+    Write-Error "🚨 BUILD REJECTED (Gate 13): UI terminology / card label standard violation!`n$($gate13Violations -join "`n")"
+    exit 1
+}
+Write-Output "✅ 100% Gate 13 (UI Terminology & Card Label Guard) Passed: 0 slang ('프라탑'/'積みプラ'), 0 legacy terms, 0 1-char card abbreviations."
+
 if ($fullHtml.Length -lt 3500000) {
     Write-Error "🚨 BUILD REJECTED: Generated index.html size ($($fullHtml.Length) bytes) is below 3.5MB safety threshold!"
     exit 1

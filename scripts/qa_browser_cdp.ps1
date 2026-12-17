@@ -762,6 +762,92 @@ try {
     $mgv = $mgRes.result.result.value
     $results.checks += [ordered]@{ id = "P1-11_MODAL_GALLERY_SCROLL_AND_MEMO"; pass = [bool]$mgv.pass; detail = $mgv.detail }
 
+    # 10. Official Price Integrity (526 Track 2) & Zero-Price Bottom Sort Check (P1-12)
+    $priceSortQaJs = @'
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const fails = [];
+
+  // 1. #4426 (official ¥11,000 / ₩120,000)
+  window.setCurrency('KRW');
+  window.openKitModal('4426');
+  await sleep(70);
+  const b4426 = document.getElementById('modal-body')?.textContent || '';
+  if (!b4426.includes('120,000') || !b4426.includes('11,000')) {
+    fails.push('#4426 expected 120,000 & 11,000 in modal');
+  }
+
+  // 2. #128 (authentic ¥1,760 / ₩19,200 preserved)
+  window.openKitModal('128');
+  await sleep(70);
+  const b128 = document.getElementById('modal-body')?.textContent || '';
+  if (!b128.includes('19,200') || !b128.includes('1,760')) {
+    fails.push('#128 authentic 19,200 & 1,760 missing');
+  }
+
+  // 3. #3495 (unresolved zero-isolated kit across 3 languages)
+  window.openKitModal('3495');
+  await sleep(70);
+  const b3495Kr = document.getElementById('modal-body')?.textContent || '';
+  if (!b3495Kr.includes('공식가 미확인') || b3495Kr.includes('NaN') || b3495Kr.includes('19,200')) {
+    fails.push('#3495 KRW zero display invalid');
+  }
+  window.setCurrency('JPY');
+  await sleep(60);
+  const b3495Jp = document.getElementById('modal-body')?.textContent || '';
+  if (!b3495Jp.includes('公式価格未掲載') || b3495Jp.includes('NaN') || b3495Jp.includes('1,760')) {
+    fails.push('#3495 JPY zero display invalid');
+  }
+  window.setCurrency('USD');
+  await sleep(60);
+  const b3495Us = document.getElementById('modal-body')?.textContent || '';
+  if (!b3495Us.includes('Price Unlisted') || b3495Us.includes('NaN')) {
+    fails.push('#3495 USD zero display invalid');
+  }
+  window.setCurrency('KRW');
+  window.closeKitModal();
+  await sleep(60);
+
+  // 4. msrp_asc sort must push 0-price/unlisted kits to the bottom (first card must have msrp_jpy > 0)
+  if (typeof window.switchMainCategory === 'function') window.switchMainCategory('all');
+  const sortSel = document.getElementById('sort-by');
+  let firstAscId = '';
+  let firstAscPrice = 0;
+  if (sortSel) {
+    sortSel.value = 'msrp_asc';
+    sortSel.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(160);
+    const firstCard = document.querySelector('#kits-grid [data-kit-id]');
+    firstAscId = firstCard ? (firstCard.getAttribute('data-kit-id') || '') : '';
+    const firstTxt = firstCard ? (firstCard.textContent || '') : '';
+    const firstKit = (window.GUNPLA_MASTER_DATA || []).find(k => String(k.id) === firstAscId);
+    firstAscPrice = firstKit ? Number(firstKit.msrp_jpy || firstKit.yenTaxIn || 0) : 0;
+    if (!firstCard || firstAscPrice <= 0 || firstTxt.includes('공식가 미확인') || firstTxt.includes('비매품')) {
+      fails.push('msrp_asc first card is zero/unlisted: #' + firstAscId + ' (msrp_jpy=' + firstAscPrice + ')');
+    }
+    // Restore default view
+    sortSel.value = 'release_desc';
+    sortSel.dispatchEvent(new Event('change', { bubbles: true }));
+    if (typeof window.switchMainCategory === 'function') window.switchMainCategory('gunpla');
+    await sleep(120);
+  } else {
+    fails.push('missing #sort-by');
+  }
+
+  return {
+    pass: fails.length === 0,
+    detail: fails.length === 0
+      ? ('#4426=120000/11000, #128=19200/1760, #3495=3lang-unlisted(0 NaN/19200), msrp_asc_top1=#' + firstAscId + '(¥' + firstAscPrice + '>0)')
+      : fails.join('; ')
+  };
+})();
+'@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $priceSortQaJs; returnByValue = $true; awaitPromise = $true }
+    $psRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $psv = $psRes.result.result.value
+    $results.checks += [ordered]@{ id = "P1-12_PRICE_INTEGRITY_AND_ZERO_SORT"; pass = [bool]$psv.pass; detail = $psv.detail }
+
     if ($CaptureScreenshots) {
         Send-Cdp $ws $cmdId "Page.captureScreenshot" @{ format = "png" }
         $shotPc = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)

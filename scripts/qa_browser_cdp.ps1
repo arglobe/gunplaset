@@ -745,13 +745,47 @@ try {
   const main1006 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
   if (!main1006.endsWith('1000100813_1.jpg')) fails.push('#1006 main img != 1000100813_1.jpg: ' + main1006);
 
+  // 7. Permanent Regression Guard (P-Bandai 111 cover promotions, 5 ClubG flags, #4516/#4361 & Group B blindspot)
+  window.openKitModal('2467');
+  await sleep(60);
+  const main2467 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  const body2467 = document.getElementById('modal-body')?.textContent || '';
+  if (!main2467.endsWith('1000183863_2.jpg')) fails.push('#2467 main img != 1000183863_2.jpg: ' + main2467);
+  if (!body2467.includes('한정판/클럽G')) fails.push('#2467 modal missing 한정판/클럽G edition');
+
+  window.openKitModal('4516');
+  await sleep(60);
+  const main4516 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  const t4516 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
+  const hasBox4516 = t4516.some(b => b.textContent.trim().includes('BOX'));
+  if (main4516 !== 'images/4516_main_pair.jpg') fails.push('#4516 main img != images/4516_main_pair.jpg: ' + main4516);
+  if (!hasBox4516) fails.push('#4516 missing BOX badge');
+
+  window.openKitModal('4361');
+  await sleep(60);
+  const main4361 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  const t4361 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
+  const hasBad4361 = t4361.some(b => (b.querySelector('img')?.getAttribute('src') || '').includes('s20_4361_5'));
+  if (main4361 !== 'images/s20_4361_0.jpg') fails.push('#4361 main img != images/s20_4361_0.jpg: ' + main4361);
+  if (t4361.length !== 4 || hasBad4361) fails.push('#4361 gallery invalid (len=' + t4361.length + ', has5=' + hasBad4361 + ')');
+
+  window.openKitModal('4472');
+  await sleep(60);
+  const main4472 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  if (!main4472.endsWith('190_4520_s_5x5tci8n5wzb1yaj7vig5ebyjwnf.jpg')) fails.push('#4472 main img mismatch: ' + main4472);
+
+  window.openKitModal('4505');
+  await sleep(60);
+  const main4505 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  if (!main4505.endsWith('1000180983_8.jpg')) fails.push('#4505 main img != 1000180983_8.jpg: ' + main4505);
+
   window.closeKitModal();
   await sleep(60);
 
   return {
     pass: fails.length === 0,
     detail: fails.length === 0
-      ? ('kit=#' + targetId + '(' + expectedLen + 'cuts), scroll(' + scrollBefore + '->click:' + scrollAfterClick + '->rerender:' + scrollAfterRerender + '), counter=' + counterAfterClick + '->wrap:' + counterAfterWrap + ', memoPreserved=true, fyiBoxAudit=' + checkedFyiKits + 'kits/0bad, reported4=(#615:6,#824:4,#4503:6+BOX+115200,#1006:_1.jpg)')
+      ? ('kit=#' + targetId + '(' + expectedLen + 'cuts), scroll(' + scrollBefore + '->click:' + scrollAfterClick + '->rerender:' + scrollAfterRerender + '), counter=' + counterAfterClick + '->wrap:' + counterAfterWrap + ', memoPreserved=true, fyiBoxAudit=' + checkedFyiKits + 'kits/0bad, reported4=(#615:6,#824:4,#4503:6+BOX+115200,#1006:_1.jpg), reg5=(#2467:PB+_2,#4516:pair+BOX,#4361:4cuts,#4472:190_4520,#4505:_8)')
       : fails.join('; ')
   };
 })();

@@ -61,7 +61,15 @@ foreach ($row in $table2) {
 
 $priceContent = [System.IO.File]::ReadAllText($priceDbPath, [System.Text.Encoding]::UTF8)
 $prefix = "window.KIT_PRICE_DB = "
-$rawPriceJson = $priceContent.Substring($prefix.Length).TrimEnd("`r`n; ")
+if (-not $priceContent.TrimStart().StartsWith($prefix)) {
+    Write-Error "🚨 BUILD REJECTED: kit_price_db.js must start with 'window.KIT_PRICE_DB = '!"
+    exit 1
+}
+if ($priceContent -match '(?i)<script|</script|javascript:|onerror\s*=|onload\s*=|data:') {
+    Write-Error "🚨 BUILD REJECTED: Prohibited script/URI/event-handler pattern detected in kit_price_db.js!"
+    exit 1
+}
+$rawPriceJson = $priceContent.TrimStart().Substring($prefix.Length).TrimEnd("`r`n; ")
 $livePriceObj = $rawPriceJson | ConvertFrom-Json
 
 $mismatchCount = 0
@@ -110,6 +118,64 @@ try {
     Write-Error "🚨 BUILD REJECTED: master_kits.json is not valid JSON! Error: $_"
     exit 1
 }
+
+# 🛡️ Master Audit Price Verification (1:1 Cross-Gate: kit_price_db.js <-> master_kits.json yenTaxIn)
+$mkYenMap = @{}
+$priceDbCrossViolations = @()
+foreach ($k in $kitsObj) {
+    $kId = [string]$k.id
+    if (-not ($k.yenTaxIn -is [int] -or $k.yenTaxIn -is [long])) {
+        $priceDbCrossViolations += "#${kId}: master_kits.json yenTaxIn is not a strict integer ($($k.yenTaxIn))"
+        continue
+    }
+    $mYenVal = [int64]$k.yenTaxIn
+    if ($mYenVal -lt 0) {
+        $priceDbCrossViolations += "#${kId}: master_kits.json has negative yenTaxIn ($mYenVal)"
+        continue
+    }
+    $mkYenMap[$kId] = $mYenVal
+}
+$livePriceProps = @($livePriceObj.PSObject.Properties)
+foreach ($pProp in $livePriceProps) {
+    $priceKitId = [string]$pProp.Name
+    if (-not ($priceKitId -match '^\d+$')) {
+        $priceDbCrossViolations += "'${priceKitId}': non-numeric key in kit_price_db.js"
+        continue
+    }
+    if (-not ($pProp.Value -is [int] -or $pProp.Value -is [long])) {
+        $priceDbCrossViolations += "#${priceKitId}: kit_price_db.js value is not a strict integer ($($pProp.Value))"
+        continue
+    }
+    $pVal = [int64]$pProp.Value
+    if ($pVal -lt 0) {
+        $priceDbCrossViolations += "#${priceKitId}: negative price ($pVal) prohibited in kit_price_db.js"
+        continue
+    }
+    if (-not $mkYenMap.ContainsKey($priceKitId)) {
+        $priceDbCrossViolations += "#${priceKitId}: orphan key in kit_price_db.js (not in master_kits.json)"
+    } else {
+        $mYen = $mkYenMap[$priceKitId]
+        if ($pVal -ne $mYen) {
+            $priceDbCrossViolations += "#${priceKitId}: kit_price_db.js ($pVal) != master_kits.json yenTaxIn ($mYen)"
+        } elseif ($mYen -eq 0 -and $priceKitId -ne '1101') {
+            $priceDbCrossViolations += "#${priceKitId}: unverified zero-yen kit must not exist in kit_price_db.js (db=$pVal, master=$mYen)"
+        }
+    }
+}
+foreach ($k in $kitsObj) {
+    $kId = [string]$k.id
+    if (-not $mkYenMap.ContainsKey($kId)) { continue }
+    $mYen = $mkYenMap[$kId]
+    if ($mYen -gt 0 -and $null -eq $livePriceObj.PSObject.Properties[$kId]) {
+        $priceDbCrossViolations += "#${kId}: master_kits.json yenTaxIn=$mYen (>0) missing in kit_price_db.js"
+    }
+}
+if ($priceDbCrossViolations.Count -gt 0) {
+    $previewPrice = ($priceDbCrossViolations | Select-Object -First 20) -join "`n"
+    Write-Error "🚨 BUILD REJECTED: $($priceDbCrossViolations.Count) kit_price_db.js <-> master_kits.json (yenTaxIn) cross-mismatch(es) detected!`n$previewPrice"
+    exit 1
+}
+Write-Output "✅ 100% Price DB <-> Master Catalog (yenTaxIn) 1:1 Cross-Gate Passed: $($livePriceProps.Count) keys verified against $($kitsObj.Count) kits (0 mismatches, 0 missing, 0 type/sign/unverified violations)."
 
 # ==============================================================================
 # 🛡️ MASTER CATALOG 3-LANGUAGE AIR-GAP & LOCALIZATION GATE
@@ -254,6 +320,9 @@ foreach ($lang in @('KRW', 'JPY', 'USD')) {
                 }
                 if ($mkRef.isVerifiedKrw -and $mkRef.krw -and $item.krw -ne $mkRef.krw) {
                     $priceCrossViolations += "$lang - $($m.Name) #$kIdStr ($($item.name)): Radar krw=$($item.krw) != Master krw=$($mkRef.krw)"
+                }
+                if ((-not $mkRef.isVerifiedKrw) -and $item.krw -and [int]$item.krw -gt 0) {
+                    $priceCrossViolations += "$lang - $($m.Name) #$kIdStr ($($item.name)): Master isVerifiedKrw=false but Radar still has stale krw=$($item.krw) (must be null)"
                 }
             }
             # 2. Strict Provenance Mandate: Strict URI parsing (HTTPS + exact host or subdomain match)

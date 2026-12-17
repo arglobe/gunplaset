@@ -60,37 +60,69 @@
 
 :root {
   --font-sans: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  --bg-main: #090b10;
-  --bg-surface: #11141c;
-  --bg-surface-2: #1a1f2b;
-  --bg-card: #11141c;
-  --bg-card-hover: #1a1f2b;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
+  /* V5 4-Tier Titanium Obsidian Elevation */
+  --bg-canvas: #07090e;
+  --bg-main: #07090e;
+  --bg-nav: #0d111a;
+  --bg-elev-1: #121722;
+  --bg-surface: #121722;
+  --bg-card: #121722;
+  --bg-elev-2: #181f2e;
+  --bg-surface-2: #181f2e;
+  --bg-elev-3: #20293d;
+  --bg-card-hover: #20293d;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.42);
   --text-main: #f3f5f8;
-  --text-muted: #949db2;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  /* Single Brand Accent: Titanium Gold */
   --accent-primary: #d4af6a;
+  --accent-hover: #e5c484;
   --accent-on: #11100c;
-  --accent-soft: rgba(212, 175, 106, 0.14);
-  --accent-line: rgba(212, 175, 106, 0.4);
-  --accent-cyan: #d4af6a;
+  --accent-soft: rgba(212, 175, 106, 0.16);
+  --accent-text-soft: #f3d9a4;
+  --accent-line: rgba(212, 175, 106, 0.50);
+  --accent-shadow: rgba(212, 175, 106, 0.28);
 }
 
 html.theme-light {
+  --bg-canvas: #e2e8f0;
   --bg-main: #e2e8f0;
+  --bg-nav: rgba(255, 255, 255, 0.98);
+  --bg-elev-1: #ffffff;
   --bg-surface: #ffffff;
-  --bg-surface-2: #e2e8f0;
   --bg-card: #ffffff;
+  --bg-elev-2: #f1f5f9;
+  --bg-surface-2: #f1f5f9;
+  --bg-elev-3: #e2e8f0;
   --bg-card-hover: #f8fafc;
+  --border-subtle: #e2e8f0;
+  --border-default: #cbd5e1;
   --border-color: #cbd5e1;
   --border-strong: #94a3b8;
+  --highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.07);
   --text-main: #0f172a;
+  --text-secondary: #334155;
   --text-muted: #475569;
+  /* Single Brand Accent: Royal Blue */
   --accent-primary: #1d4ed8;
+  --accent-hover: #1e40af;
   --accent-on: #ffffff;
-  --accent-soft: rgba(29, 78, 216, 0.12);
-  --accent-line: rgba(29, 78, 216, 0.38);
-  --accent-cyan: #1d4ed8;
+  --accent-soft: rgba(29, 78, 216, 0.10);
+  --accent-text-soft: #1d4ed8;
+  --accent-line: rgba(29, 78, 216, 0.42);
+  --accent-shadow: rgba(29, 78, 216, 0.22);
+}
+
+::selection {
+  background-color: var(--accent-primary);
+  color: var(--accent-on);
 }
 
 body {
@@ -118,6 +150,7 @@ body {
 }
 #kits-grid h3,
 #radar-list-container .font-bold.text-white,
+#radar-list-container .gs-radar-row-title,
 #radar-list-container .font-extrabold {
   font-size: 15px !important;
   line-height: 1.4 !important;
@@ -131,18 +164,31 @@ body {
 }
 .gs-pill-active {
   background-color: var(--accent-soft) !important;
-  color: var(--accent-primary) !important;
+  color: var(--accent-text-soft) !important;
   border-color: var(--accent-line) !important;
   font-weight: 700 !important;
 }
 
 .gs-surface {
-  background-color: var(--bg-surface) !important;
-  border-color: var(--border-color) !important;
+  background-color: var(--bg-elev-1) !important;
+  border-color: var(--border-default) !important;
   color: var(--text-main);
+  box-shadow: var(--highlight-top), var(--shadow-card);
 }
 .gs-surface-2 {
-  background-color: var(--bg-surface-2) !important;
+  background-color: var(--bg-elev-2) !important;
+  border-color: var(--border-default) !important;
+}
+.gs-header {
+  background-color: rgba(18, 23, 34, 0.94);
+  border-bottom: 1px solid var(--border-default);
+}
+.gs-nav-bar {
+  background-color: var(--bg-nav);
+  border-bottom: 1px solid var(--border-default);
+}
+.gs-popover {
+  background-color: var(--bg-elev-3) !important;
   border-color: var(--border-strong) !important;
 }
 @media (min-width: 1024px) {
@@ -155,9 +201,36 @@ body {
 .gs-accent-btn {
   background-color: var(--accent-primary) !important;
   color: var(--accent-on) !important;
+  border: 1px solid var(--accent-hover) !important;
+  font-weight: 800;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+.gs-accent-btn:hover {
+  background-color: var(--accent-hover) !important;
+}
+.gs-accent-btn:focus-visible {
+  outline: 2px solid var(--accent-text-soft);
+  outline-offset: 2px;
 }
 .gs-accent-text { color: var(--accent-primary) !important; }
 .gs-muted-text { color: var(--text-muted) !important; }
+.gs-brand-border { border-color: var(--accent-line) !important; }
+.gs-brand-icon-box {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+  color: var(--accent-on);
+  box-shadow: 0 8px 20px var(--accent-shadow);
+}
+.gs-brand-badge {
+  background-color: var(--bg-elev-3);
+  color: var(--accent-primary);
+  border: 1px solid var(--border-default);
+}
+.gs-toast {
+  background-color: var(--bg-elev-3);
+  border-color: var(--accent-line);
+  color: var(--accent-text-soft);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 18px var(--accent-shadow);
+}
 
 /* Museum Gallery Light Mode Overrides (High-Contrast Clear Section Separation) */
 html.theme-light header,
@@ -195,17 +268,14 @@ html.theme-light .bg-\[\#0c111e\] {
 html.theme-light .bg-slate-900,
 html.theme-light .bg-slate-900\/95,
 html.theme-light .bg-slate-900\/90,
-html.theme-light .bg-slate-900\/80,
-html.theme-light #radar-summary-container > div {
+html.theme-light .bg-slate-900\/80 {
   background-color: #f1f5f9 !important;
   background-image: none !important;
 }
 html.theme-light .bg-slate-800,
 html.theme-light .bg-slate-800\/80,
 html.theme-light .bg-slate-800\/70,
-html.theme-light .bg-emerald-950\/50,
-html.theme-light .bg-pink-950,
-html.theme-light .bg-cyan-950 {
+html.theme-light .bg-pink-950 {
   background-color: #e2e8f0 !important;
   background-image: none !important;
 }
@@ -319,9 +389,22 @@ html.theme-light .card-owned {
   border: 2px solid #1d4ed8 !important;
   box-shadow: 0 6px 20px rgba(29, 78, 216, 0.14) !important;
 }
-html.theme-light #btn-login,
-html.theme-light .cat-active-keep-white {
+html.theme-light #btn-login {
   color: #ffffff !important;
+}
+html.theme-light .gs-accent-btn:focus-visible {
+  outline-color: #1d4ed8;
+}
+html.theme-light .gs-brand-badge {
+  background-color: #e2e8f0 !important;
+  color: #1d4ed8 !important;
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .gs-toast {
+  background-color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
 }
 html.theme-light #logo-brand-img {
   filter: invert(1) hue-rotate(180deg) contrast(1.1);
@@ -339,26 +422,419 @@ html.theme-light #logo-brand-img {
 }
 
 .card-unowned {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  background: var(--bg-elev-1);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--highlight-top), var(--shadow-card);
 }
 .card-unowned:hover {
-  background: var(--bg-surface-2);
+  background: var(--bg-elev-3);
   border-color: var(--accent-line);
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 12px 28px rgba(0, 0, 0, 0.50);
 }
 
 .card-owned {
-  background: linear-gradient(180deg, rgba(212, 175, 106, 0.12) 0%, #11141c 100%);
+  background: linear-gradient(180deg, rgba(212, 175, 106, 0.15) 0%, #121722 100%);
   border: 2px solid #d4af6a;
-  box-shadow: 0 0 18px rgba(212, 175, 106, 0.22), 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 0 rgba(229, 196, 132, 0.30), 0 0 20px rgba(212, 175, 106, 0.20), 0 8px 24px rgba(0, 0, 0, 0.48);
   transform: scale(1.005);
 }
 .card-owned:hover {
   border-color: #e5c484;
   transform: translateY(-2px) scale(1.01);
+}
+
+.gs-kit-thumb {
+  background: linear-gradient(180deg, #1a2233 0%, #101520 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   V5 Navigation Bar, Scroll Hints, Segmented Controls, Radar & Input Grammar
+   ========================================================================== */
+.gs-nav-scroll-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.gs-nav-scroller {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.gs-nav-scroller::-webkit-scrollbar {
+  display: none;
+}
+.gs-nav-fade-left,
+.gs-nav-fade-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 2;
+}
+.gs-nav-fade-left {
+  left: 0;
+  width: 20px;
+  background: linear-gradient(270deg, rgba(13, 17, 26, 0) 0%, #0d111a 82%);
+}
+.gs-nav-fade-right {
+  right: 0;
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  background: linear-gradient(90deg, rgba(13, 17, 26, 0) 0%, #0d111a 78%);
+}
+.gs-nav-scroll-wrap.has-overflow-left .gs-nav-fade-left {
+  opacity: 1;
+}
+.gs-nav-scroll-wrap.has-overflow-right .gs-nav-fade-right {
+  opacity: 1;
+}
+html.theme-light .gs-nav-fade-left {
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0) 0%, #ffffff 82%);
+}
+html.theme-light .gs-nav-fade-right {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #ffffff 78%);
+}
+
+.gs-nav-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  flex-shrink: 0;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+html.theme-light .gs-nav-divider {
+  background-color: #cbd5e1;
+}
+
+.gs-nav-tab {
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-elev-2);
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.gs-nav-tab:hover:not(.is-active) {
+  background-color: var(--bg-elev-3);
+  border-color: rgba(212, 175, 106, 0.35);
+  color: #f8fafc;
+}
+.gs-nav-tab.is-active {
+  background-color: var(--accent-primary) !important;
+  border-color: var(--accent-hover) !important;
+  color: var(--accent-on) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 10px var(--accent-shadow);
+}
+.gs-nav-tab:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+html.theme-light .gs-nav-tab {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.theme-light .gs-nav-tab:hover:not(.is-active) {
+  background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+html.theme-light .gs-nav-tab.is-active {
+  background-color: #1d4ed8 !important;
+  border-color: #1e40af !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(29, 78, 216, 0.22) !important;
+}
+
+/* Pattern A: Solid Segmented Controls (Category, Currency, Mobile Radar, Right Radar) */
+.gs-seg-tray {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+.gs-seg-tray.gs-seg-tray-compact {
+  padding: 2px;
+  gap: 2px;
+}
+html.theme-light .gs-seg-tray {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+}
+.gs-seg-btn {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.gs-seg-btn:hover:not(.is-active) {
+  background-color: var(--bg-elev-3);
+  border-color: rgba(212, 175, 106, 0.35);
+  color: #f8fafc;
+}
+.gs-seg-btn.is-active {
+  background-color: var(--accent-primary) !important;
+  color: var(--accent-on) !important;
+  border-color: var(--accent-hover) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 8px var(--accent-shadow);
+}
+.gs-seg-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+html.theme-light .gs-seg-btn {
+  background-color: #ffffff !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .gs-seg-btn:hover:not(.is-active) {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+html.theme-light .gs-seg-btn.is-active {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1e40af !important;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.22) !important;
+}
+.gs-seg-cnt {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  background-color: rgba(255, 255, 255, 0.07);
+  color: var(--text-muted);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.gs-seg-btn.is-active .gs-seg-cnt {
+  background-color: rgba(17, 16, 12, 0.14);
+  color: #11100c;
+}
+html.theme-light .gs-seg-cnt {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+}
+html.theme-light .gs-seg-btn.is-active .gs-seg-cnt {
+  background-color: rgba(255, 255, 255, 0.20) !important;
+  color: #ffffff !important;
+}
+
+/* Pattern B: Refinement Filter Chips */
+.gs-filter-chip {
+  background-color: var(--bg-elev-2);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.gs-filter-chip:hover:not(.gs-pill-active) {
+  background-color: var(--bg-elev-3);
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+.gs-filter-chip:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+html.theme-light .gs-filter-chip:not(.gs-pill-active) {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+html.theme-light .gs-filter-chip:hover:not(.gs-pill-active) {
+  background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+/* Radar Rows, Unified 30px Actions & Restock Badge */
+.gs-radar-row {
+  background-color: var(--bg-elev-2);
+  border-color: var(--border-subtle);
+}
+.gs-radar-row:hover {
+  border-color: var(--border-strong);
+}
+.gs-radar-row.is-wish {
+  background-color: rgba(244, 63, 94, 0.10);
+  border-color: rgba(244, 63, 94, 0.48);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.10);
+}
+html.theme-light .gs-radar-row {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+html.theme-light .gs-radar-row:hover {
+  border-color: #94a3b8 !important;
+}
+html.theme-light .gs-radar-row.is-wish {
+  background-color: #fff1f2 !important;
+  border-color: #fda4af !important;
+  box-shadow: none !important;
+}
+.gs-radar-row-title {
+  color: var(--text-main);
+  transition: color 0.18s ease;
+}
+.gs-radar-row.is-wish .gs-radar-row-title {
+  color: #fda4af;
+}
+html.theme-light .gs-radar-row.is-wish .gs-radar-row-title {
+  color: #be123c !important;
+}
+.gs-radar-row:hover .gs-radar-row-title {
+  color: var(--accent-primary) !important;
+}
+
+.gs-radar-action {
+  height: 30px;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.gs-radar-btn {
+  background-color: var(--bg-elev-2);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+.gs-radar-btn:hover {
+  background-color: var(--bg-elev-3);
+  border-color: var(--accent-line);
+  color: var(--accent-primary);
+}
+.gs-radar-action:focus-visible,
+.gs-radar-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+html.theme-light .gs-radar-btn {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html.theme-light .gs-radar-btn:hover {
+  background-color: #f8fafc !important;
+  border-color: #1d4ed8 !important;
+  color: #1d4ed8 !important;
+}
+.gs-radar-wish-active {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  border: 1px solid rgba(244, 63, 94, 0.50) !important;
+  color: #fda4af !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+html.theme-light .gs-radar-wish-active {
+  background-color: #fff1f2 !important;
+  border-color: #fda4af !important;
+  color: #be123c !important;
+}
+.gs-radar-soldout {
+  background-color: var(--bg-elev-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  opacity: 0.78;
+  cursor: default;
+}
+html.theme-light .gs-radar-soldout {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+}
+.gs-restock-badge {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(16, 185, 129, 0.38) !important;
+}
+html.theme-light .gs-restock-badge {
+  background-color: #ecfdf5 !important;
+  color: #047857 !important;
+  border-color: #6ee7b7 !important;
+}
+
+/* Unified Input & Select Control */
+.gs-input-control {
+  background-color: var(--bg-elev-2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: var(--text-main) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.gs-input-control:hover {
+  border-color: var(--border-strong) !important;
+}
+.gs-input-control:focus {
+  outline: none !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft) !important;
+}
+html.theme-light .gs-input-control {
+  background-color: #ffffff !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+html.theme-light .gs-input-control:focus {
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12) !important;
+}
+html.theme-light .gs-accent-btn {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1e40af !important;
+}
+html.theme-light .gs-accent-btn:hover {
+  background-color: #1e40af !important;
+}
+html.theme-light .gs-pill-active {
+  background-color: rgba(29, 78, 216, 0.10) !important;
+  color: #1d4ed8 !important;
+  border-color: rgba(29, 78, 216, 0.45) !important;
+}
+html.theme-light .gs-brand-border {
+  border-color: rgba(29, 78, 216, 0.42) !important;
 }
 
 .badge-pg { background: linear-gradient(135deg, #d4af6a, #b88c3a); color: #11100c; font-weight: 800; }
@@ -403,8 +879,8 @@ html.theme-light #logo-brand-img {
   min-width: 0;
   padding: 5px 4px;
   border-radius: 10px;
-  background-color: #0c1018;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-elev-2);
+  border: 1px solid var(--border-subtle);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .gs-qty-label {
@@ -425,8 +901,8 @@ html.theme-light #logo-brand-img {
   gap: 2px;
 }
 .gs-qty-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
@@ -434,16 +910,22 @@ html.theme-light #logo-brand-img {
   font-size: 13px;
   font-weight: 800;
   line-height: 1;
-  background-color: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--bg-elev-3);
+  color: #e2e8f0;
+  border: 1px solid var(--border-default);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 .gs-qty-btn:hover:not(:disabled) {
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: #2a3650;
+  border-color: rgba(212, 175, 106, 0.45);
   color: #ffffff;
+}
+.gs-qty-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
 }
 .gs-qty-btn:disabled {
   opacity: 0.25;
@@ -506,10 +988,21 @@ html.theme-light #logo-brand-img {
   }
 }
 @media (max-width: 639px) {
+  .gs-qty-grid {
+    gap: 6px;
+  }
+  .gs-qty-cell {
+    padding: 7px 6px;
+    gap: 6px;
+    border-radius: 12px;
+  }
   .gs-qty-btn {
-    width: 28px;
-    height: 28px;
-    font-size: 15px;
+    width: clamp(32px, 8.8vw, 36px);
+    height: 34px;
+    min-height: 34px;
+    border-radius: 8px;
+    font-size: 16px;
+    touch-action: manipulation;
   }
 }
 
@@ -531,7 +1024,11 @@ html.theme-light .gs-qty-cell .gs-qty-btn {
 }
 html.theme-light .gs-qty-cell .gs-qty-btn:hover:not(:disabled) {
   background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
   color: #0f172a !important;
+}
+html.theme-light .gs-qty-cell .gs-qty-btn:disabled {
+  opacity: 0.30;
 }
 html.theme-light .gs-qty-cell.is-backlog {
   background-color: #eff6ff !important;
@@ -566,10 +1063,10 @@ html.theme-light .gs-owned-badge {
 }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+<body class="min-h-screen flex flex-col antialiased">
 
   <!-- TOP APP HEADER (Slim Single-Row Luxury Chrome) -->
-  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-4 lg:px-8 py-2.5">
+  <header class="gs-header sticky top-0 z-40 backdrop-blur-xl px-3 sm:px-4 lg:px-8 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-col gap-2">
       <div class="flex items-center justify-between gap-1.5 sm:gap-2">
         <!-- Left: GunplaSet Logo + MASTER ARCHIVE (Clean Single-Line Brand) -->
@@ -580,15 +1077,15 @@ html.theme-light .gs-owned-badge {
 
         <!-- Right: Currency Selector, Theme Toggle & Auth (Single Slim Row) -->
         <div class="flex items-center justify-end gap-1 sm:gap-2 text-xs min-w-0 shrink-0">
-          <!-- Currency Selector Tabs -->
-          <div class="flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 text-[11px] sm:text-xs font-bold font-mono shrink-0 shadow-inner">
-            <button id="curr-btn-KRW" onclick="window.setCurrency('KRW')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all border gs-pill-active text-[11px] sm:text-xs" title="반다이남코코리아 공식 등록 정가 기준">
+          <!-- Currency Selector Tabs (Pattern A: Solid Active) -->
+          <div class="gs-seg-tray gs-seg-tray-compact flex items-center text-[11px] sm:text-xs font-bold font-mono shrink-0 shadow-inner">
+            <button id="curr-btn-KRW" type="button" onclick="window.setCurrency('KRW')" aria-pressed="true" class="gs-seg-btn is-active px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs" title="반다이남코코리아 공식 등록 정가 기준">
               KRW
             </button>
-            <button id="curr-btn-JPY" onclick="window.setCurrency('JPY')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent text-[11px] sm:text-xs" title="반다이 일본 공식 엔화(MSRP) 기준">
+            <button id="curr-btn-JPY" type="button" onclick="window.setCurrency('JPY')" aria-pressed="false" class="gs-seg-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs" title="반다이 일본 공식 엔화(MSRP) 기준">
               JPY
             </button>
-            <button id="curr-btn-USD" onclick="window.setCurrency('USD')" class="px-1.5 sm:px-2.5 py-1 rounded-lg transition-all text-slate-400 hover:text-white border border-transparent text-[11px] sm:text-xs" title="반다이 아메리카(BNTCA) 공식 달러 기준">
+            <button id="curr-btn-USD" type="button" onclick="window.setCurrency('USD')" aria-pressed="false" class="gs-seg-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs" title="반다이 아메리카(BNTCA) 공식 달러 기준">
               USD
             </button>
           </div>
@@ -604,23 +1101,23 @@ html.theme-light .gs-owned-badge {
           <!-- Modern Google Login & User Profile Dropdown -->
           <div id="user-auth-container" class="relative shrink-0">
             <!-- 1. Logged-out State: Refined Brand Google Login Button -->
-            <button id="btn-login" onclick="window.handleLoginClick()" class="px-2 sm:px-3.5 py-1.5 rounded-xl bg-[#d4af6a] hover:bg-[#e0bf7e] text-[#11100c] text-[11px] sm:text-xs font-bold shadow-sm border border-[#d4af6a]/60 transition-all flex items-center gap-1 sm:gap-1.5">
+            <button id="btn-login" type="button" onclick="window.handleLoginClick()" class="gs-accent-btn px-2 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs shadow-sm flex items-center gap-1 sm:gap-1.5">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
               <span id="btn-login-text" class="whitespace-nowrap">Google 로그인</span>
             </button>
 
             <!-- 2. Logged-in State: Profile Button -->
-            <button id="user-profile-btn" onclick="window.toggleUserMenu(event)" class="hidden items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 shadow-md transition-all cursor-pointer">
-              <img id="user-avatar" src="" class="w-5 h-5 rounded-full object-cover border border-cyan-400">
+            <button id="user-profile-btn" type="button" onclick="window.toggleUserMenu(event)" class="hidden items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 shadow-md transition-all cursor-pointer">
+              <img id="user-avatar" src="" class="w-5 h-5 rounded-full object-cover border gs-brand-border">
               <span id="user-display-name" class="text-xs font-semibold text-slate-200 truncate max-w-[56px] sm:max-w-[90px]"></span>
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
 
             <!-- 3. User Dropdown Menu Card (My Page) -->
-            <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-xl p-4 z-50 text-xs">
+            <div id="user-dropdown-menu" class="gs-popover hidden absolute right-0 mt-2 w-72 rounded-2xl border shadow-2xl backdrop-blur-xl p-4 z-50 text-xs">
               <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
-                <img id="menu-user-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-cyan-400">
+                <img id="menu-user-avatar" src="" class="w-10 h-10 rounded-full object-cover border gs-brand-border">
                 <div class="overflow-hidden">
                   <div id="menu-user-name" class="font-bold text-white text-sm truncate">컬렉터</div>
                   <div id="menu-user-email" class="text-slate-400 text-[11px] truncate"></div>
@@ -638,11 +1135,11 @@ html.theme-light .gs-owned-badge {
                 </div>
                 <div class="flex justify-between items-center pt-1">
                   <span class="text-slate-400">📬 업데이트 메일:</span>
-                  <button id="menu-email-optin-btn" type="button" onclick="window.toggleEmailOptIn()" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-cyan-500/50 transition-colors">미수신 (켜기)</button>
+                  <button id="menu-email-optin-btn" type="button" onclick="window.toggleEmailOptIn()" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-[var(--accent-line)] transition-colors">미수신 (켜기)</button>
                 </div>
                 <div class="pt-1.5 flex items-center justify-between gap-2">
                   <button id="menu-supporter-note-btn" type="button" onclick="window.promptSupporterNote()" class="text-[11px] text-amber-400 hover:text-amber-300 underline font-medium">☕ 후원자 메모</button>
-                  <button onclick="window.openOnboardingModal(); window.closeUserMenu();" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline font-medium">✏️ 프로필 정보 수정</button>
+                  <button onclick="window.openOnboardingModal(); window.closeUserMenu();" class="text-[11px] gs-accent-text hover:opacity-80 underline font-medium">✏️ 프로필 정보 수정</button>
                 </div>
               </div>
 
@@ -658,7 +1155,7 @@ html.theme-light .gs-owned-badge {
                   <div class="grid grid-cols-2 gap-1.5 text-[11px]">
                     <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
                       <div class="text-[10px] text-slate-400">총 가입 회원</div>
-                      <div id="admin-stat-total" class="font-bold text-cyan-300 font-mono">- 명</div>
+                      <div id="admin-stat-total" class="font-bold gs-accent-text font-mono">- 명</div>
                     </div>
                     <div class="rounded-lg bg-slate-950/60 px-2 py-1 border border-slate-800/80">
                       <div class="text-[10px] text-slate-400">최근 7일 신규</div>
@@ -690,7 +1187,7 @@ html.theme-light .gs-owned-badge {
               </div>
 
               <div class="pt-2 mt-2 border-t border-slate-800/80 space-y-2 text-center">
-                <button id="pwa-menu-install-btn" onclick="window.triggerPwaInstall(); window.closeUserMenu();" class="w-full py-1.5 px-2 rounded-xl bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-300 font-semibold flex items-center justify-center gap-1.5 transition-all text-xs">
+                <button id="pwa-menu-install-btn" onclick="window.triggerPwaInstall(); window.closeUserMenu();" class="w-full py-1.5 px-2 rounded-xl gs-pill-active border hover:opacity-90 font-semibold flex items-center justify-center gap-1.5 transition-all text-xs">
                   <span>📲 홈 화면에 앱 설치 (PWA)</span>
                 </button>
                 <button onclick="window.handleAccountDeletion(); window.closeUserMenu();" class="w-full py-1 text-[11px] text-slate-500 hover:text-red-400 hover:bg-red-950/20 rounded-lg transition-colors flex items-center justify-center gap-1" title="계정과 모든 소장품 데이터를 영구 삭제합니다">
@@ -737,29 +1234,37 @@ html.theme-light .gs-owned-badge {
     </div>
   </header>
 
-  <!-- NAVIGATION TABS (Refined Luxury Readability, Zero Emoji) -->
-  <nav class="relative z-30 bg-slate-950/60 border-b border-slate-800 px-4 lg:px-8 py-2">
+  <!-- NAVIGATION TABS (V5 Tactile Affordance + Explore/My Collection Hierarchy + Mobile Scroll Fade Hints) -->
+  <nav class="gs-nav-bar relative z-30 px-4 lg:px-8 py-2">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
       <!-- Left: Core 6 Navigation Tabs -->
-      <div class="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0 overflow-x-auto">
-        <button id="nav-tab-all" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap" data-view="all" onclick="window.switchView('all')">
-          전체 탐색
-        </button>
-        <button id="nav-tab-backlog" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="backlog" onclick="window.switchView('backlog')">
-          새제품
-        </button>
-        <button id="nav-tab-inprogress" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="inprogress" onclick="window.switchView('inprogress')">
-          조립중
-        </button>
-        <button id="nav-tab-built" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="built" onclick="window.switchView('built')">
-          완성
-        </button>
-        <button id="nav-tab-wishlist" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="wishlist" onclick="window.switchView('wishlist')">
-          위시리스트
-        </button>
-        <button id="nav-tab-analytics" class="nav-tab px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-all border border-transparent text-slate-400 hover:text-white flex items-center gap-1.5 whitespace-nowrap" data-view="analytics" onclick="window.switchView('analytics')">
-          컬렉션 통계
-        </button>
+      <div id="nav-scroll-wrap" class="gs-nav-scroll-wrap">
+        <div class="gs-nav-fade-left" aria-hidden="true"></div>
+        <div id="nav-scroll-container" class="gs-nav-scroller pr-8 sm:pr-0">
+          <button id="nav-tab-all" type="button" class="nav-tab gs-nav-tab is-active" data-view="all" aria-current="page" onclick="window.switchView('all')">
+            전체 탐색
+          </button>
+          <span class="gs-nav-divider" aria-hidden="true"></span>
+          <span id="nav-group-collection-lbl" class="hidden md:inline-flex items-center px-1.5 text-[11px] font-bold tracking-wider uppercase whitespace-nowrap shrink-0 select-none gs-muted-text">내 컬렉션</span>
+          <button id="nav-tab-backlog" type="button" class="nav-tab gs-nav-tab" data-view="backlog" onclick="window.switchView('backlog')">
+            새제품
+          </button>
+          <button id="nav-tab-inprogress" type="button" class="nav-tab gs-nav-tab" data-view="inprogress" onclick="window.switchView('inprogress')">
+            조립중
+          </button>
+          <button id="nav-tab-built" type="button" class="nav-tab gs-nav-tab" data-view="built" onclick="window.switchView('built')">
+            완성
+          </button>
+          <button id="nav-tab-wishlist" type="button" class="nav-tab gs-nav-tab" data-view="wishlist" onclick="window.switchView('wishlist')">
+            위시리스트
+          </button>
+          <button id="nav-tab-analytics" type="button" class="nav-tab gs-nav-tab" data-view="analytics" onclick="window.switchView('analytics')">
+            컬렉션 통계
+          </button>
+        </div>
+        <div class="gs-nav-fade-right" aria-hidden="true">
+          <span class="text-[13px] font-extrabold gs-accent-text leading-none">›</span>
+        </div>
       </div>
     </div>
   </nav>
@@ -769,12 +1274,12 @@ html.theme-light .gs-owned-badge {
 
     <div id="kits-section">
 
-      <!-- Mobile-Only 1-Card Radar Switcher (Cuts mobile above-the-fold height in half so Search Bar is immediately visible) -->
-      <div id="mobile-radar-switcher" class="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/90 border border-slate-800 mb-3">
-        <button id="mob-radar-tab-release" type="button" onclick="window.switchMobileRadarPanel('release')" class="py-2 px-3 rounded-lg text-xs font-bold transition-all border gs-pill-active">
+      <!-- Mobile-Only 1-Card Radar Switcher (Pattern A: Solid Active) -->
+      <div id="mobile-radar-switcher" class="lg:hidden grid grid-cols-2 gs-seg-tray mb-3">
+        <button id="mob-radar-tab-release" type="button" aria-pressed="true" onclick="window.switchMobileRadarPanel('release')" class="gs-seg-btn is-active py-2 px-3 rounded-lg text-xs">
           공식 출하 · 클럽G
         </button>
-        <button id="mob-radar-tab-store" type="button" onclick="window.switchMobileRadarPanel('store')" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 border border-transparent transition-all">
+        <button id="mob-radar-tab-store" type="button" aria-pressed="false" onclick="window.switchMobileRadarPanel('store')" class="gs-seg-btn py-2 px-3 rounded-lg text-xs">
           지점 공지 · 재입고
         </button>
       </div>
@@ -783,7 +1288,7 @@ html.theme-light .gs-owned-badge {
       <div id="top-dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5 items-stretch">
 
       <!-- Left 8 cols: OFFICIAL RELEASE -->
-      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface shadow-xl overflow-hidden transition-all duration-300 flex flex-col lg:h-[396px] lg:max-h-[396px]">
+      <section id="radar-section" class="lg:col-span-8 border border-slate-800 rounded-2xl gs-surface overflow-hidden transition-all duration-300 flex flex-col lg:h-[396px] lg:max-h-[396px]">
         <!-- Official Release Header (Single Compact Row, 1:1 Aligned with Right Card) -->
         <div class="px-4 py-3 border-b border-slate-800 shrink-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -803,7 +1308,7 @@ html.theme-light .gs-owned-badge {
             <!-- Controls: Month Dropdown Selector & Collapse Toggle -->
             <div class="flex items-center gap-2 shrink-0">
               <div class="flex items-center">
-                <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="bg-slate-950 font-semibold font-mono border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer">
+                <select id="radar-month-dropdown" onchange="window.selectRadarMonth(this.value)" class="gs-input-control font-semibold font-mono rounded-xl px-2.5 py-1.5 text-xs cursor-pointer">
                   <option value="latest" selected>현재 예약 가능 (전체)</option>
                   <option value="2026-12">2026. 12 (이번 달 등록)</option>
                   <option value="2026-11">2026. 11 (지난 달 등록)</option>
@@ -859,7 +1364,7 @@ html.theme-light .gs-owned-badge {
       <div id="radar-right-col" class="hidden lg:flex lg:col-span-4 flex-col lg:h-[396px] lg:max-h-[396px] min-h-0">
 
         <!-- STORE & RESTOCK RADAR (Option A: Tabbed Store Notices + Restock Estimates) -->
-        <div id="restock-radar-card" class="rounded-2xl border gs-surface shadow-xl flex flex-col overflow-hidden lg:h-[396px] lg:max-h-[396px] min-h-0">
+        <div id="restock-radar-card" class="rounded-2xl border gs-surface flex flex-col overflow-hidden lg:h-[396px] lg:max-h-[396px] min-h-0">
           <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 text-sm font-extrabold tracking-wider uppercase min-w-0">
               <span class="gs-accent-text shrink-0">
@@ -871,19 +1376,19 @@ html.theme-light .gs-owned-badge {
           </div>
 
           <div class="p-3.5 flex-1 flex flex-col min-h-0">
-          <!-- KRW-Only Tab Switcher -->
-          <div id="right-radar-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl gs-surface-2 border border-slate-800/80 mb-2 shrink-0">
-            <button id="tab-btn-store-notice" type="button" onclick="window.switchRightRadarTab('store')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn">
+          <!-- KRW-Only Tab Switcher (Pattern A: Solid Active) -->
+          <div id="right-radar-tabs" class="grid grid-cols-2 gs-seg-tray mb-2 shrink-0">
+            <button id="tab-btn-store-notice" type="button" aria-pressed="true" onclick="window.switchRightRadarTab('store')" class="gs-seg-btn is-active py-1.5 px-2 rounded-lg text-xs">
               지점 공지 · 입고
             </button>
-            <button id="tab-btn-restock-est" type="button" onclick="window.switchRightRadarTab('restock')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-muted-text hover:opacity-90">
+            <button id="tab-btn-restock-est" type="button" aria-pressed="false" onclick="window.switchRightRadarTab('restock')" class="gs-seg-btn py-1.5 px-2 rounded-lg text-xs">
               국내 재입고
             </button>
           </div>
 
           <!-- KRW-Only Store Selector + Official Cafe Link -->
           <div id="gbase-store-controls" class="flex items-center justify-between gap-2 mb-2 shrink-0">
-            <select id="gbase-store-select" onchange="window.selectGbaseStore(this.value)" aria-label="건담베이스 지점 선택" class="flex-1 bg-slate-950 font-semibold border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer">
+            <select id="gbase-store-select" onchange="window.selectGbaseStore(this.value)" aria-label="건담베이스 지점 선택" class="gs-input-control flex-1 font-semibold rounded-lg px-2 py-1 text-xs cursor-pointer">
               <option value="all">전국 전체 (10개 지점)</option>
               <option value="판교점">판교점</option>
               <option value="아이파크점">아이파크점</option>
@@ -912,47 +1417,50 @@ html.theme-light .gs-owned-badge {
       </div>
 
       <!-- 1. PRIMARY SEARCH & EXPLORATION BAR (Compact & Clean) -->
-      <div class="glass-card p-3 rounded-2xl mb-4 border gs-surface shadow-xl">
-        <!-- Top-Level Plamo Category Switcher (Default: Gunpla Only) -->
+      <div class="glass-card p-3 rounded-2xl mb-4 border gs-surface">
+        <!-- Top-Level Plamo Category Switcher (V5 Explicit Label + Solid Segmented Control) -->
         <div id="main-category-bar" class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800/80">
           <div class="flex flex-wrap items-center gap-2">
-            <span id="label-main-category" class="text-xs font-bold gs-muted-text tracking-wider uppercase px-1 whitespace-nowrap shrink-0">CATEGORY</span>
-            <div id="main-category-tabs" class="flex flex-wrap items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800/90">
-              <button id="cat-tab-gunpla" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-gunpla">GUNPLA</span>
-                <span id="cat-cnt-gunpla" class="font-mono text-xs opacity-80">2,232</span>
+            <div class="flex items-center gap-1.5 px-1 whitespace-nowrap shrink-0">
+              <svg class="w-3.5 h-3.5 gs-accent-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span id="label-main-category" class="text-xs font-bold tracking-wider uppercase" style="color: var(--text-secondary);">카테고리 선택</span>
+            </div>
+            <div id="main-category-tabs" class="gs-seg-tray flex flex-wrap items-center">
+              <button id="cat-tab-gunpla" type="button" aria-pressed="true" onclick="window.switchMainCategory('gunpla')" class="main-cat-btn gs-seg-btn is-active min-h-[34px] px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-gunpla">건프라 (GUNPLA)</span>
+                <span id="cat-cnt-gunpla" class="gs-seg-cnt">2,232</span>
               </button>
-              <button id="cat-tab-30m" onclick="window.switchMainCategory('30m')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
+              <button id="cat-tab-30m" type="button" aria-pressed="false" onclick="window.switchMainCategory('30m')" class="main-cat-btn gs-seg-btn min-h-[34px] px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap">
                 <span id="cat-lbl-30m">30 MINUTES</span>
-                <span id="cat-cnt-30m" class="font-mono text-xs opacity-75">389</span>
+                <span id="cat-cnt-30m" class="gs-seg-cnt">389</span>
               </button>
-              <button id="cat-tab-pokemon" onclick="window.switchMainCategory('pokemon')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-pokemon">POKÉMON</span>
-                <span id="cat-cnt-pokemon" class="font-mono text-xs opacity-75">117</span>
+              <button id="cat-tab-pokemon" type="button" aria-pressed="false" onclick="window.switchMainCategory('pokemon')" class="main-cat-btn gs-seg-btn min-h-[34px] px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-pokemon">포켓몬 프라모</span>
+                <span id="cat-cnt-pokemon" class="gs-seg-cnt">117</span>
               </button>
-              <button id="cat-tab-all" onclick="window.switchMainCategory('all')" class="main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap">
-                <span id="cat-lbl-all">ALL KITS</span>
-                <span id="cat-cnt-all" class="font-mono text-xs opacity-75">2,738</span>
+              <button id="cat-tab-all" type="button" aria-pressed="false" onclick="window.switchMainCategory('all')" class="main-cat-btn gs-seg-btn min-h-[34px] px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap">
+                <span id="cat-lbl-all">전체 통합</span>
+                <span id="cat-cnt-all" class="gs-seg-cnt">2,738</span>
               </button>
             </div>
           </div>
-          <span class="text-xs gs-accent-text font-mono font-semibold whitespace-nowrap" id="filtered-count">0 개의 건프라 카탈로그</span>
+          <span class="text-xs gs-accent-text font-mono font-semibold whitespace-nowrap" id="filtered-count">0종의 건프라 카탈로그</span>
         </div>
 
         <!-- Row 1: Full-Width Search Input -->
         <div class="relative w-full mb-2.5">
-          <input type="text" id="search-input" maxlength="120" class="w-full bg-slate-900/95 border border-slate-700/80 hover:border-amber-400/50 focus:border-amber-400/70 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
+          <input type="text" id="search-input" maxlength="120" class="gs-input-control w-full rounded-xl pl-10 pr-9 py-2.5 text-sm placeholder-slate-400 shadow-inner" placeholder="건담 이름, 등급, 시리즈, 초성/줄임말 검색 (예: 퍼건, ㅍㄱ, 크샤, 스리덤, 버카)...">
           <svg class="w-4 h-4 gs-accent-text absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          <button id="btn-search-clear" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2.5 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
+          <button id="btn-search-clear" type="button" onclick="const s=document.getElementById('search-input'); if(s){ s.value=''; s.dispatchEvent(new Event('input', {bubbles:true})); } this.classList.add('hidden');" class="absolute right-3 top-2.5 text-slate-400 hover:text-white hidden text-xs bg-slate-800 hover:bg-slate-700 w-5 h-5 rounded-full flex items-center justify-center font-bold transition-colors" title="검색어 지우기">✕</button>
         </div>
 
-        <!-- Row 2: Filter Selects -->
+        <!-- Row 2: Filter Selects (Unified .gs-input-control Focus Grammar) -->
         <div class="flex flex-wrap items-center gap-2">
-            <select id="filter-year-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+            <select id="filter-year-select" class="gs-input-control rounded-xl px-2.5 py-1.5 text-xs">
               <option value="all">모든 연도 (All Years)</option>
             </select>
 
-            <select id="filter-grade" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+            <select id="filter-grade" class="gs-input-control rounded-xl px-2.5 py-1.5 text-xs">
               <option value="all">모든 등급 (All Grades)</option>
               <option value="HG">HG / HGUC (High Grade)</option>
               <option value="MG">MG / MGEX / MGSD (Master Grade)</option>
@@ -967,17 +1475,17 @@ html.theme-light .gs-owned-badge {
               <option value="Other">기타 반다이 프라</option>
             </select>
 
-            <select id="filter-series-select" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-amber-400/70 max-w-[220px] truncate">
+            <select id="filter-series-select" class="gs-input-control rounded-xl px-2.5 py-1.5 text-xs max-w-[220px] truncate">
               <option value="all">모든 시리즈 (All Series)</option>
             </select>
 
-            <select id="filter-run" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+            <select id="filter-run" class="gs-input-control rounded-xl px-2.5 py-1.5 text-xs">
               <option value="all">모든 발매구분</option>
               <option value="Standard">일반 발매판 (Standard)</option>
               <option value="P-Bandai">한정판 / 클럽G (P-Bandai)</option>
             </select>
 
-            <select id="sort-by" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+            <select id="sort-by" class="gs-input-control rounded-xl px-2.5 py-1.5 text-xs">
               <option value="relevance" hidden disabled>검색 관련도순 (Relevance)</option>
               <option value="release_desc" selected>최신 출시순 (Newest)</option>
               <option value="release_asc">오래된 출시순 (Oldest)</option>
@@ -1029,16 +1537,16 @@ html.theme-light .gs-owned-badge {
 
   <!-- GLOBAL USER ONBOARDING MODAL (Cascading Country & Region Selector) -->
   <div id="onboarding-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
-    <div class="glass-card max-w-md w-full rounded-3xl p-6 relative border border-cyan-500/40 shadow-2xl bg-slate-900/95">
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 relative border gs-brand-border shadow-2xl gs-surface">
       <button id="onboard-close-btn" type="button" onclick="window.closeOnboardingModal()" class="hidden absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">✕</button>
       <div class="text-center mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/30 text-2xl">
+        <div class="gs-brand-icon-box w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl">
           🤖
         </div>
         <h3 id="onboard-title" class="text-lg font-bold text-white mb-1">🎉 구글 인증 완료! 마지막 필수 단계</h3>
         <p id="onboard-sub" class="text-xs text-slate-400 leading-relaxed">
           거주 지역과 연령대를 선택하시면 회원가입이 완료됩니다.<br>
-          <span class="text-cyan-400 font-medium">※ Google 계정 식별자·이메일은 인증·동기화(및 별도 동의 시 소식 안내) 목적으로만 저장되며, 통계에는 개인을 식별할 수 없는 집계 데이터만 사용됩니다.</span>
+          <span class="gs-accent-text font-medium">※ Google 계정 식별자·이메일은 인증·동기화(및 별도 동의 시 소식 안내) 목적으로만 저장되며, 통계에는 개인을 식별할 수 없는 집계 데이터만 사용됩니다.</span>
         </p>
       </div>
 
@@ -1046,7 +1554,7 @@ html.theme-light .gs-owned-badge {
         <!-- 1. 국가 선택 (Country) -->
         <div>
           <label id="onboard-lbl-country" class="block text-slate-300 font-semibold mb-1.5">🌍 거주 국가 (Country)</label>
-          <select id="onboard-country" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors" onchange="window.handleOnboardCountryChange()">
+          <select id="onboard-country" class="gs-input-control w-full rounded-xl px-3 py-2.5" onchange="window.handleOnboardCountryChange()">
             <option value="KR">🇰🇷 대한민국 (South Korea)</option>
             <option value="JP">🇯🇵 日本 (Japan)</option>
             <option value="US">🇺🇸 United States (미국)</option>
@@ -1065,7 +1573,7 @@ html.theme-light .gs-owned-badge {
         <!-- 2. 세부 거주 지역 (Cascading Sub-Region) -->
         <div>
           <label id="onboard-lbl-region" class="block text-slate-300 font-semibold mb-1.5">📍 세부 거주 지역 (State / Province / Region)</label>
-          <select id="onboard-region" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
+          <select id="onboard-region" class="gs-input-control w-full rounded-xl px-3 py-2.5">
             <!-- Dynamically populated by JS based on Country -->
           </select>
         </div>
@@ -1073,7 +1581,7 @@ html.theme-light .gs-owned-badge {
         <!-- 3. 연령대 (Age Group) -->
         <div>
           <label id="onboard-lbl-age" class="block text-slate-300 font-semibold mb-1.5">🎂 연령대 (Age Group)</label>
-          <select id="onboard-age" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-400 transition-colors">
+          <select id="onboard-age" class="gs-input-control w-full rounded-xl px-3 py-2.5">
             <option value="10s">14~19세 (만 14세 이상)</option>
             <option value="20s">20대 (20 ~ 29세)</option>
             <option value="30s" selected>30대 (30 ~ 39세)</option>
@@ -1083,22 +1591,22 @@ html.theme-light .gs-owned-badge {
           </select>
         </div>
 
-        <!-- 4. 성별 (Gender) -->
+        <!-- 4. 성별 (Gender - Pattern B Tint Pill) -->
         <div>
           <label id="onboard-lbl-gender" class="block text-slate-300 font-semibold mb-1.5">👤 성별 (Gender - 선택 사항)</label>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" class="gender-btn py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 font-bold transition-all" data-val="M" onclick="window.setGenderSelect('M')">남성</button>
-            <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="F" onclick="window.setGenderSelect('F')">여성</button>
-            <button type="button" class="gender-btn py-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 transition-all" data-val="U" onclick="window.setGenderSelect('U')">선택 안 함</button>
+            <button type="button" class="gender-btn gs-filter-chip gs-pill-active py-2 rounded-xl transition-all" data-val="M" onclick="window.setGenderSelect('M')">남성</button>
+            <button type="button" class="gender-btn gs-filter-chip py-2 rounded-xl transition-all" data-val="F" onclick="window.setGenderSelect('F')">여성</button>
+            <button type="button" class="gender-btn gs-filter-chip py-2 rounded-xl transition-all" data-val="U" onclick="window.setGenderSelect('U')">선택 안 함</button>
           </div>
         </div>
 
         <!-- 5. 필수 개인정보 및 선택 이메일 수신 동의 (PIPA / 정보통신망법 준수) -->
         <div class="space-y-2.5 pt-2 border-t border-slate-800">
-          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition-colors">
-            <input type="checkbox" id="onboard-privacy-agree" class="mt-0.5 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500">
+          <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-[var(--accent-line)] transition-colors">
+            <input type="checkbox" id="onboard-privacy-agree" class="mt-0.5 rounded border-slate-600 bg-slate-900 accent-[var(--accent-primary)]">
             <span class="text-[11px] text-slate-300 leading-snug">
-              <b class="text-cyan-400">[필수]</b> 만 14세 이상이며, <button type="button" onclick="window.openPolicyModal('privacy')" class="underline text-cyan-300 hover:text-white">개인정보 수집·이용 및 국외 이전(Cloudflare/Google)</button>에 동의합니다.
+              <b class="gs-accent-text">[필수]</b> 만 14세 이상이며, <button type="button" onclick="window.openPolicyModal('privacy')" class="underline gs-accent-text hover:opacity-80">개인정보 수집·이용 및 국외 이전(Cloudflare/Google)</button>에 동의합니다.
             </span>
           </label>
           <label class="flex items-start gap-2.5 cursor-pointer bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 hover:border-amber-500/40 transition-colors">
@@ -1110,13 +1618,13 @@ html.theme-light .gs-owned-badge {
           </label>
           <div>
             <label for="onboard-supporter-note" class="block text-[11px] text-slate-400 mb-1">☕ 후원자 응원/소식지 메모 (선택, 최대 200자 · 연락처/주소 입력 금지)</label>
-            <input type="text" id="onboard-supporter-note" maxlength="200" placeholder="예: 카카오페이 후원했어요! / RG 소식 기대합니다" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-400">
+            <input type="text" id="onboard-supporter-note" maxlength="200" placeholder="예: 카카오페이 후원했어요! / RG 소식 기대합니다" class="gs-input-control w-full rounded-xl px-3 py-2 text-[11px] placeholder-slate-500">
           </div>
         </div>
       </div>
 
       <div class="mt-6">
-        <button onclick="window.submitOnboarding()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm shadow-xl shadow-cyan-500/25 transition-all">
+        <button onclick="window.submitOnboarding()" class="gs-accent-btn w-full py-3 rounded-2xl text-sm shadow-xl">
           ✨ 온보딩 완료 및 클라우드 동기화 시작
         </button>
       </div>
@@ -1125,17 +1633,17 @@ html.theme-light .gs-owned-badge {
 
   <!-- AUTH PROMPT MODAL (Triggered on collection mutation attempt without login) -->
   <div id="auth-prompt-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden" onclick="window.closeAuthPromptModal(event)">
-    <div class="glass-card max-w-sm w-full rounded-3xl p-6 relative border border-cyan-500/40 shadow-2xl bg-slate-900/95 text-center" onclick="event.stopPropagation()">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-6 relative border gs-brand-border shadow-2xl gs-surface text-center" onclick="event.stopPropagation()">
       <button onclick="window.closeAuthPromptModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">✕</button>
       
-      <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-cyan-500/30 text-3xl">
+      <div class="gs-brand-icon-box w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl">
         📦
       </div>
       
       <h3 class="text-lg font-bold text-white mb-1.5">나만의 건프라 컬렉션 저장</h3>
       <p class="text-xs text-slate-400 leading-relaxed mb-6">
         소장 수량과 위시리스트를 안전하게 보관하려면<br>
-        <span class="text-cyan-400 font-semibold">Google 간편 로그인</span>이 필요합니다.<br>
+        <span class="gs-accent-text font-semibold">Google 간편 로그인</span>이 필요합니다.<br>
         <span class="text-slate-500 text-[11px] mt-1 inline-block">스마트폰 & PC 어디서든 실시간 자동 동기화!</span>
       </p>
 
@@ -1172,25 +1680,25 @@ html.theme-light .gs-owned-badge {
       <button id="lightbox-next" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white flex items-center justify-center text-xl font-bold border border-slate-700 shadow-2xl" onclick="window.nextLightboxImage(1)">›</button>
     </div>
     <div class="mt-4 flex items-center gap-3">
-      <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-slate-900 text-cyan-400 text-xs font-mono border border-slate-800">1 / 1</span>
+      <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-slate-900 gs-accent-text text-xs font-mono border border-slate-800">1 / 1</span>
       <span id="lightbox-title" class="text-xs text-slate-300 font-medium"></span>
     </div>
   </div>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-2xl shadow-cyan-500/20 transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
+  <div id="toast" class="gs-toast fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl border text-xs font-semibold transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
     알림 메시지
   </div>
 
   <!-- PWA INSTALL FLOATING BANNER (Mobile / Desktop prompt) -->
-  <div id="pwa-install-banner" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 p-4 rounded-2xl bg-slate-900/95 border border-cyan-500/40 shadow-2xl backdrop-blur-xl transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
+  <div id="pwa-install-banner" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 p-4 rounded-2xl gs-surface border gs-brand-border shadow-2xl backdrop-blur-xl transition-all duration-300 transform translate-y-24 opacity-0 pointer-events-none">
     <div class="flex items-start gap-3">
-      <img src="images/icon-192.png" class="w-11 h-11 rounded-xl object-cover shadow-md border border-cyan-400/40 shrink-0" alt="GunplaSet App">
+      <img src="images/icon-192.png" class="w-11 h-11 rounded-xl object-cover shadow-md border gs-brand-border shrink-0" alt="GunplaSet App">
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between">
           <h4 class="font-bold text-white text-xs flex items-center gap-1.5">
             <span>GunplaSet 전용 앱 설치</span>
-            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30 font-mono">PWA</span>
+            <span class="gs-brand-badge text-[9px] px-1.5 py-0.5 rounded font-mono">PWA</span>
           </h4>
           <button onclick="window.dismissPwaBanner()" class="text-slate-400 hover:text-slate-200 text-xs p-1" aria-label="닫기">✕</button>
         </div>
@@ -1201,7 +1709,7 @@ html.theme-light .gs-owned-badge {
           💡 <b>아이폰/iPad 설치 안내</b>: 사파리 하단의 <b>공유 버튼(⎋)</b>을 누른 후 <b>[홈 화면에 추가]</b>를 선택해 주세요.
         </div>
         <div class="flex items-center gap-2 mt-3">
-          <button id="pwa-btn-install" onclick="window.triggerPwaInstall()" class="flex-1 py-1.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs shadow-md transition-all">
+          <button id="pwa-btn-install" onclick="window.triggerPwaInstall()" class="gs-accent-btn flex-1 py-1.5 px-3 rounded-xl font-black text-xs shadow-md">
             홈 화면에 추가
           </button>
           <button onclick="window.dismissPwaBanner()" class="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 text-xs font-medium transition-all">

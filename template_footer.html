@@ -419,9 +419,8 @@
           const btn = document.getElementById('curr-btn-' + c);
           if (btn) {
             const isActive = c === curr;
-            btn.classList.toggle('gs-pill-active', isActive);
-            btn.classList.toggle('text-slate-400', !isActive);
-            btn.classList.toggle('border-transparent', !isActive);
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
           }
         });
 
@@ -568,6 +567,8 @@
           sessionActionQty: '수량 변경',
           sessionActionWish: '위시리스트 변경',
           navAll: '전체 탐색',
+          navGroupCollection: '내 컬렉션',
+          mainCategoryLabel: '카테고리 선택',
           navBacklog: '새제품',
           navInProgress: '조립중',
           navBuilt: '완성',
@@ -575,7 +576,13 @@
           navAnalytics: '컬렉션 통계',
           yearBarTitle: '📅 연도별 발매 건프라 탐색',
           yearBarSub: '(클릭하여 여러 연도 복수 선택 가능)',
-          catalogCount: (n) => n.toLocaleString() + ' 개의 건프라 카탈로그',
+          catalogCount: (n, cat) => {
+            const num = n.toLocaleString();
+            if (cat === '30m') return num + '종의 30 MINUTES 카탈로그';
+            if (cat === 'pokemon') return num + '종의 포켓몬 프라모 카탈로그';
+            if (cat === 'all') return '총 ' + num + '종의 프라모델 카탈로그';
+            return num + '종의 건프라 카탈로그';
+          },
           allYearsPill: (n) => '전체 연도 (' + n.toLocaleString() + ')',
           quickFilterTitle: '⚡ 빠른 필터:',
           quickFilterGrade: '🏷️ 등급별',
@@ -661,14 +668,14 @@
           radarOfficialPriceStd: '(반코 공식 정가 기준)',
           radarUnconfirmed: (n) => '(+ 국내 공식가 미정 ' + n + '건)',
           radarFilterAll: (n) => '전체 (' + n + ')',
-          radarFilterRetail: '🔵 일반 발매',
-          radarFilterClubG: '🔴 클럽G',
-          radarFilterGBase: '🟡 건베 한정',
+          radarFilterRetail: '일반 발매',
+          radarFilterClubG: '클럽G',
+          radarFilterGBase: '건베 한정',
           radarWishFilterOn: '📋 전체 일정 보기',
           radarWishFilterOff: (n) => '✨ 내 위시만 보기 (' + n + ')',
           radarEmpty: '현재 공식 발표된 출하/입고 일정이 없습니다. (공식 스케줄 발표 대기)',
-          radarWishDone: '💖 찜 완료',
-          radarWishDo: '🤍 찜하기',
+          radarWishDone: '찜 완료',
+          radarWishDo: '찜하기',
           radarDexBtn: '도감 ›'
         },
         JPY: {
@@ -696,6 +703,8 @@
           sessionActionQty: '数量変更',
           sessionActionWish: '欲しいもの変更',
           navAll: '全て探す',
+          navGroupCollection: 'マイコレクション',
+          mainCategoryLabel: 'カテゴリー選択',
           navBacklog: '未開封',
           navInProgress: '組立中',
           navBuilt: '完成',
@@ -703,7 +712,13 @@
           navAnalytics: 'コレクション統計',
           yearBarTitle: '📅 年代別ガンプラ探索',
           yearBarSub: '(クリックで複数年を選択可能)',
-          catalogCount: (n) => n.toLocaleString() + ' 種のガンプラカタログ',
+          catalogCount: (n, cat) => {
+            const num = n.toLocaleString();
+            if (cat === '30m') return num + '種の30 MINUTESカタログ';
+            if (cat === 'pokemon') return num + '種のポケプラカタログ';
+            if (cat === 'all') return '全' + num + '種のプラモデルカタログ';
+            return num + '種のガンプラカタログ';
+          },
           allYearsPill: (n) => '全年代 (' + n.toLocaleString() + ')',
           quickFilterTitle: '⚡ クイック絞り込み:',
           quickFilterGrade: '🏷️ グレード別',
@@ -789,14 +804,14 @@
           radarOfficialPriceStd: '(バンダイ公式税込定価基準)',
           radarUnconfirmed: (n) => '(+ 公式価格未定 ' + n + '件)',
           radarFilterAll: (n) => 'すべて (' + n + ')',
-          radarFilterRetail: '🔵 一般発売',
-          radarFilterClubG: '🔴 プレバン',
-          radarFilterGBase: '🟡 ガンダムベース限定',
+          radarFilterRetail: '一般発売',
+          radarFilterClubG: 'プレバン',
+          radarFilterGBase: 'ガンダムベース限定',
           radarWishFilterOn: '📋 全日程を表示',
           radarWishFilterOff: (n) => '✨ 欲しいもののみ (' + n + ')',
           radarEmpty: '現在公式発表された出荷予定はありません。(公式スケジュール発表待ち)',
-          radarWishDone: '💖 登録済み',
-          radarWishDo: '🤍 欲しい',
+          radarWishDone: '登録済み',
+          radarWishDo: '欲しい',
           radarDexBtn: '図鑑 ›'
         },
         USD: {
@@ -824,6 +839,8 @@
           sessionActionQty: 'Quantity update',
           sessionActionWish: 'Wishlist update',
           navAll: 'Browse All',
+          navGroupCollection: 'MY COLLECTION',
+          mainCategoryLabel: 'SELECT CATEGORY',
           navBacklog: 'Unbuilt',
           navInProgress: 'Building',
           navBuilt: 'Built',
@@ -831,7 +848,13 @@
           navAnalytics: 'Collection Stats',
           yearBarTitle: '📅 Browse by Release Year',
           yearBarSub: '(Click to multi-select release years)',
-          catalogCount: (n) => n.toLocaleString() + ' Gunpla Catalog Items',
+          catalogCount: (n, cat) => {
+            const num = n.toLocaleString();
+            if (cat === '30m') return num + ' 30 MINUTES Kits';
+            if (cat === 'pokemon') return num + ' Pokémon Plamo Kits';
+            if (cat === 'all') return num + ' Total Model Kits';
+            return num + ' Gunpla Kits';
+          },
           allYearsPill: (n) => 'All Years (' + n.toLocaleString() + ')',
           quickFilterTitle: '⚡ Quick Filter:',
           quickFilterGrade: '🏷️ By Grade',
@@ -917,14 +940,14 @@
           radarOfficialPriceStd: '(Official Bandai MSRP Standard)',
           radarUnconfirmed: (n) => '(+ ' + n + ' Pending Official Price)',
           radarFilterAll: (n) => 'All (' + n + ')',
-          radarFilterRetail: '🔵 Standard Retail',
-          radarFilterClubG: '🔴 P-Bandai',
-          radarFilterGBase: '🟡 Gundam Base',
+          radarFilterRetail: 'Standard Retail',
+          radarFilterClubG: 'P-Bandai',
+          radarFilterGBase: 'Gundam Base',
           radarWishFilterOn: '📋 View All Releases',
           radarWishFilterOff: (n) => '✨ Wishlist Only (' + n + ')',
           radarEmpty: 'No officially announced release schedules at this time. (Awaiting official Bandai announcements)',
-          radarWishDone: '💖 Wishlisted',
-          radarWishDo: '🤍 Wishlist',
+          radarWishDone: 'Wishlisted',
+          radarWishDo: 'Wishlist',
           radarDexBtn: 'Dex ›'
         }
       };
@@ -1151,23 +1174,23 @@
           rightCol.classList.toggle('flex', isStore);
         }
         if (btnRel) {
-          btnRel.classList.toggle('gs-pill-active', !isStore);
-          btnRel.classList.toggle('text-slate-400', isStore);
-          btnRel.classList.toggle('border-transparent', isStore);
+          btnRel.classList.toggle('is-active', !isStore);
+          btnRel.setAttribute('aria-pressed', !isStore ? 'true' : 'false');
         }
         if (btnStore) {
-          btnStore.classList.toggle('gs-pill-active', isStore);
-          btnStore.classList.toggle('text-slate-400', !isStore);
-          btnStore.classList.toggle('border-transparent', !isStore);
+          btnStore.classList.toggle('is-active', isStore);
+          btnStore.setAttribute('aria-pressed', isStore ? 'true' : 'false');
         }
       };
 
       function updateAllUILocalization() {
         const t = UI_I18N[state.currency] || UI_I18N.KRW;
         
-        // 1. Navigation Tabs
+        // 1. Navigation Tabs & Collection Group Label
         const tabAll = document.getElementById('nav-tab-all');
         if (tabAll) tabAll.textContent = t.navAll;
+        const navGrpCol = document.getElementById('nav-group-collection-lbl');
+        if (navGrpCol && t.navGroupCollection) navGrpCol.textContent = t.navGroupCollection;
         const tabBacklog = document.getElementById('nav-tab-backlog');
         if (tabBacklog) tabBacklog.textContent = t.navBacklog;
         const tabInProgress = document.getElementById('nav-tab-inprogress');
@@ -1214,23 +1237,26 @@
         if (elCntAll) elCntAll.textContent = allCnt.toLocaleString();
 
         if (state.currency === 'USD') {
-          if (elMainCatLbl) elMainCatLbl.textContent = 'CATEGORY';
+          if (elMainCatLbl) elMainCatLbl.textContent = t.mainCategoryLabel || 'SELECT CATEGORY';
           if (elCatGunpla) elCatGunpla.textContent = 'GUNPLA';
           if (elCat30m) elCat30m.textContent = '30 MINUTES';
           if (elCatPoke) elCatPoke.textContent = 'POKÉMON';
           if (elCatAll) elCatAll.textContent = 'ALL KITS';
         } else if (state.currency === 'JPY') {
-          if (elMainCatLbl) elMainCatLbl.textContent = 'カテゴリー';
+          if (elMainCatLbl) elMainCatLbl.textContent = t.mainCategoryLabel || 'カテゴリー選択';
           if (elCatGunpla) elCatGunpla.textContent = 'ガンプラ';
           if (elCat30m) elCat30m.textContent = '30 MINUTES';
           if (elCatPoke) elCatPoke.textContent = 'ポケプラ';
           if (elCatAll) elCatAll.textContent = 'すべて';
         } else {
-          if (elMainCatLbl) elMainCatLbl.textContent = '카테고리';
+          if (elMainCatLbl) elMainCatLbl.textContent = t.mainCategoryLabel || '카테고리 선택';
           if (elCatGunpla) elCatGunpla.textContent = '건프라 (GUNPLA)';
           if (elCat30m) elCat30m.textContent = '30 MINUTES';
           if (elCatPoke) elCatPoke.textContent = '포켓몬 프라모';
           if (elCatAll) elCatAll.textContent = '전체 통합';
+        }
+        if (typeof updateNavScrollHints === 'function') {
+          requestAnimationFrame(updateNavScrollHints);
         }
 
         const searchInput = document.getElementById('search-input');
@@ -1884,15 +1910,11 @@
         const btnBox = document.getElementById('img-mode-boxart');
         if (btnProd && btnBox) {
           const isProd = mode === 'product';
-          btnProd.classList.toggle('bg-cyan-500/20', isProd);
-          btnProd.classList.toggle('text-cyan-400', isProd);
-          btnProd.classList.toggle('border-cyan-500/40', isProd);
+          btnProd.classList.toggle('gs-pill-active', isProd);
           btnProd.classList.toggle('text-slate-400', !isProd);
           btnProd.classList.toggle('border-transparent', !isProd);
 
-          btnBox.classList.toggle('bg-cyan-500/20', !isProd);
-          btnBox.classList.toggle('text-cyan-400', !isProd);
-          btnBox.classList.toggle('border-cyan-500/40', !isProd);
+          btnBox.classList.toggle('gs-pill-active', !isProd);
           btnBox.classList.toggle('text-slate-400', isProd);
           btnBox.classList.toggle('border-transparent', isProd);
         }
@@ -2142,20 +2164,13 @@
         state.selectedGrades = [];
         state.selectedSeries = [];
 
-        // Update Top-Level Category Tab Button Styles (Unified Brand Accent)
-        const activeClass = 'main-cat-btn px-3 py-1 rounded-lg text-xs font-bold transition-all border gs-pill-active flex items-center gap-1.5 whitespace-nowrap';
-        const inactiveClass = 'main-cat-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all border border-transparent flex items-center gap-1.5 whitespace-nowrap';
-
+        // Update Top-Level Category Tab Button States (V5 Pattern A: Solid Segmented Control)
         ['gunpla', '30m', 'pokemon', 'all'].forEach(k => {
           const btn = document.getElementById('cat-tab-' + k);
-          const cnt = document.getElementById('cat-cnt-' + k);
           if (btn) {
-            btn.className = (k === state.mainCategory) ? activeClass : inactiveClass;
-          }
-          if (cnt) {
-            cnt.className = (k === state.mainCategory)
-              ? 'font-mono text-[11px] font-bold opacity-90'
-              : 'font-mono text-[11px] opacity-65';
+            const isSel = (k === state.mainCategory);
+            btn.classList.toggle('is-active', isSel);
+            btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
           }
         });
 
@@ -2355,9 +2370,9 @@
               selCountInDec = state.selectedYears.length;
             }
 
-            const badgeHtml = selCountInDec > 0 ? (' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-cyan-500/30 text-cyan-300 font-mono font-bold">' + selCountInDec + '</span>') : '';
+            const badgeHtml = selCountInDec > 0 ? (' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] gs-pill-active font-mono font-bold">' + selCountInDec + '</span>') : '';
             const decClass = isDecActive 
-              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold shadow-md shadow-cyan-500/10' 
+              ? 'gs-pill-active shadow-md' 
               : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800';
 
             decHtml += '<button class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap border transition-all ' + decClass + '" onclick="window.switchDecade(\'' + dec.key + '\')">' + label + badgeHtml + '</button>';
@@ -2385,7 +2400,7 @@
         if (activeDec.key !== 'all' && yearsToShow.length > 0) {
           const allInDecSelected = yearsToShow.every(y => state.selectedYears.includes(y));
           const decSelectLabel = allInDecSelected ? '전체 해제' : '시대 전체 선택';
-          yearHtml += '<button class="px-2.5 py-1 rounded-lg text-xs font-semibold border ' + (allInDecSelected ? 'bg-cyan-950/80 border-cyan-500/50 text-cyan-300' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700') + ' transition-all mr-1" onclick="window.toggleDecadeAll(\'' + activeDec.key + '\')">⚡ ' + decSelectLabel + '</button>';
+          yearHtml += '<button class="px-2.5 py-1 rounded-lg text-xs font-semibold border ' + (allInDecSelected ? 'gs-pill-active' : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700') + ' transition-all mr-1" onclick="window.toggleDecadeAll(\'' + activeDec.key + '\')">⚡ ' + decSelectLabel + '</button>';
         } else if (activeDec.key === 'all') {
           yearHtml += '<span class="text-[11px] text-slate-400 font-medium mr-1.5 flex items-center gap-1">⚡ 최근 7개년:</span>';
         }
@@ -2394,10 +2409,10 @@
           const count = yearCounts[year] || 0;
           const isActive = state.selectedYears.includes(String(year));
           const pillClass = isActive
-            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold shadow-md shadow-cyan-500/10'
+            ? 'gs-pill-active shadow-md'
             : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:bg-slate-800 hover:border-slate-700';
 
-          yearHtml += '<button class="year-pill px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ' + pillClass + '" onclick="window.toggleYear(\'' + year + '\')">' + year + yearSuffix + ' <span class="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-slate-800/90 text-cyan-400 font-mono">' + count + '</span></button>';
+          yearHtml += '<button class="year-pill px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ' + pillClass + '" onclick="window.toggleYear(\'' + year + '\')">' + year + yearSuffix + ' <span class="ml-1 px-1.5 py-0.2 rounded text-[10px] bg-slate-800/90 gs-accent-text font-mono">' + count + '</span></button>';
         });
 
         yearContainer.innerHTML = yearHtml;
@@ -2440,7 +2455,7 @@
           sortedSeries.forEach(([sName, count]) => {
             const isActive = state.selectedSeries.includes(sName);
             const locName = getLocalizedSeries(sName, state.currency);
-            html += '<button class="subfacet-pill px-3.5 py-1.5 rounded-full text-xs font-medium border border-slate-800 bg-slate-900/90 hover:bg-slate-800 text-slate-300 whitespace-nowrap ' + (isActive ? 'active' : '') + '" onclick="window.toggleSeries(\'' + sName.replace(/'/g, "\\'") + '\')">' + locName + ' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800/80 text-cyan-400 font-mono">' + count + '</span></button>';
+            html += '<button class="subfacet-pill px-3.5 py-1.5 rounded-full text-xs font-medium border border-slate-800 bg-slate-900/90 hover:bg-slate-800 text-slate-300 whitespace-nowrap ' + (isActive ? 'active' : '') + '" onclick="window.toggleSeries(\'' + sName.replace(/'/g, "\\'") + '\')">' + locName + ' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800/80 gs-accent-text font-mono">' + count + '</span></button>';
           });
 
           sliderContainer.innerHTML = html;
@@ -2469,7 +2484,7 @@
 
           gradeDefs.forEach(g => {
             const isActive = state.selectedGrades.includes(g.key);
-            html += '<button class="subfacet-pill px-3.5 py-1.5 rounded-full text-xs font-medium border border-slate-800 bg-slate-900/90 hover:bg-slate-800 text-slate-300 whitespace-nowrap ' + (isActive ? 'active' : '') + '" onclick="window.toggleGrade(\'' + g.key + '\')">' + g.label + ' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800/80 text-cyan-400 font-mono">' + g.count + '</span></button>';
+            html += '<button class="subfacet-pill px-3.5 py-1.5 rounded-full text-xs font-medium border border-slate-800 bg-slate-900/90 hover:bg-slate-800 text-slate-300 whitespace-nowrap ' + (isActive ? 'active' : '') + '" onclick="window.toggleGrade(\'' + g.key + '\')">' + g.label + ' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800/80 gs-accent-text font-mono">' + g.count + '</span></button>';
           });
 
         } else if (state.subfacetMode === 'series') {
@@ -2486,7 +2501,7 @@
           sortedSeries.forEach(([sName, count]) => {
             const isActive = state.selectedSeries.includes(sName);
             const locName = getLocalizedSeries(sName, state.currency);
-            html += '<button class="subfacet-pill px-3 py-1.5 rounded-full text-xs font-medium border border-slate-800 bg-slate-900/90 hover:bg-slate-800 text-slate-300 whitespace-nowrap ' + (isActive ? 'active' : '') + '" onclick="window.toggleSeries(\'' + sName.replace(/'/g, "\\'") + '\')">' + locName + ' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800/80 text-cyan-400 font-mono">' + count + '</span></button>';
+            html += '<button class="subfacet-pill px-3 py-1.5 rounded-full text-xs font-medium border border-slate-800 bg-slate-900/90 hover:bg-slate-800 text-slate-300 whitespace-nowrap ' + (isActive ? 'active' : '') + '" onclick="window.toggleSeries(\'' + sName.replace(/'/g, "\\'") + '\')">' + locName + ' <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-800/80 gs-accent-text font-mono">' + count + '</span></button>';
           });
         }
 
@@ -2652,7 +2667,7 @@
 
         const t = UI_I18N[state.currency] || UI_I18N.KRW;
         const filtered = getFilteredKits();
-        if (countEl) countEl.textContent = t.catalogCount(filtered.length);
+        if (countEl) countEl.textContent = t.catalogCount(filtered.length, state.mainCategory);
 
         const visibleKits = filtered.slice(0, state.page * state.pageSize);
 
@@ -2669,7 +2684,7 @@
                 : (state.currency === 'JPY'
                   ? ('🌐 他のカテゴリで一致した ' + otherMatches.length + ' 件を「総合カタログ」で見る')
                   : ('🌐 다른 대분류(30 MINUTES / 포켓몬 등)에서 검색된 ' + otherMatches.length + '건 바로 보기'));
-              crossCategoryBtn = '<div class="mt-4"><button onclick="window.switchMainCategory(\'all\')" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-bold transition-all shadow-lg">' + btnTxt + '</button></div>';
+              crossCategoryBtn = '<div class="mt-4"><button type="button" onclick="window.switchMainCategory(\'all\')" class="gs-accent-btn px-4 py-2 rounded-xl text-xs shadow-lg">' + btnTxt + '</button></div>';
             }
           }
           container.innerHTML = '<div class="col-span-full py-20 text-center text-slate-400"><p class="text-lg font-medium text-slate-300">' + emptyTitle + '</p><p class="text-sm text-slate-500 mt-1">' + emptySub + '</p>' + crossCategoryBtn + '</div>';
@@ -2724,7 +2739,7 @@
           if (kit.year && kit.year !== 'Unknown') metaParts.push(String(kit.year));
 
           return '<div class="glass-card rounded-2xl overflow-hidden flex flex-col group cursor-pointer transition-all duration-200 ' + cardBorderClass + '" data-kit-id="' + safeKitId + '" onclick="window.openKitModal(\'' + safeKitId + '\')">' +
-            '<div class="gs-kit-thumb relative w-full pt-[82%] bg-gradient-to-b from-slate-900/70 to-slate-950/90 overflow-hidden flex items-center justify-center p-3">' +
+            '<div class="gs-kit-thumb relative w-full pt-[82%] overflow-hidden flex items-center justify-center p-3">' +
               '<img src="' + safeImgUrl + '" data-fallback="' + safeCdnFallback + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-contain p-3 group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; this.nextElementSibling.classList.remove(\'hidden\'); }">' +
               '<div class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-2 text-center z-0">' +
                 '<span class="text-xs text-slate-400 font-medium line-clamp-2">' + safeDispName + '</span>' +
@@ -2845,8 +2860,8 @@
           const totalKitsCount = (window.GUNPLA_MASTER_DATA ? window.GUNPLA_MASTER_DATA.length.toLocaleString() : '2,729');
           content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">🤖 GunplaSet 서비스 소개</h2>' +
             '<p class="mb-2"><b>GunplaSet (건프라셋)</b>은 1980년부터 현재까지 출시된 ' + totalKitsCount + '종 이상의 반다이 정품 건프라 및 프라모델을 한눈에 조회하고, 나만의 컬렉션 상태(새제품 / 조립중 / 완성)와 자산 가치를 체계적으로 관리할 수 있는 글로벌 팬 아카이브 도구입니다.</p>' +
-            '<div class="bg-slate-950/60 p-3.5 rounded-2xl border border-cyan-500/20 space-y-1.5 mt-3">' +
-              '<div class="text-cyan-400 font-bold">✨ 주요 핵심 기능</div>' +
+            '<div class="bg-slate-950/60 p-3.5 rounded-2xl border gs-brand-border space-y-1.5 mt-3">' +
+              '<div class="gs-accent-text font-bold">✨ 주요 핵심 기능</div>' +
               '<div>&bull; ' + totalKitsCount + '종 전 테마 반다이남코코리아 공식 등록 정가 100% 반영 및 실시간 조회 (정기 업데이트 기준 참고용 제공)</div>' +
               '<div>&bull; 새제품, 조립중, 완성 3단계 실시간 보유 현황 및 컬렉션 자산 가치 포트폴리오</div>' +
               '<div>&bull; 한국어, 일본어, 영어 3개국어 검색 및 KRW, JPY, USD 3대 통화 지원</div>' +
@@ -2864,7 +2879,7 @@
               '<div><b>4. 개인정보의 국외 이전 (Cloudflare &amp; Google)</b>: 서비스 제공 및 인증을 위해 Google LLC(미국, OAuth 인증) 및 Cloudflare, Inc.(미국/글로벌 엣지 D1 DB, `privacyquestions@cloudflare.com`)로 암호화된 HTTPS 통신을 통해 실시간 전송·보관됩니다. 이용자는 회원 탈퇴를 통해 언제든 국외 이전을 거부하고 데이터를 삭제할 수 있습니다.</div>' +
               '<div><b>5. 이용자의 권리 및 행사 방법</b>: 이용자는 우측 상단 내 프로필 메뉴에서 언제든 ① 업데이트 메일 수신 동의·철회(원클릭), ② 프로필 및 후원자 메모 수정·삭제, ③ 회원 탈퇴 및 전 데이터 영구 삭제를 직접 행사할 수 있습니다.</div>' +
               '<div><b>6. 쿠키 및 광고</b>: 서비스 운영 유지를 위해 Google AdSense 등 표준 쿠키를 사용할 수 있으며, 브라우저 설정에서 거부할 수 있습니다.</div>' +
-              '<div><b>7. 개인정보 보호책임자(CPO) 및 권익 구제</b>: 문의 <a href="mailto:support@gunplaset.com" class="text-cyan-400 underline">support@gunplaset.com</a> | 개인정보침해신고센터(국번없이 118, privacy.kisa.or.kr)</div>' +
+              '<div><b>7. 개인정보 보호책임자(CPO) 및 권익 구제</b>: 문의 <a href="mailto:support@gunplaset.com" class="gs-accent-text underline">support@gunplaset.com</a> | 개인정보침해신고센터(국번없이 118, privacy.kisa.or.kr)</div>' +
             '</div>';
         } else if (type === 'terms') {
           content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">📜 서비스 이용약관 및 법적 면책고지 (Terms &amp; Disclaimer)</h2>' +
@@ -2879,8 +2894,8 @@
           content.innerHTML = '<h2 class="text-lg font-bold text-white mb-3 flex items-center gap-2">📬 문의 및 오류 제보 (Contact)</h2>' +
             '<p class="mb-2">제품 정보 누락, 가격 오기입 제보, 권리자 문의, 기타 개선 제안은 아래 공식 채널로 언제든 편하게 보내주세요.</p>' +
             '<div class="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 space-y-2 mt-3">' +
-              '<div><b>📧 공식 문의 이메일</b>: <a href="mailto:support@gunplaset.com" class="text-cyan-400 underline font-mono">support@gunplaset.com</a></div>' +
-              '<div><b>💬 GitHub Issues</b>: <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline">공식 GitHub 저장소 이슈 트래커</a></div>' +
+              '<div><b>📧 공식 문의 이메일</b>: <a href="mailto:support@gunplaset.com" class="gs-accent-text underline font-mono">support@gunplaset.com</a></div>' +
+              '<div><b>💬 GitHub Issues</b>: <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="gs-accent-text underline">공식 GitHub 저장소 이슈 트래커</a></div>' +
               '<div class="text-[11px] text-slate-400 pt-2 border-t border-slate-800">※ 본 서비스의 카탈로그 및 출하 일정은 정기 업데이트 주기에 따라 갱신되므로 실시간 공지 반영에 다소 시차가 발생할 수 있습니다. 제보해 주신 오류 및 신제품 정보는 정기 검증 시 신속하게 반영됩니다.</div>' +
             '</div>';
         }
@@ -3153,7 +3168,7 @@
         const officialLink = findRadarOfficialLink(kit.id, state.currency);
         const officialBtnClass = (officialLink && officialLink.isBnkrBuyable)
           ? 'px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 transition-all gs-accent-btn shadow-md'
-          : 'px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-all border border-slate-700 hover:border-cyan-400 bg-slate-900/70 text-slate-200 hover:text-cyan-300';
+          : 'px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-all gs-radar-btn';
         const officialBtnLabel = (officialLink && officialLink.isBnkrBuyable) ? t.modalBuyBnkr : t.modalOfficialPage;
         const officialActionHtml = officialLink
           ? '<a id="modal-official-link" href="' + escapeHtml(officialLink.url) + '" target="_blank" rel="noopener noreferrer" class="' + officialBtnClass + '">' +
@@ -3188,7 +3203,7 @@
                 '<span>' + escapeHtml(zoomHint) + '</span>' +
               '</div>' +
             '</div>' +
-            (gallery.length > 1 ? '<div id="modal-thumb-strip" class="flex items-center gap-2 mt-3 overflow-x-auto pb-1.5">' +
+            (gallery.length > 1 ? '<div id="modal-thumb-strip" class="flex items-center gap-2 mt-3 pt-1 overflow-x-auto pb-1.5">' +
               gallery.map((g, idx) => {
                 const isSelected = idx === state.activeImageIndex;
                 const isBoxart = g.is_boxart === true && !String(g.url || '').toLowerCase().includes('gunpla.fyi');
@@ -3250,25 +3265,25 @@
                     '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalBacklog) + '</span>' +
                       '<div class="flex items-center justify-center gap-1.5">' +
-                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
                         '<b id="modal-qty-backlog" class="min-w-[1.25rem] text-center text-sm font-mono">' + b + '</b>' +
-                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-7 h-7 rounded-lg bg-cyan-600/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
+                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-cyan-600/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                     '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalInProgress) + '</span>' +
                       '<div class="flex items-center justify-center gap-1.5">' +
-                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
                         '<b id="modal-qty-inprogress" class="min-w-[1.25rem] text-center text-sm font-mono">' + p + '</b>' +
-                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-7 h-7 rounded-lg bg-amber-600/25 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
+                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-amber-600/25 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                     '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalBuilt) + '</span>' +
                       '<div class="flex items-center justify-center gap-1.5">' +
-                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
                         '<b id="modal-qty-built" class="min-w-[1.25rem] text-center text-sm font-mono">' + u + '</b>' +
-                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-7 h-7 rounded-lg bg-emerald-600/25 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
+                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-emerald-600/25 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                   '</div>' +
@@ -3276,7 +3291,7 @@
               '<div class="space-y-2">' +
                 '<label for="modal-notes" class="block text-xs font-medium text-slate-400">' + escapeHtml(t.modalNotesLabel) + '</label>' +
                 '<div class="flex items-center gap-2">' +
-                  '<input type="text" id="modal-notes" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/70" placeholder="' + escapeHtml(t.modalNotesPlaceholder) + '" value="' + escapeHtml(item.notes || '') + '">' +
+                  '<input type="text" id="modal-notes" class="gs-input-control flex-1 min-w-0 rounded-xl px-3 py-2 text-xs placeholder-slate-500" placeholder="' + escapeHtml(t.modalNotesPlaceholder) + '" value="' + escapeHtml(item.notes || '') + '">' +
                   '<button type="button" id="modal-save-note-btn" class="px-3.5 py-2 rounded-xl gs-accent-btn text-xs font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 cursor-pointer" onclick="window.saveModalData(\'' + safeItemId + '\')">' + escapeHtml(t.modalSaveNote) + '</button>' +
                 '</div>' +
               '</div>' +
@@ -3354,15 +3369,33 @@
         showToast('📊 3개국 공식가 포함 엑셀 CSV 파일이 다운로드되었습니다.');
       };
 
+      function updateNavScrollHints() {
+        const wrap = document.getElementById('nav-scroll-wrap');
+        const scroller = document.getElementById('nav-scroll-container');
+        if (!wrap || !scroller) return;
+        const hasLeft = scroller.scrollLeft > 4;
+        const hasRight = (scroller.scrollLeft + scroller.clientWidth) < (scroller.scrollWidth - 4);
+        wrap.classList.toggle('has-overflow-left', hasLeft);
+        wrap.classList.toggle('has-overflow-right', hasRight);
+      }
+      window.updateNavScrollHints = updateNavScrollHints;
+
       window.switchView = function(viewName) {
         state.activeView = viewName;
         state.page = 1;
         document.querySelectorAll('.nav-tab').forEach(btn => {
           const isTarget = btn.dataset.view === viewName;
-          btn.classList.toggle('gs-pill-active', isTarget);
-          btn.classList.toggle('border-transparent', !isTarget);
-          btn.classList.toggle('text-slate-400', !isTarget);
+          btn.classList.toggle('is-active', isTarget);
+          if (isTarget) {
+            btn.setAttribute('aria-current', 'page');
+            if (typeof btn.scrollIntoView === 'function' && window.innerWidth < 768) {
+              try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch(_) {}
+            }
+          } else {
+            btn.removeAttribute('aria-current');
+          }
         });
+        setTimeout(updateNavScrollHints, 220);
         const kitsSection = document.getElementById('kits-section');
         const analyticsSection = document.getElementById('analytics-section');
 
@@ -6740,27 +6773,27 @@
               '<span class="text-slate-500">|</span>' +
               '<span class="text-slate-400">' + (t.radarTotalBudget || 'Budget:') + ' <strong class="text-yellow-400 font-mono">' + escapeHtml(budgetFormatted) + '</strong>' + unconfirmedSuffix + '</span>' +
               '<span class="text-slate-500 hidden sm:inline">|</span>' +
-              '<span class="text-slate-400 hidden sm:inline">' + (t.radarEarliest || 'Earliest:') + ' <strong class="text-cyan-400 font-mono">' + escapeHtml(wishItems[0].date) + ' ' + escapeHtml(String(wishItems[0].name || '').slice(0, 20)) + '...</strong></span>';
+              '<span class="text-slate-400 hidden sm:inline">' + (t.radarEarliest || 'Earliest:') + ' <strong class="gs-accent-text font-mono">' + escapeHtml(wishItems[0].date) + ' ' + escapeHtml(String(wishItems[0].name || '').slice(0, 20)) + '...</strong></span>';
           } else {
-            miniSummary.innerHTML = '<span class="text-cyan-400 font-bold">' + escapeHtml(monthData.label) + '</span>' +
+            miniSummary.innerHTML = '<span class="gs-accent-text font-bold">' + escapeHtml(monthData.label) + '</span>' +
               '<span class="text-slate-500">|</span>' +
               '<span class="text-slate-400">' + (allItems.length > 0 ? (allItems.length + ' items') : (curr === 'USD' ? 'Official schedule pending' : (curr === 'JPY' ? '公式スケジュール発表待ち' : '공식 스케줄 발표 대기 중'))) + '</span>';
           }
         }
 
-        // Category Filter Bar (Clean 4-Pill Bar — Redundant Wishlist & .ics Removed)
+        // Category Filter Bar (V5 Pattern B Tint Chips + 6px CSS Status Dots, Zero Emoji)
         const summaryContainer = document.getElementById('radar-summary-container');
         if (summaryContainer) {
-          const chipAllClass = radarState.selectedCategory === 'all' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
-          const chipRetailClass = radarState.selectedCategory === 'retail' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
-          const chipClubgClass = radarState.selectedCategory === 'clubg' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
-          const chipGbaseClass = radarState.selectedCategory === 'gbase' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
+          const chipAllClass = radarState.selectedCategory === 'all' ? 'gs-pill-active' : '';
+          const chipRetailClass = radarState.selectedCategory === 'retail' ? 'gs-pill-active' : '';
+          const chipClubgClass = radarState.selectedCategory === 'clubg' ? 'gs-pill-active' : '';
+          const chipGbaseClass = radarState.selectedCategory === 'gbase' ? 'gs-pill-active' : '';
 
           summaryContainer.innerHTML = '<div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">' +
-            '<button onclick="window.setRadarCategory(\'all\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipAllClass + '">' + (typeof t.radarFilterAll === 'function' ? t.radarFilterAll(allItems.length) : 'All') + '</button>' +
-            '<button onclick="window.setRadarCategory(\'retail\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipRetailClass + '">' + (t.radarFilterRetail || 'Standard') + '</button>' +
-            '<button onclick="window.setRadarCategory(\'clubg\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipClubgClass + '">' + (t.radarFilterClubG || 'P-Bandai') + '</button>' +
-            '<button onclick="window.setRadarCategory(\'gbase\')" class="px-2.5 py-1 rounded-lg border transition-all whitespace-nowrap ' + chipGbaseClass + '">' + (t.radarFilterGBase || 'Gundam Base') + '</button>' +
+            '<button type="button" onclick="window.setRadarCategory(\'all\')" class="gs-filter-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg whitespace-nowrap ' + chipAllClass + '">' + escapeHtml(typeof t.radarFilterAll === 'function' ? t.radarFilterAll(allItems.length) : 'All') + '</button>' +
+            '<button type="button" onclick="window.setRadarCategory(\'retail\')" class="gs-filter-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg whitespace-nowrap ' + chipRetailClass + '"><span class="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" aria-hidden="true"></span><span>' + escapeHtml(t.radarFilterRetail || 'Standard') + '</span></button>' +
+            '<button type="button" onclick="window.setRadarCategory(\'clubg\')" class="gs-filter-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg whitespace-nowrap ' + chipClubgClass + '"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" aria-hidden="true"></span><span>' + escapeHtml(t.radarFilterClubG || 'P-Bandai') + '</span></button>' +
+            '<button type="button" onclick="window.setRadarCategory(\'gbase\')" class="gs-filter-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg whitespace-nowrap ' + chipGbaseClass + '"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span><span>' + escapeHtml(t.radarFilterGBase || 'Gundam Base') + '</span></button>' +
           '</div>';
         }
 
@@ -6792,13 +6825,8 @@
           filteredItems.forEach(item => {
             const u = getItem(item.id);
             const isWish = !!(u && u.wishlist);
-            const cardBg = isWish 
-              ? 'bg-pink-950/20 border-pink-500/60 shadow-[0_0_15px_rgba(244,63,94,0.1)]' 
-              : 'bg-slate-950/80 border-slate-800 hover:border-slate-700';
-
-            const wishBtnClass = isWish
-              ? 'bg-pink-950 border-pink-500/60 text-pink-300'
-              : 'bg-slate-900 hover:bg-pink-950/60 border-slate-800 hover:border-pink-500/40 text-slate-400 hover:text-pink-400';
+            const cardBg = isWish ? 'gs-radar-row is-wish' : 'gs-radar-row';
+            const wishBtnClass = isWish ? 'gs-radar-wish-active' : 'gs-radar-btn';
 
             const catBadgeClass = item.cat === 'clubg' 
               ? 'bg-red-950/80 text-red-400 border-red-500/30' 
@@ -6853,25 +6881,28 @@
             const isPurchasable = (curr === 'KRW') && isClubGItemPurchasable(item, item._mKey || radarState.currentMonthKey);
             const isSoldOut = (curr === 'KRW') && !isPurchasable && (/품절|마감/.test(timeStr) || (/예약\s*접수중/.test(timeStr) && !isPurchasable));
             const buyActionHtml = isPurchasable
-              ? '<a href="' + escapeHtml(rawSourceUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/50 text-xs font-bold transition-colors whitespace-nowrap shrink-0" title="반다이남코코리아몰 공식 구매 페이지로 이동">구매 ↗</a>'
+              ? '<a href="' + escapeHtml(rawSourceUrl) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="gs-radar-action gs-accent-btn px-2.5" title="반다이남코코리아몰 공식 구매 페이지로 이동">구매 ↗</a>'
               : (isSoldOut
-                ? '<span class="px-2 py-1.5 rounded-lg bg-slate-900/90 text-slate-500 border border-slate-800 text-[11px] font-bold whitespace-nowrap shrink-0" title="현재 품절 또는 예약 마감">품절</span>'
+                ? '<span class="gs-radar-action gs-radar-soldout px-2.5 text-[11px]" title="현재 품절 또는 예약 마감">품절</span>'
                 : '');
+            const calTitle = curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록');
+            const calSvg = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+            const heartSvg = '<svg class="w-[13px] h-[13px] shrink-0" fill="' + (isWish ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>';
 
             html += '<div class="group p-2.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 ' + cardBg + '">' +
               '<div class="flex items-center gap-3 min-w-0 flex-1">' +
-                '<div class="relative w-14 h-14 rounded-lg overflow-hidden bg-slate-900 border ' + (isWish ? 'border-pink-500/40' : 'border-slate-800') + ' shrink-0 p-1 flex items-center justify-center cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
+                '<div class="relative w-14 h-14 rounded-lg overflow-hidden bg-slate-900 border ' + (isWish ? 'border-rose-500/40' : 'border-slate-800') + ' shrink-0 p-1 flex items-center justify-center cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
                   '<img src="' + safeImgSrc + '" data-fallback="' + safeFallbackSrc + '" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200" onerror="this.onerror=null; if(this.dataset.fallback && this.src !== this.dataset.fallback){ this.src = this.dataset.fallback; } else { this.style.display=\'none\'; }">' +
-                  '<span class="absolute bottom-0.5 left-0.5 px-1 rounded text-[8px] font-mono font-bold bg-slate-950/90 text-cyan-300 border border-slate-800 whitespace-nowrap shrink-0">' + safeGrade + '</span>' +
+                  '<span class="gs-brand-badge absolute bottom-0.5 left-0.5 px-1 rounded text-[8px] font-mono font-bold whitespace-nowrap shrink-0">' + safeGrade + '</span>' +
                 '</div>' +
                 '<div class="min-w-0 flex-1">' +
                   '<div class="flex flex-wrap items-center gap-1.5 mb-1">' +
-                    '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 text-cyan-300 whitespace-nowrap shrink-0">' + safeDate + '</span>' +
+                    '<span class="gs-brand-badge px-1.5 py-0.2 rounded text-[9px] font-mono font-bold whitespace-nowrap shrink-0">' + safeDate + '</span>' +
                     '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold border whitespace-nowrap shrink-0 ' + catBadgeClass + '">' + safeCatName + '</span>' +
-                    (isWish ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-pink-950 text-pink-300 border border-pink-500/50 whitespace-nowrap shrink-0">' + (curr === 'USD' ? '💖 Wishlist' : (curr === 'JPY' ? '💖 欲しいもの' : '💖 내 위시리스트')) + '</span>' : '') +
+                    (isWish ? '<span class="px-1.5 py-0.2 rounded text-[10px] font-bold gs-radar-wish-active whitespace-nowrap shrink-0">' + (curr === 'USD' ? 'Wishlist' : (curr === 'JPY' ? '欲しいもの' : '내 위시리스트')) + '</span>' : '') +
                     '<span class="text-[11px] text-slate-500 font-mono hidden sm:inline whitespace-nowrap">' + safeTime + '</span>' +
                   '</div>' +
-                  '<div class="text-xs sm:text-sm font-bold leading-snug ' + (isWish ? 'text-pink-200' : 'text-white') + ' group-hover:text-cyan-300 transition-colors line-clamp-2 sm:line-clamp-1 cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
+                  '<div class="gs-radar-row-title text-xs sm:text-sm font-bold leading-snug line-clamp-2 sm:line-clamp-1 cursor-pointer" onclick="window.openKitModal(\'' + safeItemId + '\')">' +
                     safeName +
                   '</div>' +
                   '<div class="text-[11px] text-slate-400 mt-0.5 font-mono flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-0.5">' +
@@ -6883,12 +6914,13 @@
               '</div>' +
               '<div class="flex items-center justify-end gap-1.5 shrink-0 pt-2 border-t border-slate-800/80 sm:pt-0 sm:border-t-0">' +
                 buyActionHtml +
-                '<button onclick="window.addToGoogleCalendar(\'' + safeItemId + '\', event)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950/80 text-slate-400 hover:text-cyan-300 text-xs border border-slate-800 hover:border-cyan-500/40 transition-colors whitespace-nowrap shrink-0" title="' + (curr === 'USD' ? 'Add to Google Calendar' : (curr === 'JPY' ? 'Googleカレンダーに登録' : '구글 캘린더에 일정 등록')) + '">📅</button>' +
-                '<button onclick="window.toggleRadarWishlist(\'' + safeItemId + '\', event)" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all whitespace-nowrap shrink-0 ' + wishBtnClass + '">' +
-                  (isWish ? '<span>' + (t.radarWishDone || '💖 찜 완료') + '</span>' : '<span>' + (t.radarWishDo || '🤍 찜하기') + '</span>') +
+                '<button type="button" onclick="window.addToGoogleCalendar(\'' + safeItemId + '\', event)" class="gs-radar-action gs-radar-btn px-2" aria-label="' + escapeHtml(calTitle) + '" title="' + escapeHtml(calTitle) + '">' + calSvg + '</button>' +
+                '<button type="button" onclick="window.toggleRadarWishlist(\'' + safeItemId + '\', event)" class="gs-radar-action px-2.5 ' + wishBtnClass + '">' +
+                  heartSvg +
+                  '<span>' + escapeHtml(isWish ? (t.radarWishDone || '찜 완료') : (t.radarWishDo || '찜하기')) + '</span>' +
                 '</button>' +
-                '<button onclick="window.openKitModal(\'' + safeItemId + '\')" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs border border-slate-800 transition-colors whitespace-nowrap shrink-0" title="도감 상세 모달 열기">' +
-                  (t.radarDexBtn || '도감 ›') +
+                '<button type="button" onclick="window.openKitModal(\'' + safeItemId + '\')" class="gs-radar-action gs-radar-btn px-2.5" title="도감 상세 모달 열기">' +
+                  escapeHtml(t.radarDexBtn || '도감 ›') +
                 '</button>' +
               '</div>' +
             '</div>';
@@ -6907,6 +6939,13 @@
         renderKits();
         initReleaseRadar();
         initGoogleAuth();
+
+        const navScroller = document.getElementById('nav-scroll-container');
+        if (navScroller) {
+          navScroller.addEventListener('scroll', updateNavScrollHints, { passive: true });
+        }
+        window.addEventListener('resize', updateNavScrollHints, { passive: true });
+        requestAnimationFrame(updateNavScrollHints);
 
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
@@ -7057,12 +7096,7 @@
         authState.selectedGender = g;
         document.querySelectorAll('.gender-btn').forEach(btn => {
           const isSel = btn.dataset.val === g;
-          btn.classList.toggle('border-cyan-500/40', isSel);
-          btn.classList.toggle('bg-cyan-500/20', isSel);
-          btn.classList.toggle('text-cyan-300', isSel);
-          btn.classList.toggle('border-slate-800', !isSel);
-          btn.classList.toggle('bg-slate-950', !isSel);
-          btn.classList.toggle('text-slate-400', !isSel);
+          btn.classList.toggle('gs-pill-active', isSel);
         });
       };
 
@@ -7554,7 +7588,7 @@
               optBtn.textContent = isOptIn ? '수신 중 ✓' : '미수신 (켜기)';
               optBtn.className = isOptIn
                 ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/50 bg-emerald-950/60 text-emerald-300 hover:bg-emerald-900/60 transition-colors'
-                : 'px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-cyan-500/50 transition-colors';
+                : 'px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-800 text-slate-400 hover:border-[var(--accent-line)] transition-colors';
             }
           }
         } else {
@@ -8101,13 +8135,11 @@
           storeSelect.value = selectedGbaseStore;
         }
         if (tabStoreBtn && tabRestockBtn) {
-          if (rightRadarTab === 'store') {
-            tabStoreBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn';
-            tabRestockBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-muted-text hover:opacity-90';
-          } else {
-            tabStoreBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-muted-text hover:opacity-90';
-            tabRestockBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer gs-accent-btn';
-          }
+          const isStoreTab = (rightRadarTab === 'store');
+          tabStoreBtn.classList.toggle('is-active', isStoreTab);
+          tabStoreBtn.setAttribute('aria-pressed', isStoreTab ? 'true' : 'false');
+          tabRestockBtn.classList.toggle('is-active', !isStoreTab);
+          tabRestockBtn.setAttribute('aria-pressed', !isStoreTab ? 'true' : 'false');
         }
 
         if (isKrStoreTab && rsList) {
@@ -8173,7 +8205,7 @@
                 '<span class="font-mono text-xs font-bold gs-accent-text shrink-0 whitespace-nowrap">' + safeDate + '</span>' +
                 '<span class="text-sm font-semibold truncate">' + safeName + '</span>' +
               '</span>' +
-              '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/50 text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap">' + safeBadge + '</span>' +
+              '<span class="gs-restock-badge text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 whitespace-nowrap">' + safeBadge + '</span>' +
             '</button>';
           }).join('');
           return;

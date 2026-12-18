@@ -1376,6 +1376,8 @@
         }
       }
 
+      const GUNPLASET_MEDIA_BASE = 'https://gunplaset-media.arglobe.workers.dev';
+
       // HANGUL CHOSUNG SEARCH ENGINE (Mathematical Unicode Initial Consonant Decomposition)
       const HANGUL_CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
       function getHangulChosung(str) {
@@ -1777,7 +1779,7 @@
         const isWeb = typeof window !== 'undefined' && window.location && window.location.protocol.startsWith('http');
         const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[kit.id];
         const hasExplicitEmptyBoxart = !!(dbEntry && Object.prototype.hasOwnProperty.call(dbEntry, 'boxart_url') && !dbEntry.boxart_url && !dbEntry.boxart_cdn_url);
-        const defaultBoxartCdn = hasExplicitEmptyBoxart ? '' : ('https://gunpla.fyi/images/boxarts/' + kit.id + '.jpeg');
+        const defaultBoxartCdn = hasExplicitEmptyBoxart ? '' : (GUNPLASET_MEDIA_BASE + '/boxarts/' + kit.id + '.webp');
         const boxartCdn = hasExplicitEmptyBoxart ? '' : ((dbEntry && (dbEntry.boxart_url || dbEntry.boxart_cdn_url)) || defaultBoxartCdn);
         const productCdn = (dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url)) || boxartCdn;
 
@@ -2689,7 +2691,7 @@
           const isWeb = window.location.protocol.startsWith('http');
           const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[kit.id];
           const hasExplicitEmptyBoxart = !!(dbEntry && Object.prototype.hasOwnProperty.call(dbEntry, 'boxart_url') && !dbEntry.boxart_url && !dbEntry.boxart_cdn_url);
-          const defaultBoxartCdn = hasExplicitEmptyBoxart ? '' : ((kitIdNum < 5000) ? ('https://gunpla.fyi/images/boxarts/' + kit.id + '.jpeg') : ((kit.product_url && !kit.product_url.includes('gunpla.fyi')) ? kit.product_url : ''));
+          const defaultBoxartCdn = hasExplicitEmptyBoxart ? '' : ((kitIdNum < 5000) ? (GUNPLASET_MEDIA_BASE + '/boxarts/' + kit.id + '.webp') : (kit.product_url || ''));
 
           const boxartUrl = hasExplicitEmptyBoxart ? '' : (isWeb ? ((dbEntry && (dbEntry.boxart_url || dbEntry.boxart_cdn_url)) || defaultBoxartCdn) : (kit.boxart_url || defaultBoxartCdn));
           const productUrl = isWeb ? ((dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url)) || boxartUrl) : (kit.product_url || boxartUrl);
@@ -2711,7 +2713,7 @@
           const dispName = getLocalizedKitName(kit, state.currency);
           const pbandaiLabel = t.pbandai;
           const safeKitId = String(kit.id || '').replace(/[^A-Za-z0-9_-]/g, '');
-          const isSafeCardImg = (u) => typeof u === 'string' && (/^https:\/\//i.test(u.trim()) || /^images\/[A-Za-z0-9_.\-\/]+$/.test(u.trim()));
+          const isSafeCardImg = (u) => typeof u === 'string' && !u.includes('..') && (/^https:\/\//i.test(u.trim()) || /^images\/[A-Za-z0-9_.\-\/]+$/.test(u.trim()));
           const safeImgUrl = isSafeCardImg(imgUrl) ? escapeHtml(imgUrl.trim()) : '';
           const safeCdnFallback = isSafeCardImg(cdnFallback) ? escapeHtml(cdnFallback.trim()) : '';
           const safeDispName = escapeHtml(dispName || '');
@@ -3196,7 +3198,7 @@
             (gallery.length > 1 ? '<div id="modal-thumb-strip" class="flex items-center gap-2 mt-3 pt-1 overflow-x-auto pb-1.5">' +
               gallery.map((g, idx) => {
                 const isSelected = idx === state.activeImageIndex;
-                const isBoxart = g.is_boxart === true && !String(g.url || '').toLowerCase().includes('gunpla.fyi');
+                const isBoxart = g.is_boxart === true;
                 const thumbUrl = isSafeModalImgUrl(g.url || kit.product_url) ? escapeHtml((g.url || kit.product_url).trim()) : '';
                 const thumbCdn = isSafeModalImgUrl(g.cdn_url || g.url || kit.product_url) ? escapeHtml((g.cdn_url || g.url || kit.product_url).trim()) : '';
                 return '<button type="button" data-thumb-idx="' + idx + '" aria-current="' + (isSelected ? 'true' : 'false') + '" class="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-slate-900 transition-all ' + (isSelected ? 'border-2 border-amber-400 ring-2 ring-amber-400/25 shadow-md' : 'border border-slate-800/80 opacity-65 hover:opacity-100 hover:border-slate-600') + '" onclick="window.setModalImageIndex(' + idx + ')">' +
@@ -3899,7 +3901,7 @@
                                                   "jpy":  2420,
                                                   "usd":  22,
                                                   "note":  "반다이남코코리아몰 12/03 예약 오픈 (27년 2월 출고 예정, 현재 품절)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2618.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2618.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=86604191",
                                                   "verifiedAt":  "2026-12-16T09:32:36Z"
                                               },
@@ -3915,7 +3917,7 @@
                                                   "jpy":  4180,
                                                   "usd":  38,
                                                   "note":  "반다이남코코리아몰 12/03 예약 오픈 (27년 1월 출고 예정, 현재 예약 가능)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2353.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2353.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=77385230",
                                                   "verifiedAt":  "2026-12-06T08:33:00Z"
                                               },
@@ -3963,7 +3965,7 @@
                                                   "jpy":  7590,
                                                   "usd":  69,
                                                   "note":  "반다이남코코리아몰 12/03 예약 오픈 (현재 품절, 27년 3월 출고 예정)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2267.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2267.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=89309836",
                                                   "verifiedAt":  "2026-12-06T08:33:00Z"
                                               },
@@ -3979,7 +3981,7 @@
                                                   "jpy":  11770,
                                                   "usd":  107,
                                                   "note":  "반다이남코코리아몰 12/03 예약 오픈 (현재 품절, 27년 4월 출고 예정)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2796.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2796.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=91402833",
                                                   "verifiedAt":  "2026-12-06T08:33:00Z"
                                               },
@@ -3995,7 +3997,7 @@
                                                   "jpy":  18700,
                                                   "usd":  170,
                                                   "note":  "반다이남코코리아몰 하비PB 예약 출고 안내 (12/04 출고 확정, 11/23 공지)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/4196.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/4196.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-12-06T08:33:00Z"
                                               },
@@ -4011,7 +4013,7 @@
                                                   "jpy":  2420,
                                                   "usd":  22,
                                                   "note":  "반다이남코코리아몰 하비PB 예약 출고 안내 (12/11 출고 확정, 11/30 공지)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/4197.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/4197.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-12-06T08:33:00Z"
                                               },
@@ -4027,7 +4029,7 @@
                                                   "jpy":  5940,
                                                   "usd":  54,
                                                   "note":  "반다이남코코리아몰 하비PB 예약 출고 안내 (12/11 출고 확정, 11/30 공지)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2597.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2597.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-12-06T08:33:00Z"
                                               }
@@ -4144,7 +4146,7 @@
                                                   "jpy":  4180,
                                                   "usd":  38,
                                                   "note":  "반다이남코코리아몰 예약 출고 안내 (11/20 출고 확정, 11/09 공지)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/3203.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/3203.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4160,7 +4162,7 @@
                                                   "jpy":  9240,
                                                   "usd":  84,
                                                   "note":  "반다이남코코리아몰 예약 출고 안내 (11/20 출고 확정, 11/09 공지)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2314.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2314.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4288,7 +4290,7 @@
                                                   "jpy":  3960,
                                                   "usd":  36,
                                                   "note":  "반다이남코코리아몰 예약 출고 안내 (11/20 출고 확정, 11/09 공지)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/hg-gundam-age-ii-magnum-svver-fx-plosion/stock/hg-gundam-age-ii-magnum-svver-fx-plosion-stock-1751432266370-9b035355.jpg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2747.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4432,7 +4434,7 @@
                                                   "jpy":  6930,
                                                   "usd":  63,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/13)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2777.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2777.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4448,7 +4450,7 @@
                                                   "jpy":  6050,
                                                   "usd":  55,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/13)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2192.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2192.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4496,7 +4498,7 @@
                                                   "jpy":  2970,
                                                   "usd":  27,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/13)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2197.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2197.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4560,7 +4562,7 @@
                                                   "jpy":  13530,
                                                   "usd":  123,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/06)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2575.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2575.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4576,7 +4578,7 @@
                                                   "jpy":  5940,
                                                   "usd":  54,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/06)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2256.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2256.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4608,7 +4610,7 @@
                                                   "jpy":  3300,
                                                   "usd":  30,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/06)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2348.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2348.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4624,7 +4626,7 @@
                                                   "jpy":  2750,
                                                   "usd":  25,
                                                   "note":  "반다이남코코리아몰 예약 출고 완료 (11/06)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2135.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2135.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4725,7 +4727,7 @@
                                                   "jpy":  5940,
                                                   "usd":  54,
                                                   "note":  "반다이남코코리아몰 10/27 예약 오픈 (11/29 예약 마감, 26년 12월 출고)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/mg-1100-qubeley-embellir/stock/mg-1100-qubeley-embellir-stock-1752199610465-5eca270c.jpg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2597.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=38849649",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4741,7 +4743,7 @@
                                                   "jpy":  4840,
                                                   "usd":  44,
                                                   "note":  "반다이남코코리아몰 10/27 예약 오픈 (11/29 예약 마감, 26년 12월 출고)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2559.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2559.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=58907014",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4757,7 +4759,7 @@
                                                   "jpy":  4840,
                                                   "usd":  44,
                                                   "note":  "반다이남코코리아몰 10/27 예약 오픈 (27년 1월 출고 예정, 현재 예약 가능)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2675.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2675.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=11701646",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4773,7 +4775,7 @@
                                                   "jpy":  5280,
                                                   "usd":  48,
                                                   "note":  "반다이남코코리아몰 10/27 예약 오픈 (27년 2월 출고 예정, 현재 예약 가능)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2231.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2231.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=38854223",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4853,7 +4855,7 @@
                                                   "jpy":  16500,
                                                   "usd":  150,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/16)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/mg-ex-s-gundams-gundam-task-force-ver/stock/mg-ex-s-gundams-gundam-task-force-ver-stock-1760558363914-f70133af.webp",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/3268.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4917,7 +4919,7 @@
                                                   "jpy":  7700,
                                                   "usd":  70,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/16)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/hg-tekkadan-complete-set/stock/hg-tekkadan-complete-set-stock-1781295819119-703e0b87.jpg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2615.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4933,7 +4935,7 @@
                                                   "jpy":  6930,
                                                   "usd":  63,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/16)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/mg-1100-johnny-riddens-gelgoog/stock/mg-1100-johnny-riddens-gelgoog-stock-1752198511588-95f9fcbe.jpg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2447.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4949,7 +4951,7 @@
                                                   "jpy":  3850,
                                                   "usd":  35,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/16)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2670.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2670.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4965,7 +4967,7 @@
                                                   "jpy":  2915,
                                                   "usd":  26.5,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/16)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/hgfc-gf13-009nf-gundam-rose/stock/hgfc-gf13-009nf-gundam-rose-stock-0.jpg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2479.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4981,7 +4983,7 @@
                                                   "jpy":  2640,
                                                   "usd":  24,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/16)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2720.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2720.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -4997,7 +4999,7 @@
                                                   "jpy":  6050,
                                                   "usd":  55,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/02)",
-                                                  "img":  "https://images.gunplacentral.com/prod/data/images/mg-1100-ms-14a-anavel-gatos-gelgoog-ver20/stock/mg-1100-ms-14a-anavel-gatos-gelgoog-ver20-stock-1752198410865-f96460de.jpg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2718.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               },
@@ -5013,7 +5015,7 @@
                                                   "jpy":  5830,
                                                   "usd":  53,
                                                   "note":  "반다이남코코리아몰 예약 출고 (10/02)",
-                                                  "img":  "https://gunpla.fyi/images/boxarts/2234.jpeg",
+                                                  "img":  "https://gunplaset-media.arglobe.workers.dev/products/2234.webp",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/cscenter/notice.do",
                                                   "verifiedAt":  "2026-11-14T04:05:00Z"
                                               }
@@ -6853,7 +6855,7 @@
               } catch (e) { return false; }
             };
             const rawItemImg = isSafeImgPath(item.img) ? item.img.trim() : '';
-            const defaultBoxartCdn = (itemIdNum < 5000 && safeItemId) ? ('https://gunpla.fyi/images/boxarts/' + safeItemId + '.jpeg') : rawItemImg;
+            const defaultBoxartCdn = safeItemId ? (GUNPLASET_MEDIA_BASE + '/products/' + safeItemId + '.webp') : rawItemImg;
             const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[safeItemId];
             const dbCandidate = dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url);
             const safeDbImg = isSafeImgPath(dbCandidate) ? dbCandidate.trim() : '';

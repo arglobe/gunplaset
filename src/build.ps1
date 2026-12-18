@@ -963,23 +963,44 @@ Write-Output "✅ 100% Gate 14 (Image Cross-Kit Contamination Gate) Passed: $($i
 Write-Output "🔍 Running Gate 15: Image Schema, Host Whitelist, XSS & Duplicate Integrity Gate..."
 $gate15Violations = @()
 $globalProductUrlOwner = @{}
-$allowedImageHosts = @('bandai-hobby.net', 'bandai-a.akamaihd.net', 'gunpla.fyi', 'images.gunplacentral.com', 'bnkrmall.co.kr')
+# Official Bandai hosts (subdomain match allowed) — third-party gunpla.fyi / gunplacentral permanently removed!
+$allowedImageHosts = @('bandai-hobby.net', 'bandai-a.akamaihd.net', 'bnkrmall.co.kr')
+# GunplaSet self-hosted media hosts — EXACT host match ONLY (wildcard *.workers.dev / *.pages.dev strictly prohibited) + strict WebP path!
+$exactAllowedMediaHosts = @('gunplaset-media.arglobe.workers.dev', 'img.gunplaset.com')
 
-# 15.0 Raw script/protocol/control-char injection scan on kit_image_db.js (aligned with master_kits.json guard)
+# 15.0 Raw script/protocol/control-char injection & retired third-party host scan
 $rawXssHits = [regex]::Matches($imgDbRaw, '(?i)</script|<script|javascript:|data:|[\x00-\x08\x0B\x0C\x0E-\x1F]')
 if ($rawXssHits.Count -gt 0) {
     $samplesXss = ($rawXssHits | Select-Object -First 5 | ForEach-Object { $_.Value }) -join ', '
     $gate15Violations += "kit_image_db.js raw content contains prohibited script/URI pattern(s): $samplesXss"
 }
+if ($imgDbRaw -match '(?i)gunpla\.fyi|gunplacentral') {
+    $gate15Violations += "kit_image_db.js contains retired third-party host (gunpla.fyi / gunplacentral)"
+}
+if ($headerContent -match '(?i)gunpla\.fyi|gunplacentral' -or $footerContent -match '(?i)gunpla\.fyi|gunplacentral') {
+    $gate15Violations += "template_header/footer.html contains retired third-party host (gunpla.fyi / gunplacentral)"
+}
 
 function Test-AllowedImageDbUrl {
-    param([string]$urlVal, [string[]]$hostWhitelist)
+    param([string]$urlVal, [string[]]$hostWhitelist, [string[]]$exactMediaHosts)
     if ([string]::IsNullOrWhiteSpace($urlVal)) { return $true }
     $t = $urlVal.Trim()
-    if ($t.Contains('..')) { return $false }
+    if ($t.Contains('..') -or $t.Contains('@') -or $t.Contains('\') -or ($t -match '\s')) { return $false }
     if ($t -match '^https://') {
         try {
-            $h = ([Uri]$t).Host.ToLower()
+            $uri = [Uri]$t
+            if ($uri.Scheme -ne 'https' -or -not $uri.IsDefaultPort -or -not [string]::IsNullOrEmpty($uri.UserInfo)) { return $false }
+            $h = $uri.Host.ToLowerInvariant()
+            # Exact-host self-hosted media branch (NO wildcard *.workers.dev!)
+            foreach ($eh in $exactMediaHosts) {
+                if ($h -eq $eh) {
+                    if ($uri.AbsolutePath -match '^/(products|boxarts|extras)/[A-Za-z0-9_.-]+\.webp$' -and [string]::IsNullOrEmpty($uri.Query) -and [string]::IsNullOrEmpty($uri.Fragment)) {
+                        return $true
+                    }
+                    return $false
+                }
+            }
+            # Official Bandai CDN whitelist branch
             foreach ($ah in $hostWhitelist) {
                 if ($h -eq $ah -or $h.EndsWith('.' + $ah)) { return $true }
             }
@@ -1002,7 +1023,7 @@ foreach ($prop in $imgDbProps) {
 
     foreach ($fName in @('product_url', 'product_cdn_url', 'boxart_url', 'boxart_cdn_url')) {
         $fVal = if ($null -ne $entry.PSObject.Properties[$fName]) { [string]$entry.$fName } else { '' }
-        if ($fVal -and -not (Test-AllowedImageDbUrl -urlVal $fVal -hostWhitelist $allowedImageHosts)) {
+        if ($fVal -and -not (Test-AllowedImageDbUrl -urlVal $fVal -hostWhitelist $allowedImageHosts -exactMediaHosts $exactAllowedMediaHosts)) {
             $gate15Violations += "#${kitId} ($fName): non-whitelisted host or unsafe path ($fVal)"
         }
     }
@@ -1043,11 +1064,11 @@ foreach ($prop in $imgDbProps) {
             continue
         }
         $uStr = [string]$item.url
-        if (-not (Test-AllowedImageDbUrl -urlVal $uStr -hostWhitelist $allowedImageHosts)) {
+        if (-not (Test-AllowedImageDbUrl -urlVal $uStr -hostWhitelist $allowedImageHosts -exactMediaHosts $exactAllowedMediaHosts)) {
             $gate15Violations += "#${kitId} gallery[$gi].url: non-whitelisted host or unsafe path ($uStr)"
         }
         $cdnStr = if ($null -ne $item.PSObject.Properties['cdn_url']) { [string]$item.cdn_url } else { '' }
-        if ($cdnStr -and -not (Test-AllowedImageDbUrl -urlVal $cdnStr -hostWhitelist $allowedImageHosts)) {
+        if ($cdnStr -and -not (Test-AllowedImageDbUrl -urlVal $cdnStr -hostWhitelist $allowedImageHosts -exactMediaHosts $exactAllowedMediaHosts)) {
             $gate15Violations += "#${kitId} gallery[$gi].cdn_url: non-whitelisted host or unsafe path ($cdnStr)"
         }
         if ($gi -eq 0) { $firstGalUrl = $uStr }
@@ -1066,7 +1087,7 @@ if ($gate15Violations.Count -gt 0) {
     Write-Error "🚨 BUILD REJECTED (Gate 15): $($gate15Violations.Count) image schema / security / duplicate integrity violation(s) detected!`n$preview15"
     exit 1
 }
-Write-Output "✅ 100% Gate 15 (Image Schema, Host Whitelist, XSS & Duplicate Gate) Passed: $($imgDbProps.Count) kits verified (0 XSS patterns, 0 non-whitelisted hosts, 0 empty galleries, 0 legacy strings, 0 intra-kit dups, 0 duplicate product_urls, 100% product_url==gallery[0].url)."
+Write-Output "✅ 100% Gate 15 (Image Schema, Exact-Host Media Whitelist, XSS & Duplicate Gate) Passed: $($imgDbProps.Count) kits verified (0 XSS patterns, 0 retired gunpla.fyi/gunplacentral, 0 non-whitelisted hosts, 0 empty galleries, 0 legacy strings, 0 intra-kit dups, 0 duplicate product_urls, 100% product_url==gallery[0].url)."
 
 if ($fullHtml.Length -lt 3500000) {
     Write-Error "🚨 BUILD REJECTED: Generated index.html size ($($fullHtml.Length) bytes) is below 3.5MB safety threshold!"

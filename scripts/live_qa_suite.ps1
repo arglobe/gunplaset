@@ -234,18 +234,22 @@ try {
 $perfStatus = if ($wireMB -gt 0 -and $wireMB -lt 2.5 -and $ttfbMs -lt 800 -and $encType -match "br|gzip") { "PASS" } elseif ($wireMB -lt 3.5 -and $ttfbMs -lt 1500) { "WARN" } else { "FAIL" }
 Add-Check "PERF" "P1-06A" "압축 전송 용량 및 첫 응답 속도(TTFB)" $perfStatus "압축($encType)=${wireMB}MB, TTFB=${ttfbMs}ms"
 
-# Image sampling (3 PWA icons + 12 kit images)
-$imgList = @("/images/icon-192.png", "/images/icon-512.png", "/images/apple-touch-icon.png")
-$imgMatches = [regex]::Matches($rootResp.Body, '"images/([0-9_]+\.jpg)"') | ForEach-Object { "/images/" + $_.Groups[1].Value } | Select-Object -Unique
-if ($imgMatches.Count -gt 12) {
-    $imgList += ($imgMatches | Get-Random -Count 12)
+# Image sampling (3 PWA icons + 9 local kit images + 3 self-hosted WebP media assets)
+$mediaBaseQa = "https://gunplaset-media.arglobe.workers.dev"
+$imgList = @("$BaseUrl/images/icon-192.png", "$BaseUrl/images/icon-512.png", "$BaseUrl/images/apple-touch-icon.png")
+$imgMatches = [regex]::Matches($rootResp.Body, '"images/([0-9_]+\.jpg)"') | ForEach-Object { "$BaseUrl/images/" + $_.Groups[1].Value } | Select-Object -Unique
+if ($imgMatches.Count -gt 9) {
+    $imgList += ($imgMatches | Get-Random -Count 9)
+} else {
+    $imgList += $imgMatches
 }
+$imgList += @("$mediaBaseQa/products/1.webp", "$mediaBaseQa/boxarts/1.webp", "$mediaBaseQa/extras/2616_1.webp")
 $brokenImgs = @()
 foreach ($im in $imgList) {
     $imgOk = $false
     $lastStatus = 0
     for ($attempt = 1; $attempt -le 2; $attempt++) {
-        $ir = Invoke-RawHttp -Url "$BaseUrl$im" -Method "HEAD"
+        $ir = Invoke-RawHttp -Url $im -Method "HEAD"
         $lastStatus = $ir.Status
         $lenRaw = $ir.Headers["content-length"]
         $lenOk = (-not $lenRaw) -or ([int]$lenRaw -ge 1000)
@@ -263,7 +267,7 @@ foreach ($im in $imgList) {
 }
 $wranglerRaw = Get-Content (Join-Path $rootDir "wrangler.jsonc") -Raw -Encoding UTF8
 $freeTierSafe = $wranglerRaw.Contains('"/api/*"') -and -not $wranglerRaw.Contains('"run_worker_first": true')
-Add-Check "PERF" "P1-06B" "라이브 이미지 15장 샘플링 & 무료 CDN 직서빙" $(if ($brokenImgs.Count -eq 0 -and $freeTierSafe) { "PASS" } else { "FAIL" }) "정상=$($imgList.Count - $brokenImgs.Count)/$($imgList.Count), 무료쿼터안전=$freeTierSafe"
+Add-Check "PERF" "P1-06B" "라이브 이미지(로컬+자체WebP) 샘플링 & 무료 CDN 직서빙" $(if ($brokenImgs.Count -eq 0 -and $freeTierSafe) { "PASS" } else { "FAIL" }) "정상=$($imgList.Count - $brokenImgs.Count)/$($imgList.Count), 무료쿼터안전=$freeTierSafe"
 
 # ------------------------------------------------------------------------------
 # 5B. P0-07C: 100% Local Image <-> GitHub main Tree Sync & Live Edge Regression Gate
@@ -349,7 +353,7 @@ try {
     $p07cErrDetail = $_.Exception.Message
 }
 
-# Explicit live Edge HTTP 200 verification on key regression targets (#4361, #4516)
+# Explicit live Edge HTTP 200 verification on key regression targets (#4361, #4516) + Self-Hosted Media Host (gunplaset-media) security & WebP probes
 $p07cLiveProbes = @("/images/s20_4361_0.jpg", "/images/4516_main_pair.jpg", "/images/4516_boxart.jpg")
 $p07cLiveFails = @()
 foreach ($lp in $p07cLiveProbes) {
@@ -367,13 +371,40 @@ foreach ($lp in $p07cLiveProbes) {
     if (-not $lOk) { $p07cLiveFails += "$lp($lSt)" }
 }
 
-$p07cPass = ($p07cTreeOk -and $p07cMissing.Count -eq 0 -and $p07cLiveFails.Count -eq 0)
+# Self-hosted media host (gunplaset-media.arglobe.workers.dev) security (404 on /api/health & /_headers) + WebP 200/headers probes
+$mediaHostFails = @()
+foreach ($m404 in @("/api/health", "/_headers")) {
+    $mr404 = Invoke-RawHttp -Url "$mediaBaseQa$m404" -Method "GET"
+    if ($mr404.Status -ne 404) { $mediaHostFails += "media$m404($($mr404.Status)!=404)" }
+}
+foreach ($mWebp in @("/products/1.webp", "/boxarts/1.webp", "/extras/2616_1.webp")) {
+    $mwOk = $false
+    $mwErr = ""
+    for ($att = 1; $att -le 2; $att++) {
+        $mrw = Invoke-RawHttp -Url "$mediaBaseQa$mWebp" -Method "HEAD"
+        $ctOk  = ($mrw.Headers["content-type"] -match "^image/webp")
+        $nsOk  = ($mrw.Headers["x-content-type-options"] -match "(?i)nosniff")
+        $xfoOk = ($mrw.Headers["x-frame-options"] -match "(?i)^DENY$")
+        $refOk = ($mrw.Headers["referrer-policy"] -match "(?i)^no-referrer$")
+        $xrtOk = ($mrw.Headers["x-robots-tag"] -match "(?i)noindex")
+        $ccOk  = ($mrw.Headers["cache-control"] -match "(?i)max-age=86400")
+        if ($mrw.Status -eq 200 -and $ctOk -and $nsOk -and $xfoOk -and $refOk -and $xrtOk -and $ccOk) {
+            $mwOk = $true
+            break
+        }
+        $mwErr = "st=$($mrw.Status),ct=$($mrw.Headers['content-type']),ns=$nsOk,xfo=$xfoOk,ref=$refOk,xrt=$xrtOk,cc=$ccOk"
+        if ($att -eq 1) { Start-Sleep -Milliseconds 600 }
+    }
+    if (-not $mwOk) { $mediaHostFails += "media$mWebp($mwErr)" }
+}
+
+$p07cPass = ($p07cTreeOk -and $p07cMissing.Count -eq 0 -and $p07cLiveFails.Count -eq 0 -and $mediaHostFails.Count -eq 0)
 $p07cDetail = if ($p07cTreeOk) {
-    "로컬참조=$($p07cTotalLocal)장, GitHub미업로드=$($p07cMissing.Count)장, 핵심라이브프로브=$($p07cLiveProbes.Count - $p07cLiveFails.Count)/$($p07cLiveProbes.Count)" + $(if ($p07cMissing.Count -gt 0) { " [누락샘플: $(($p07cMissing | Select-Object -First 5) -join ', ')]" } else { "" }) + $(if ($p07cLiveFails.Count -gt 0) { " [라이브실패: $($p07cLiveFails -join ', ')]" } else { "" })
+    "로컬참조=$($p07cTotalLocal)장, GitHub미업로드=$($p07cMissing.Count)장, 로컬프로브=$($p07cLiveProbes.Count - $p07cLiveFails.Count)/$($p07cLiveProbes.Count), 자체WebP호스트=$(if ($mediaHostFails.Count -eq 0) { '5/5 PASS (api404+3WebP+5headers)' } else { 'FAIL [' + ($mediaHostFails -join ', ') + ']' })" + $(if ($p07cMissing.Count -gt 0) { " [누락샘플: $(($p07cMissing | Select-Object -First 5) -join ', ')]" } else { "" }) + $(if ($p07cLiveFails.Count -gt 0) { " [라이브실패: $($p07cLiveFails -join ', ')]" } else { "" })
 } else {
     "GitHub 트리 조회 실패: $p07cErrDetail"
 }
-Add-Check "SECURITY" "P0-07C" "로컬 이미지 100% GitHub·라이브 동기화 게이트" $(if ($p07cPass) { "PASS" } else { "FAIL" }) $p07cDetail
+Add-Check "SECURITY" "P0-07C" "로컬 이미지·자체 WebP 호스트 100% 동기화 및 보안 게이트" $(if ($p07cPass) { "PASS" } else { "FAIL" }) $p07cDetail
 
 # ------------------------------------------------------------------------------
 # 6. Live Headless Edge Browser Smoke Test (CDP)

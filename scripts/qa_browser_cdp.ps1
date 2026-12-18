@@ -691,26 +691,14 @@ try {
     }
   }
 
-  // 5. Verify unverified gunpla.fyi cuts never display BOX badge
+  // 5. Verify retired gunpla.fyi cuts are completely eliminated (0 remaining)
+  const mediaBase = 'https://gunplaset-media.arglobe.workers.dev';
   const fyiKits = kits.filter(k =>
-    Array.isArray(k.gallery) && k.gallery.length > 1 &&
+    Array.isArray(k.gallery) &&
     k.gallery.some(g => String((g && g.url) || g || '').toLowerCase().includes('gunpla.fyi'))
-  ).slice(0, 3);
-
-  for (const fk of fyiKits) {
-    checkedFyiKits++;
-    window.openKitModal(String(fk.id));
-    await sleep(60);
-    const btns = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
-    for (const btn of btns) {
-      const img = btn.querySelector('img');
-      const src = (img ? (img.getAttribute('src') || '') : '').toLowerCase();
-      const hasBox = btn.textContent.trim().includes('BOX');
-      if (src.includes('gunpla.fyi') && hasBox) {
-        badBoxBadges++;
-        fails.push('unverified gunpla.fyi cut has BOX badge in kit #' + fk.id);
-      }
-    }
+  );
+  if (fyiKits.length > 0) {
+    fails.push('retired gunpla.fyi still present in runtime gallery: ' + fyiKits.length + ' (e.g. #' + fyiKits[0].id + ')');
   }
 
   // 6. Verify 4 reported kits live DOM (#615, #824, #4503, #1006)
@@ -740,44 +728,63 @@ try {
   }
   if (!body4503.includes('115,200')) fails.push('#4503 modal price missing 115,200');
 
+  const imgDbRef = window.KIT_IMAGE_DB || {};
   window.openKitModal('1006');
   await sleep(60);
   const main1006 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
-  if (!main1006.endsWith('1000100813_1.jpg')) fails.push('#1006 main img != 1000100813_1.jpg: ' + main1006);
+  const cdn1006 = String(imgDbRef['1006']?.product_cdn_url || '');
+  if (main1006 !== mediaBase + '/products/1006.webp' || !cdn1006.endsWith('1000100813_1.jpg')) {
+    fails.push('#1006 main/cdn mismatch: src=' + main1006 + ', cdn=' + cdn1006);
+  }
 
-  // 7. Permanent Regression Guard (P-Bandai 111 cover promotions, 5 ClubG flags, #4516/#4361 & Group B blindspot)
+  // 7. Permanent Regression Guard (P-Bandai 111 cover promotions, 5 ClubG flags, #4516/#4361 & Group B blindspot + self-hosted WebP)
   window.openKitModal('2467');
   await sleep(60);
   const main2467 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  const cdn2467 = String(imgDbRef['2467']?.product_cdn_url || '');
   const body2467 = document.getElementById('modal-body')?.textContent || '';
-  if (!main2467.endsWith('1000183863_2.jpg')) fails.push('#2467 main img != 1000183863_2.jpg: ' + main2467);
+  if (main2467 !== mediaBase + '/products/2467.webp' || !cdn2467.endsWith('1000183863_2.jpg')) {
+    fails.push('#2467 main/cdn mismatch: src=' + main2467 + ', cdn=' + cdn2467);
+  }
   if (!body2467.includes('한정판/클럽G')) fails.push('#2467 modal missing 한정판/클럽G edition');
 
   window.openKitModal('4516');
   await sleep(60);
   const main4516 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  const cdn4516 = String(imgDbRef['4516']?.product_cdn_url || '');
   const t4516 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
   const hasBox4516 = t4516.some(b => b.textContent.trim().includes('BOX'));
-  if (main4516 !== 'images/4516_main_pair.jpg') fails.push('#4516 main img != images/4516_main_pair.jpg: ' + main4516);
+  if (main4516 !== mediaBase + '/products/4516.webp' || cdn4516 !== 'images/4516_main_pair.jpg') {
+    fails.push('#4516 main/cdn mismatch: src=' + main4516 + ', cdn=' + cdn4516);
+  }
   if (!hasBox4516) fails.push('#4516 missing BOX badge');
 
   window.openKitModal('4361');
   await sleep(60);
   const main4361 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
+  const cdn4361 = String(imgDbRef['4361']?.product_cdn_url || '');
   const t4361 = Array.from(document.querySelectorAll('#modal-thumb-strip [data-thumb-idx]'));
   const hasBad4361 = t4361.some(b => (b.querySelector('img')?.getAttribute('src') || '').includes('s20_4361_5'));
-  if (main4361 !== 'images/s20_4361_0.jpg') fails.push('#4361 main img != images/s20_4361_0.jpg: ' + main4361);
+  if (main4361 !== mediaBase + '/products/4361.webp' || cdn4361 !== 'images/s20_4361_0.jpg') {
+    fails.push('#4361 main/cdn mismatch: src=' + main4361 + ', cdn=' + cdn4361);
+  }
   if (t4361.length !== 4 || hasBad4361) fails.push('#4361 gallery invalid (len=' + t4361.length + ', has5=' + hasBad4361 + ')');
 
   window.openKitModal('4472');
   await sleep(60);
   const main4472 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
-  if (!main4472.endsWith('190_4520_s_5x5tci8n5wzb1yaj7vig5ebyjwnf.jpg')) fails.push('#4472 main img mismatch: ' + main4472);
+  const cdn4472 = String(imgDbRef['4472']?.product_cdn_url || '');
+  if (main4472 !== mediaBase + '/products/4472.webp' || !cdn4472.endsWith('190_4520_s_5x5tci8n5wzb1yaj7vig5ebyjwnf.jpg')) {
+    fails.push('#4472 main/cdn mismatch: src=' + main4472 + ', cdn=' + cdn4472);
+  }
 
   window.openKitModal('4505');
   await sleep(60);
   const main4505 = document.getElementById('modal-main-img')?.getAttribute('src') || '';
-  if (!main4505.endsWith('1000180983_8.jpg')) fails.push('#4505 main img != 1000180983_8.jpg: ' + main4505);
+  const cdn4505 = String(imgDbRef['4505']?.product_cdn_url || '');
+  if (main4505 !== mediaBase + '/products/4505.webp' || !cdn4505.endsWith('1000180983_8.jpg')) {
+    fails.push('#4505 main/cdn mismatch: src=' + main4505 + ', cdn=' + cdn4505);
+  }
 
   window.closeKitModal();
   await sleep(60);
@@ -973,22 +980,25 @@ try {
     fails.push('unverified krw>0 count=' + badUnverKrw.length + ' (e.g. #' + badUnverKrw[0].id + ')');
   }
 
-  // 2. #4724 pid=926 (not 927)
+  // 2. #4724 self-hosted WebP + pid=926 provenance (not 927)
+  const mediaBase = 'https://gunplaset-media.arglobe.workers.dev';
   const db4724 = imgDb['4724'];
   const url4724 = db4724 ? String(db4724.product_url || '') : '';
-  if (!url4724.includes('_926_') || url4724.includes('_927_')) {
-    fails.push('#4724 product_url invalid: ' + url4724);
+  const cdn4724 = db4724 ? String(db4724.product_cdn_url || '') : '';
+  if (url4724 !== mediaBase + '/products/4724.webp' || !cdn4724.includes('_926_') || cdn4724.includes('_927_')) {
+    fails.push('#4724 product_url/cdn invalid: url=' + url4724 + ', cdn=' + cdn4724);
   }
 
-  // 3. #4410 (6 local cuts) & #4466 (5 local cuts + 1 official Bandai boxart = 6 cuts)
+  // 3. #4410 (WebP cover + 5 local cuts = 6 cuts) & #4466 (WebP cover + 4 local cuts + 1 official Bandai boxart = 6 cuts)
   const db4410 = imgDb['4410'];
   const db4466 = imgDb['4466'];
-  const g4410 = (db4410 && Array.isArray(db4410.gallery)) ? db4410.gallery.map(g => g.url) : [];
+  const g4410 = (db4410 && Array.isArray(db4410.gallery)) ? db4410.gallery : [];
   const g4466 = (db4466 && Array.isArray(db4466.gallery)) ? db4466.gallery : [];
-  if (g4410.length !== 6 || !g4410.every((u, i) => u === 'images/4410_' + (i + 1) + '.jpg')) {
-    fails.push('#4410 gallery mismatch: ' + JSON.stringify(g4410));
+  const g4410Ok = g4410.length === 6 && g4410[0].url === mediaBase + '/products/4410.webp' && g4410[0].cdn_url === 'images/4410_1.jpg' && [1,2,3,4,5].every(i => g4410[i].url === 'images/4410_' + (i + 1) + '.jpg');
+  if (!g4410Ok) {
+    fails.push('#4410 gallery mismatch: ' + JSON.stringify(g4410.map(x => x.url)));
   }
-  const g4466LocalOk = g4466.length === 6 && [0,1,2,3,4].every(i => g4466[i].url === 'images/4466_' + (i + 1) + '.jpg') && g4466[5].is_boxart === true && String(g4466[5].url || '').includes('159_4528_');
+  const g4466LocalOk = g4466.length === 6 && g4466[0].url === mediaBase + '/products/4466.webp' && g4466[0].cdn_url === 'images/4466_1.jpg' && [1,2,3,4].every(i => g4466[i].url === 'images/4466_' + (i + 1) + '.jpg') && g4466[5].is_boxart === true && String(g4466[5].url || '').includes('159_4528_');
   if (!g4466LocalOk) {
     fails.push('#4466 gallery mismatch: ' + JSON.stringify(g4466.map(x => x.url)));
   }
@@ -1039,17 +1049,17 @@ try {
   // 6. M1-DATA-02 Permanent Regression Guards (#3445, #3494, #2531, 0 '표정 표정' dup)
   const db3445 = imgDb['3445'];
   const g3445 = (db3445 && Array.isArray(db3445.gallery)) ? db3445.gallery : [];
-  if (!db3445 || db3445.product_url !== 'images/3445_1.jpg' || g3445.length !== 5 || !db3445.boxart_url || db3445.boxart_url === db3445.product_url || g3445[4]?.is_boxart !== true) {
-    fails.push('#3445 M1-DATA-02 mismatch: prod=' + (db3445 ? db3445.product_url : 'null') + ', gal=' + g3445.length);
+  if (!db3445 || db3445.product_url !== mediaBase + '/products/3445.webp' || db3445.product_cdn_url !== 'images/3445_1.jpg' || g3445.length !== 5 || db3445.boxart_url !== mediaBase + '/boxarts/3445.webp' || g3445[4]?.is_boxart !== true) {
+    fails.push('#3445 M1-DATA-02 mismatch: prod=' + (db3445 ? db3445.product_url : 'null') + ', cdn=' + (db3445 ? db3445.product_cdn_url : 'null') + ', gal=' + g3445.length);
   }
   const db3494 = imgDb['3494'];
   const g3494 = (db3494 && Array.isArray(db3494.gallery)) ? db3494.gallery : [];
-  if (!db3494 || !String(db3494.product_url || '').endsWith('_2.jpg') || g3494.length < 7) {
-    fails.push('#3494 cover/gallery mismatch: prod=' + (db3494 ? db3494.product_url : 'null') + ', gal=' + g3494.length);
+  if (!db3494 || db3494.product_url !== mediaBase + '/products/3494.webp' || !String(db3494.product_cdn_url || '').endsWith('_2.jpg') || g3494.length < 7) {
+    fails.push('#3494 cover/gallery mismatch: prod=' + (db3494 ? db3494.product_url : 'null') + ', cdn=' + (db3494 ? db3494.product_cdn_url : 'null') + ', gal=' + g3494.length);
   }
   const db2531 = imgDb['2531'];
   const g2531 = (db2531 && Array.isArray(db2531.gallery)) ? db2531.gallery : [];
-  if (!db2531 || g2531.length < 7 || !g2531.every(x => String(x.url || '').includes('bandai-a.akamaihd.net'))) {
+  if (!db2531 || g2531.length < 7 || g2531[0].url !== mediaBase + '/products/2531.webp' || !String(g2531[0].cdn_url || '').includes('bandai-a.akamaihd.net') || !g2531.slice(1).every(x => String(x.url || '').includes('bandai-a.akamaihd.net'))) {
     fails.push('#2531 P-Bandai Akamai gallery mismatch: len=' + g2531.length);
   }
   const dupFaceKits = kits.filter(k => String(k.nameKo || '').includes('표정 표정'));
@@ -1082,26 +1092,38 @@ try {
   const k2554 = byId('2554');
   if (!k2554 || k2554.brand !== 'RE/100' || k2554.gradeKey !== 'FM') fails.push('#2554 brand/gradeKey != RE/100(FM)');
   const db748 = imgDb['748'];
-  if (!db748 || !String(db748.product_url || '').includes('153_1617_')) fails.push('#748 product_url missing 153_1617_');
+  if (!db748 || db748.product_url !== mediaBase + '/products/748.webp' || !String(db748.product_cdn_url || '').includes('153_1617_')) fails.push('#748 product_url/cdn missing 153_1617_');
   const db2255 = imgDb['2255'];
-  if (!db2255 || !String(db2255.product_url || '').endsWith('1000088350_1.jpg')) fails.push('#2255 product_url != 1000088350_1.jpg');
+  if (!db2255 || db2255.product_url !== mediaBase + '/products/2255.webp' || !String(db2255.product_cdn_url || '').endsWith('1000088350_1.jpg')) fails.push('#2255 product_url/cdn != 1000088350_1.jpg');
   const db4837 = imgDb['4837'];
-  if (!db4837 || !String(db4837.product_url || '').includes('192_6241_')) fails.push('#4837 product_url missing 192_6241_');
+  if (!db4837 || db4837.product_url !== mediaBase + '/products/4837.webp' || !String(db4837.product_cdn_url || '').includes('192_6241_')) fails.push('#4837 product_url/cdn missing 192_6241_');
   const k4483 = byId('4483');
   if (!k4483 || k4483.brand !== 'MG' || !String(k4483.nameEn || '').includes('BASE LIMITED') || String(k4483.nameEn || '').includes('BASS LIMITED')) {
     fails.push('#4483 MG/BASE LIMITED mismatch');
   }
   const db971 = imgDb['971'];
-  if (!db971 || !String(db971.product_url || '').includes('153_1489_') || !String(db971.boxart_url || '').includes('159_1489_')) {
-    fails.push('#971 cover/boxart mismatch: prod=' + (db971 ? db971.product_url : 'null'));
+  if (!db971 || db971.product_url !== mediaBase + '/products/971.webp' || !String(db971.product_cdn_url || '').includes('153_1489_') || db971.boxart_url !== mediaBase + '/boxarts/971.webp' || !String(db971.boxart_cdn_url || '').includes('159_1489_')) {
+    fails.push('#971 cover/boxart mismatch: prod=' + (db971 ? db971.product_url : 'null') + ', cdn=' + (db971 ? db971.product_cdn_url : 'null'));
   }
   const db927 = imgDb['927'];
-  if (!db927 || !String(db927.product_url || '').includes('156_736_') || !String(db927.boxart_url || '').includes('153_736_')) {
-    fails.push('#927 cover/boxart mismatch: prod=' + (db927 ? db927.product_url : 'null'));
+  if (!db927 || db927.product_url !== mediaBase + '/products/927.webp' || !String(db927.product_cdn_url || '').includes('156_736_') || db927.boxart_url !== mediaBase + '/boxarts/927.webp' || !String(db927.boxart_cdn_url || '').includes('153_736_')) {
+    fails.push('#927 cover/boxart mismatch: prod=' + (db927 ? db927.product_url : 'null') + ', cdn=' + (db927 ? db927.product_cdn_url : 'null'));
   }
   const k4466 = byId('4466');
   if (!k4466 || k4466.brand !== 'FULL MECHANICS' || k4466.gradeKey !== 'FM') {
     fails.push('#4466 brand/gradeKey != FULL MECHANICS(FM)');
+  }
+
+  // 8. M1-IMG-01 Permanent Self-Hosted WebP Migration & Zero Third-Party Guard
+  const imgDbJsonStr = JSON.stringify(imgDb).toLowerCase();
+  if (imgDbJsonStr.includes('gunpla.fyi') || imgDbJsonStr.includes('gunplacentral')) {
+    fails.push('KIT_IMAGE_DB still contains gunpla.fyi or gunplacentral');
+  }
+  const allDbIds = Object.keys(imgDb);
+  const webpProdRe = /^https:\/\/gunplaset-media\.arglobe\.workers\.dev\/products\/\d+\.webp$/;
+  const nonSelfHostedProds = allDbIds.filter(id => !webpProdRe.test(String(imgDb[id]?.product_url || '')));
+  if (allDbIds.length !== kits.length || nonSelfHostedProds.length > 0) {
+    fails.push('self-hosted product_url coverage mismatch: total=' + allDbIds.length + '/' + kits.length + ', nonWebp=' + nonSelfHostedProds.length);
   }
 
   // Verify live card DOM for #2048 (P-Bandai cleared boxart) has zero gunpla.fyi in src or data-fallback
@@ -1133,7 +1155,7 @@ try {
   return {
     pass: fails.length === 0,
     detail: fails.length === 0
-      ? 'unverKrw>0=0, M1-01/02=OK, M1-03(Mega=8/8,#4414:RG,#2554:RE/100,#4466:FM,#971:153,#927:156,#748/#2255/#4837,#4483:BASE)=OK'
+      ? ('unverKrw>0=0, M1-01/02/03=OK, M1-IMG-01(selfHosted=' + allDbIds.length + '/' + kits.length + ', 0 gunpla.fyi/gunplacentral)=OK')
       : fails.join('; ')
   };
 })();

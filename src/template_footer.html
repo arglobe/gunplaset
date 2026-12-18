@@ -2750,7 +2750,7 @@
                 (isOwned ? '<span class="gs-owned-badge px-2 py-0.5 rounded-md text-[10px] font-extrabold shadow-sm font-mono">' + ownedBadgeTxt + '</span>' : '') +
               '</div>' +
               '<div class="absolute top-2.5 right-2.5 z-10">' +
-                '<button type="button" class="w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'gs-wish-btn bg-slate-900/85 border-slate-700/80 text-rose-400 hover:bg-rose-500 hover:text-white hover:border-rose-400') + '" onclick="window.toggleWishlist(\'' + safeKitId + '\', event)" title="' + wishTitle + '">' +
+                '<button type="button" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 border ' + (item.wishlist ? 'bg-rose-500 gs-wish-btn-active text-white border-rose-400' : 'gs-wish-btn text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeKitId + '\', event)" title="' + wishTitle + '">' +
                   '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
                 '</button>' +
               '</div>' +
@@ -2807,7 +2807,7 @@
         const loadMoreContainer = document.getElementById('load-more-container');
         if (loadMoreContainer) {
           if (filtered.length > state.page * state.pageSize) {
-            loadMoreContainer.innerHTML = '<button class="px-8 py-3 rounded-xl gs-accent-btn font-bold text-sm shadow-lg transition-all hover:opacity-90" onclick="window.loadMore()">' + t.loadMore(visibleKits.length, filtered.length) + '</button>';
+            loadMoreContainer.innerHTML = '<button class="px-8 py-3 rounded-xl gs-accent-btn font-bold text-sm" onclick="window.loadMore()">' + t.loadMore(visibleKits.length, filtered.length) + '</button>';
           } else {
             loadMoreContainer.innerHTML = '';
           }
@@ -3196,8 +3196,8 @@
               '<div id="modal-main-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-slate-500 p-4 text-center z-0">' +
                 '<span class="text-xs text-slate-400 font-medium">' + safeModalTitle + '</span>' +
               '</div>' +
-              (gallery.length > 1 ? '<button type="button" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(-1)">‹</button>' : '') +
-              (gallery.length > 1 ? '<button type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-800 text-white flex items-center justify-center font-bold text-base border border-slate-700 shadow-xl z-10" onclick="event.stopPropagation(); window.nextModalImage(1)">›</button>' : '') +
+              (gallery.length > 1 ? '<button type="button" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full gs-btn-icon flex items-center justify-center font-bold text-base z-10" onclick="event.stopPropagation(); window.nextModalImage(-1)">‹</button>' : '') +
+              (gallery.length > 1 ? '<button type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full gs-btn-icon flex items-center justify-center font-bold text-base z-10" onclick="event.stopPropagation(); window.nextModalImage(1)">›</button>' : '') +
               '<div id="modal-img-counter" class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[10px] bg-slate-900/90 gs-accent-text font-mono border border-slate-800 shadow-md">' + (state.activeImageIndex + 1) + ' / ' + gallery.length + '</div>' +
               '<div class="absolute bottom-3 left-3 px-2.5 py-1 rounded-xl text-[10px] bg-slate-900/90 text-slate-300 font-medium border border-slate-800/90 shadow-md flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none">' +
                 '<span>' + escapeHtml(zoomHint) + '</span>' +
@@ -3265,25 +3265,25 @@
                     '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-cyan-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalBacklog) + '</span>' +
                       '<div class="flex items-center justify-center gap-1.5">' +
-                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<button type="button" id="modal-btn-backlog-minus" aria-label="Decrease backlog" ' + (b <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg gs-modal-qty-btn text-sm ' + (b <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBacklog(\'' + safeItemId + '\', -1, event)">-</button>' +
                         '<b id="modal-qty-backlog" class="min-w-[1.25rem] text-center text-sm font-mono">' + b + '</b>' +
-                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-cyan-600/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
+                        '<button type="button" id="modal-btn-backlog-plus" aria-label="Increase backlog" class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg gs-modal-qty-btn is-plus-backlog text-sm" onclick="window.changeBacklog(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                     '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-amber-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalInProgress) + '</span>' +
                       '<div class="flex items-center justify-center gap-1.5">' +
-                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<button type="button" id="modal-btn-inprogress-minus" aria-label="Decrease in-progress" ' + (p <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg gs-modal-qty-btn text-sm ' + (p <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeInProgress(\'' + safeItemId + '\', -1, event)">-</button>' +
                         '<b id="modal-qty-inprogress" class="min-w-[1.25rem] text-center text-sm font-mono">' + p + '</b>' +
-                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-amber-600/25 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
+                        '<button type="button" id="modal-btn-inprogress-plus" aria-label="Increase in-progress" class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg gs-modal-qty-btn is-plus-inprogress text-sm" onclick="window.changeInProgress(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                     '<div class="bg-slate-950 px-1.5 py-2 rounded-xl border border-slate-800 text-emerald-300 flex flex-col items-center gap-1.5 min-w-0">' +
                       '<span class="font-sans text-[10px] leading-tight truncate max-w-full">' + escapeHtml(lblModalBuilt) + '</span>' +
                       '<div class="flex items-center justify-center gap-1.5">' +
-                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center font-bold text-sm leading-none transition-opacity ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
+                        '<button type="button" id="modal-btn-built-minus" aria-label="Decrease built" ' + (u <= 0 ? 'disabled ' : '') + 'class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg gs-modal-qty-btn text-sm ' + (u <= 0 ? 'opacity-30 cursor-not-allowed' : '') + '" onclick="window.changeBuilt(\'' + safeItemId + '\', -1, event)">-</button>' +
                         '<b id="modal-qty-built" class="min-w-[1.25rem] text-center text-sm font-mono">' + u + '</b>' +
-                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-9 h-9 sm:w-8 sm:h-8 touch-manipulation rounded-lg bg-emerald-600/25 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-bold text-sm leading-none transition-colors" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
+                        '<button type="button" id="modal-btn-built-plus" aria-label="Increase built" class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg gs-modal-qty-btn is-plus-built text-sm" onclick="window.changeBuilt(\'' + safeItemId + '\', 1, event)">+</button>' +
                       '</div>' +
                     '</div>' +
                   '</div>' +
@@ -3292,17 +3292,17 @@
                 '<label for="modal-notes" class="block text-xs font-medium text-slate-400">' + escapeHtml(t.modalNotesLabel) + '</label>' +
                 '<div class="flex items-center gap-2">' +
                   '<input type="text" id="modal-notes" class="gs-input-control flex-1 min-w-0 rounded-xl px-3 py-2 text-xs placeholder-slate-500" placeholder="' + escapeHtml(t.modalNotesPlaceholder) + '" value="' + escapeHtml(item.notes || '') + '">' +
-                  '<button type="button" id="modal-save-note-btn" class="px-3.5 py-2 rounded-xl gs-accent-btn text-xs font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 cursor-pointer" onclick="window.saveModalData(\'' + safeItemId + '\')">' + escapeHtml(t.modalSaveNote) + '</button>' +
+                  '<button type="button" id="modal-save-note-btn" class="px-3.5 py-2 rounded-xl gs-accent-btn text-xs font-bold whitespace-nowrap shrink-0" onclick="window.saveModalData(\'' + safeItemId + '\')">' + escapeHtml(t.modalSaveNote) + '</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
             '<div class="pt-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2 mt-4">' +
-              '<button type="button" class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all border ' + (item.wishlist ? 'bg-rose-500 text-white border-rose-400 shadow-lg shadow-rose-500/30' : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-rose-500 hover:text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeItemId + '\', event); window.renderModalContent();">' +
+              '<button type="button" class="px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold border ' + (item.wishlist ? 'gs-btn-wish-solid' : 'gs-btn-secondary hover:!border-rose-400 hover:!text-rose-400') + '" onclick="window.toggleWishlist(\'' + safeItemId + '\', event); window.renderModalContent();">' +
                 '<svg class="w-4 h-4" fill="' + (item.wishlist ? 'currentColor' : 'none') + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>' +
                 '<span>' + escapeHtml(item.wishlist ? lblWishSaved : lblWishAdd) + '</span>' +
               '</button>' +
               '<div class="flex items-center gap-2 ml-auto">' +
-                '<button type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer" onclick="window.closeKitModal()">' + t.modalClose + '</button>' +
+                '<button type="button" class="px-4 py-2 rounded-xl gs-btn-secondary text-xs font-semibold" onclick="window.closeKitModal()">' + t.modalClose + '</button>' +
                 officialActionHtml +
               '</div>' +
             '</div>' +
@@ -3826,7 +3826,7 @@
               '<span>' + escapeHtml(t.statCardHideVal || 'Hide Asset Value') + '</span>' +
             '</label>' +
             '<canvas id="stat-card-preview-canvas" width="1080" height="1080" class="w-full max-w-[340px] aspect-square rounded-2xl border border-amber-400/30 shadow-xl"></canvas>' +
-            '<button type="button" onclick="window.downloadStatCardPNG()" class="w-full max-w-[340px] py-2.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold border border-amber-400/40 transition-all">' +
+            '<button type="button" onclick="window.downloadStatCardPNG()" class="w-full max-w-[340px] py-2.5 px-4 rounded-xl gs-accent-btn text-xs">' +
               escapeHtml(t.btnStatCard || 'Save PNG') +
             '</button>' +
           '</div>' +

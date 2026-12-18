@@ -227,21 +227,35 @@ if ($usdLocalizationViolations.Count -gt 0) {
 Write-Output "✅ 100% Master Catalog Air-Gap Passed: All $($kitsObj.Count) kits strictly adhere to 3-Language isolation (0 language leaks)."
 
 # ==============================================================================
-# 🛡️ GATE 11: KOREAN NAME (nameKo) CONTAMINATION ZERO-TOLERANCE GATE
+# 🛡️ GATE 11: KOREAN NAME (nameKo) CONTAMINATION & ZERO-HANGUL GUARD
 # ==============================================================================
-Write-Output "🔍 Verifying Korean product names (nameKo) for translation/character contamination..."
+Write-Output "🔍 Verifying Korean product names (nameKo) for translation/character contamination & zero-Hangul guard..."
 $nameKoContaminations = @()
+$nameKoZeroHangul = @()
+$nameKoMistranslations = @()
 $nameKoBadPattern = '1/1더블오|BASS\s*한정|[\u4E00-\u9FFF]|[\u3040-\u30FF]'
+$nameKoMistransPattern = '장군\s*PURPOSE|장군\s*REVIL|(^|\s)갼(\s|$)'
 foreach ($k in $kitsObj) {
-    if ($k.nameKo -and ([string]$k.nameKo -match $nameKoBadPattern)) {
-        $nameKoContaminations += "Kit #$($k.id): '$($k.nameKo)'"
+    $nk = [string]$k.nameKo
+    if ([string]::IsNullOrWhiteSpace($nk) -or -not ($nk -match '[\uAC00-\uD7AF]')) {
+        $nameKoZeroHangul += "Kit #$($k.id): '$nk'"
+    }
+    if ($nk -match $nameKoBadPattern) {
+        $nameKoContaminations += "Kit #$($k.id): '$nk'"
+    }
+    if ($nk -match $nameKoMistransPattern) {
+        $nameKoMistranslations += "Kit #$($k.id): '$nk'"
     }
 }
-if ($nameKoContaminations.Count -gt 0) {
-    Write-Error "🚨 BUILD REJECTED (Gate 11): $($nameKoContaminations.Count) nameKo contamination(s) detected!`n$($nameKoContaminations -join "`n")"
+if ($nameKoZeroHangul.Count -gt 0 -or $nameKoContaminations.Count -gt 0 -or $nameKoMistranslations.Count -gt 0) {
+    $g11Msg = "🚨 BUILD REJECTED (Gate 11): zeroHangul=$($nameKoZeroHangul.Count), contaminations=$($nameKoContaminations.Count), mistranslations=$($nameKoMistranslations.Count)!"
+    if ($nameKoZeroHangul.Count -gt 0) { $g11Msg += "`n[Zero-Hangul]: " + (($nameKoZeroHangul | Select-Object -First 15) -join ", ") }
+    if ($nameKoContaminations.Count -gt 0) { $g11Msg += "`n[Contamination]: " + (($nameKoContaminations | Select-Object -First 15) -join ", ") }
+    if ($nameKoMistranslations.Count -gt 0) { $g11Msg += "`n[Mistranslation]: " + (($nameKoMistranslations | Select-Object -First 15) -join ", ") }
+    Write-Error $g11Msg
     exit 1
 }
-Write-Output "✅ 100% Gate 11 (nameKo Contamination Gate) Passed: 0 contaminated Korean product names."
+Write-Output "✅ 100% Gate 11 (nameKo Contamination & Zero-Hangul Gate) Passed: $($kitsObj.Count) kits verified (0 zero-Hangul, 0 contaminations, 0 mistranslations)."
 
 # ==============================================================================
 # 🛡️ AUTOMATED KIT COUNT & METADATA AUTO-SYNC GATE

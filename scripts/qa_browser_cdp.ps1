@@ -882,6 +882,138 @@ try {
     $psv = $psRes.result.result.value
     $results.checks += [ordered]@{ id = "P1-12_PRICE_INTEGRITY_AND_ZERO_SORT"; pass = [bool]$psv.pass; detail = $psv.detail }
 
+    # 10-B. Permanent Regression Guard: nameKo LQA 5 Representative Kits & Zero-Hangul Runtime Check (P1-14)
+    $nameKoLqaJs = @'
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const fails = [];
+  window.setCurrency('KRW');
+  if (typeof window.switchMainCategory === 'function') window.switchMainCategory('all');
+  await sleep(100);
+
+  const kits = window.GUNPLA_MASTER_DATA || [];
+  const zeroHangul = kits.filter(k => !/[가-힣]/.test(String(k.nameKo || '')));
+  if (zeroHangul.length > 0) {
+    fails.push('zero-Hangul nameKo=' + zeroHangul.length + ' (e.g. #' + zeroHangul[0].id + ')');
+  }
+
+  const targets = [
+    { id: '2484', query: '캠퍼 슈베어', expected: '캠퍼 슈베어' },
+    { id: '2501', query: '아녹타', expected: '아녹타' },
+    { id: '2504', query: '데미 개리슨', expected: '데미 개리슨' },
+    { id: '2739', query: '리도 울프', expected: '짐 스나이퍼 II (리도 울프 전용기)' },
+    { id: '4457', query: '범용 행거', expected: '범용 행거' }
+  ];
+
+  const sInput = document.getElementById('search-input');
+  for (const tgt of targets) {
+    const k = kits.find(x => String(x.id) === tgt.id);
+    if (!k || !String(k.nameKo || '').includes(tgt.expected)) {
+      fails.push('data #' + tgt.id + ' missing "' + tgt.expected + '" (actual=' + (k ? k.nameKo : 'null') + ')');
+      continue;
+    }
+    if (sInput) {
+      sInput.value = tgt.query;
+      sInput.dispatchEvent(new Event('input', { bubbles: true }));
+      await sleep(160);
+      const card = document.querySelector('#kits-grid [data-kit-id="' + tgt.id + '"]');
+      const h3Txt = card ? (card.querySelector('h3')?.textContent || '').trim() : '';
+      if (!card || !h3Txt.includes(tgt.expected)) {
+        fails.push('DOM search "' + tgt.query + '" missing #' + tgt.id + ' "' + tgt.expected + '" (h3=' + h3Txt + ')');
+      }
+    }
+  }
+
+  if (sInput) {
+    sInput.value = '';
+    sInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(120);
+  }
+  if (typeof window.switchMainCategory === 'function') window.switchMainCategory('gunpla');
+  await sleep(100);
+
+  return {
+    pass: fails.length === 0,
+    detail: fails.length === 0
+      ? ('0 zero-Hangul across ' + kits.length + ' kits; DOM search verified #2484/#2501/#2504/#2739/#4457')
+      : fails.join('; ')
+  };
+})();
+'@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $nameKoLqaJs; returnByValue = $true; awaitPromise = $true }
+    $nkRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $nkv = $nkRes.result.result.value
+    $results.checks += [ordered]@{ id = "P1-14_NAMEKO_LQA_REGRESSION"; pass = [bool]$nkv.pass; detail = $nkv.detail }
+
+    # 10-C. Permanent Regression Guard: UX V5.1 Tactile Buttons PC Check (Dark & Light + Sold-out Flat)
+    $uxV51PcJs = @'
+(function() {
+  const fails = [];
+  const rootEl = document.documentElement;
+  const wasLight = rootEl.classList.contains('theme-light');
+
+  const checkMode = (modeName, isLight) => {
+    rootEl.classList.toggle('theme-light', isLight);
+    rootEl.classList.toggle('theme-dark', !isLight);
+    rootEl.classList.toggle('dark', !isLight);
+
+    const reqSelectors = [
+      { label: 'nav-tab', sel: '.gs-nav-tab' },
+      { label: 'accent-btn', sel: '.gs-accent-btn' },
+      { label: 'qty-btn-active', sel: '.gs-qty-btn:not(:disabled)' }
+    ];
+    for (const r of reqSelectors) {
+      const el = document.querySelector(r.sel);
+      if (!el) {
+        fails.push(modeName + ' missing ' + r.sel);
+        continue;
+      }
+      const bgImg = getComputedStyle(el).backgroundImage || '';
+      if (!bgImg.includes('linear-gradient')) {
+        fails.push(modeName + ' ' + r.label + ' backgroundImage missing linear-gradient: ' + bgImg);
+      }
+    }
+
+    const disQty = document.querySelector('.gs-qty-btn:disabled');
+    if (disQty) {
+      const disBg = getComputedStyle(disQty).backgroundImage || '';
+      if (disBg !== 'none') fails.push(modeName + ' disabled .gs-qty-btn not flat: ' + disBg);
+    }
+
+    // Check .gs-radar-soldout flat rule (use live DOM element if present, else temporary detached-style probe in body)
+    let soldEl = document.querySelector('.gs-radar-soldout');
+    let tempSold = null;
+    if (!soldEl) {
+      tempSold = document.createElement('span');
+      tempSold.className = 'gs-radar-action gs-radar-soldout';
+      tempSold.style.position = 'fixed';
+      tempSold.style.left = '-9999px';
+      document.body.appendChild(tempSold);
+      soldEl = tempSold;
+    }
+    const soldStyle = getComputedStyle(soldEl);
+    if (soldStyle.backgroundImage !== 'none') fails.push(modeName + ' .gs-radar-soldout backgroundImage != none: ' + soldStyle.backgroundImage);
+    if (soldStyle.boxShadow !== 'none') fails.push(modeName + ' .gs-radar-soldout boxShadow != none: ' + soldStyle.boxShadow);
+    if (tempSold) tempSold.remove();
+  };
+
+  checkMode('dark', false);
+  checkMode('light', true);
+
+  // Restore original theme
+  rootEl.classList.toggle('theme-light', wasLight);
+  rootEl.classList.toggle('theme-dark', !wasLight);
+  rootEl.classList.toggle('dark', !wasLight);
+
+  return { pass: fails.length === 0, fails };
+})();
+'@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $uxV51PcJs; returnByValue = $true }
+    $uxPcRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $uxPc = $uxPcRes.result.result.value
+
     if ($CaptureScreenshots) {
         Send-Cdp $ws $cmdId "Page.captureScreenshot" @{ format = "png" }
         $shotPc = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
@@ -922,6 +1054,32 @@ try {
     $results.mobileOverflow = ($mv.sw -gt ($mv.iw + 2))
     $mobPass = ((-not $results.mobileOverflow) -and [bool]$mv.headerNoOverlap)
     $results.checks += [ordered]@{ id = "P2-01_MOBILE_LAYOUT"; pass = $mobPass; detail = "scrollW=$($mv.sw) <= innerW=$($mv.iw), logoRight=$($mv.logoRight) <= krwLeft=$($mv.krwLeft) (noOverlap=$($mv.headerNoOverlap))" }
+
+    # UX V5.1 Mobile 390px .gs-qty-btn 34x34px Guard (combined with PC Dark/Light tactile check -> P1-13)
+    $uxV51MobJs = @'
+(function() {
+  const btn = document.querySelector('#kits-grid .gs-qty-btn:not(:disabled)');
+  if (!btn) return { pass: false, detail: 'missing mobile .gs-qty-btn' };
+  const r = btn.getBoundingClientRect();
+  const w = Math.round(r.width);
+  const h = Math.round(r.height);
+  const ok = (h === 34 && w >= 32 && w <= 36);
+  return { pass: ok, w, h, detail: 'mobileQtyBtn=' + w + 'x' + h + 'px' };
+})();
+'@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $uxV51MobJs; returnByValue = $true }
+    $uxMobRes = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $uxMob = $uxMobRes.result.result.value
+    $uxAllFails = @()
+    if ($uxPc.fails) { $uxAllFails += $uxPc.fails }
+    if (-not $uxMob.pass) { $uxAllFails += ("mobile qty btn size mismatch: " + $uxMob.detail) }
+    $uxPass = ([bool]$uxPc.pass -and [bool]$uxMob.pass)
+    $results.checks += [ordered]@{
+        id = "P1-13_UX_V5_1_TACTILE_BUTTONS"
+        pass = $uxPass
+        detail = if ($uxPass) { "Dark+Light linear-gradient verified (.gs-nav-tab/.gs-accent-btn/.gs-qty-btn), .gs-radar-soldout=none flat, $($uxMob.detail)" } else { ($uxAllFails -join '; ') }
+    }
 
     if ($CaptureScreenshots) {
         Send-Cdp $ws $cmdId "Page.captureScreenshot" @{ format = "png" }

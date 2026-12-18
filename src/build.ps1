@@ -263,8 +263,15 @@ $nameKoZeroHangul = @()
 $nameKoMistranslations = @()
 $nameKoBadPattern = '1/1더블오|BASS\s*한정|[\u4E00-\u9FFF]|[\u3040-\u30FF]'
 $nameKoMistransPattern = '장군\s*PURPOSE|장군\s*REVIL|(?<![가-힣A-Za-z0-9])갼(?![가-힣A-Za-z0-9])'
+$nameEnTypoPattern = '(?i)\bBASS\s+LIMITED\b|\bAMAGING\b'
+$nameEnTypos = @()
+$nfcViolations = @()
+$brandPrefixViolations = @()
+$nfcCheckFields = @('brand', 'series', 'nameKo', 'nameEn', 'nameJp', 'name')
 foreach ($k in $kitsObj) {
     $nk = [string]$k.nameKo
+    $ne = [string]$k.nameEn
+    $nm = [string]$k.name
     if ([string]::IsNullOrWhiteSpace($nk) -or -not ($nk -match '[\uAC00-\uD7AF]')) {
         $nameKoZeroHangul += "Kit #$($k.id): '$nk'"
     }
@@ -274,16 +281,54 @@ foreach ($k in $kitsObj) {
     if ($nk -match $nameKoMistransPattern) {
         $nameKoMistranslations += "Kit #$($k.id): '$nk'"
     }
+    if ($ne -match $nameEnTypoPattern -or $nm -match $nameEnTypoPattern) {
+        $nameEnTypos += "Kit #$($k.id): '$ne'"
+    }
+    foreach ($nf in $nfcCheckFields) {
+        $fv = [string]$k.$nf
+        if ($fv -and -not $fv.IsNormalized([System.Text.NormalizationForm]::FormC)) {
+            $nfcViolations += "Kit #$($k.id).$nf"
+        }
+    }
+    $neTrim = $ne.Trim()
+    $brTrim = ([string]$k.brand).Trim()
+    $brUp = $brTrim.ToUpperInvariant()
+    if ($neTrim -match '^RG\s') {
+        if ($brUp -ne 'RG') { $brandPrefixViolations += "Kit #$($k.id): RG prefix vs brand='$brTrim'" }
+    } elseif ($neTrim -match '^MG\s') {
+        if ($brUp -notin @('MG','MGEX','MGSD')) { $brandPrefixViolations += "Kit #$($k.id): MG prefix vs brand='$brTrim'" }
+    } elseif ($neTrim -match '^PG\s') {
+        if ($brUp -ne 'PG') { $brandPrefixViolations += "Kit #$($k.id): PG prefix vs brand='$brTrim'" }
+    } elseif ($neTrim -match '^RE/100\s') {
+        if ($brUp -ne 'RE/100') { $brandPrefixViolations += "Kit #$($k.id): RE/100 prefix vs brand='$brTrim'" }
+    } elseif ($neTrim -match '(?i)^ENTRY\s+GRADE\s') {
+        if ($brUp -notin @('ENTRY GRADE','EG')) { $brandPrefixViolations += "Kit #$($k.id): ENTRY GRADE prefix vs brand='$brTrim'" }
+    } elseif ($neTrim -match '(?i)^FULL\s*MECHANICS\s') {
+        if ($brUp -notin @('FULL MECHANICS','FM')) { $brandPrefixViolations += "Kit #$($k.id): FULL MECHANICS prefix vs brand='$brTrim'" }
+    } elseif ($neTrim -match '(?i)^MEGA\s+SIZE\s') {
+        if (-not ($brUp.Contains('MEGA') -or $brTrim.Contains('メガサイズ'))) {
+            $brandPrefixViolations += "Kit #$($k.id): MEGA SIZE prefix vs brand='$brTrim'"
+        }
+    }
 }
-if ($nameKoZeroHangul.Count -gt 0 -or $nameKoContaminations.Count -gt 0 -or $nameKoMistranslations.Count -gt 0) {
-    $g11Msg = "🚨 BUILD REJECTED (Gate 11): zeroHangul=$($nameKoZeroHangul.Count), contaminations=$($nameKoContaminations.Count), mistranslations=$($nameKoMistranslations.Count)!"
+if ($nameKoZeroHangul.Count -gt 0 -or $nameKoContaminations.Count -gt 0 -or $nameKoMistranslations.Count -gt 0 -or $nameEnTypos.Count -gt 0) {
+    $g11Msg = "🚨 BUILD REJECTED (Gate 11): zeroHangul=$($nameKoZeroHangul.Count), contaminations=$($nameKoContaminations.Count), mistranslations=$($nameKoMistranslations.Count), nameEnTypos=$($nameEnTypos.Count)!"
     if ($nameKoZeroHangul.Count -gt 0) { $g11Msg += "`n[Zero-Hangul]: " + (($nameKoZeroHangul | Select-Object -First 15) -join ", ") }
     if ($nameKoContaminations.Count -gt 0) { $g11Msg += "`n[Contamination]: " + (($nameKoContaminations | Select-Object -First 15) -join ", ") }
     if ($nameKoMistranslations.Count -gt 0) { $g11Msg += "`n[Mistranslation]: " + (($nameKoMistranslations | Select-Object -First 15) -join ", ") }
+    if ($nameEnTypos.Count -gt 0) { $g11Msg += "`n[NameEnTypo]: " + (($nameEnTypos | Select-Object -First 15) -join ", ") }
     Write-Error $g11Msg
     exit 1
 }
-Write-Output "✅ 100% Gate 11 (nameKo Contamination & Zero-Hangul Gate) Passed: $($kitsObj.Count) kits verified (0 zero-Hangul, 0 contaminations, 0 mistranslations)."
+if ($nfcViolations.Count -gt 0) {
+    Write-Error "🚨 BUILD REJECTED (NFC Unicode Gate): $($nfcViolations.Count) non-NFC (NFD) string field(s) detected: $(($nfcViolations | Select-Object -First 20) -join ', ')"
+    exit 1
+}
+if ($brandPrefixViolations.Count -gt 0) {
+    Write-Error "🚨 BUILD REJECTED (Brand-Prefix Cross Gate): $($brandPrefixViolations.Count) brand/grade mismatch(es) detected: $(($brandPrefixViolations | Select-Object -First 20) -join '; ')"
+    exit 1
+}
+Write-Output "✅ 100% Gate 11 (nameKo/nameEn LQA, NFC Unicode & Brand-Prefix Gate) Passed: $($kitsObj.Count) kits verified (0 zero-Hangul, 0 contaminations, 0 mistranslations, 0 nameEn typos, 0 NFD, 0 brand-prefix mismatches)."
 
 # ==============================================================================
 # 🛡️ AUTOMATED KIT COUNT & METADATA AUTO-SYNC GATE
@@ -920,8 +965,8 @@ $gate15Violations = @()
 $globalProductUrlOwner = @{}
 $allowedImageHosts = @('bandai-hobby.net', 'bandai-a.akamaihd.net', 'gunpla.fyi', 'images.gunplacentral.com', 'bnkrmall.co.kr')
 
-# 15.0 Raw script/protocol injection scan on kit_image_db.js
-$rawXssHits = [regex]::Matches($imgDbRaw, '(?i)</script|javascript:|data:')
+# 15.0 Raw script/protocol/control-char injection scan on kit_image_db.js (aligned with master_kits.json guard)
+$rawXssHits = [regex]::Matches($imgDbRaw, '(?i)</script|<script|javascript:|data:|[\x00-\x08\x0B\x0C\x0E-\x1F]')
 if ($rawXssHits.Count -gt 0) {
     $samplesXss = ($rawXssHits | Select-Object -First 5 | ForEach-Object { $_.Value }) -join ', '
     $gate15Violations += "kit_image_db.js raw content contains prohibited script/URI pattern(s): $samplesXss"

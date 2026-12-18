@@ -1732,7 +1732,7 @@
 
       function enrichKit(kit) {
         if (!kit.name) kit.name = kit.nameEn || kit.nameJp;
-        const b = (kit.brand || '').trim();
+        const b = String(kit.brand || '').normalize('NFC').trim();
         const bu = b.toUpperCase();
         
         if (bu.includes('PERFECT') || bu === 'PG') {

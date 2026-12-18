@@ -1057,6 +1057,53 @@ try {
     fails.push('duplicate "표정 표정" remaining: ' + dupFaceKits.length);
   }
 
+  // 7. M1-DATA-03 Permanent Regression Guards (Mega Size 8 kits + DOM filter, Brand/Image/LQA checks)
+  const expectedMegaIds = ['4394','4437','5023','5024','5025','5026','5027','5028'];
+  const actualMegaIds = kits.filter(k => k.gradeKey === 'Mega').map(k => String(k.id)).sort();
+  if (JSON.stringify(actualMegaIds) !== JSON.stringify(expectedMegaIds)) {
+    fails.push('Mega gradeKey mismatch: ' + JSON.stringify(actualMegaIds));
+  }
+  const gradeSel = document.getElementById('filter-grade');
+  if (gradeSel) {
+    if (typeof window.switchMainCategory === 'function') window.switchMainCategory('all');
+    gradeSel.value = 'Mega';
+    gradeSel.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(160);
+    const megaDomCards = document.querySelectorAll('#kits-grid [data-kit-id]').length;
+    if (megaDomCards !== 8) {
+      fails.push('Mega filter DOM card count != 8: ' + megaDomCards);
+    }
+    gradeSel.value = 'all';
+    gradeSel.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(100);
+  }
+  const k4414 = byId('4414');
+  if (!k4414 || k4414.brand !== 'RG' || k4414.gradeKey !== 'RG') fails.push('#4414 brand/gradeKey != RG');
+  const k2554 = byId('2554');
+  if (!k2554 || k2554.brand !== 'RE/100' || k2554.gradeKey !== 'FM') fails.push('#2554 brand/gradeKey != RE/100(FM)');
+  const db748 = imgDb['748'];
+  if (!db748 || !String(db748.product_url || '').includes('153_1617_')) fails.push('#748 product_url missing 153_1617_');
+  const db2255 = imgDb['2255'];
+  if (!db2255 || !String(db2255.product_url || '').endsWith('1000088350_1.jpg')) fails.push('#2255 product_url != 1000088350_1.jpg');
+  const db4837 = imgDb['4837'];
+  if (!db4837 || !String(db4837.product_url || '').includes('192_6241_')) fails.push('#4837 product_url missing 192_6241_');
+  const k4483 = byId('4483');
+  if (!k4483 || k4483.brand !== 'MG' || !String(k4483.nameEn || '').includes('BASE LIMITED') || String(k4483.nameEn || '').includes('BASS LIMITED')) {
+    fails.push('#4483 MG/BASE LIMITED mismatch');
+  }
+  const db971 = imgDb['971'];
+  if (!db971 || !String(db971.product_url || '').includes('153_1489_') || !String(db971.boxart_url || '').includes('159_1489_')) {
+    fails.push('#971 cover/boxart mismatch: prod=' + (db971 ? db971.product_url : 'null'));
+  }
+  const db927 = imgDb['927'];
+  if (!db927 || !String(db927.product_url || '').includes('156_736_') || !String(db927.boxart_url || '').includes('153_736_')) {
+    fails.push('#927 cover/boxart mismatch: prod=' + (db927 ? db927.product_url : 'null'));
+  }
+  const k4466 = byId('4466');
+  if (!k4466 || k4466.brand !== 'FULL MECHANICS' || k4466.gradeKey !== 'FM') {
+    fails.push('#4466 brand/gradeKey != FULL MECHANICS(FM)');
+  }
+
   // Verify live card DOM for #2048 (P-Bandai cleared boxart) has zero gunpla.fyi in src or data-fallback
   window.setCurrency('KRW');
   if (typeof window.switchMainCategory === 'function') window.switchMainCategory('all');
@@ -1086,7 +1133,7 @@ try {
   return {
     pass: fails.length === 0,
     detail: fails.length === 0
-      ? 'unverKrw>0=0, #4724=pid926, #4410=6/#4466=5+box, LQA=OK, #4709=¥628, box===prod=0, boxart="" 0 fyi revival, M1-02(#3445:5/#3494:_2/#2531:10/0 dupFace)=OK'
+      ? 'unverKrw>0=0, M1-01/02=OK, M1-03(Mega=8/8,#4414:RG,#2554:RE/100,#4466:FM,#971:153,#927:156,#748/#2255/#4837,#4483:BASE)=OK'
       : fails.join('; ')
   };
 })();

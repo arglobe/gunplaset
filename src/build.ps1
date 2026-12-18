@@ -177,6 +177,34 @@ if ($priceDbCrossViolations.Count -gt 0) {
 }
 Write-Output "✅ 100% Price DB <-> Master Catalog (yenTaxIn) 1:1 Cross-Gate Passed: $($livePriceProps.Count) keys verified against $($kitsObj.Count) kits (0 mismatches, 0 missing, 0 type/sign/unverified violations)."
 
+# 🛡️ Permanent Price Anomaly & Unverified KRW Zero-Tolerance Gate
+$krwAnomalyViolations = @()
+foreach ($k in $kitsObj) {
+    $kId = [string]$k.id
+    $isVer = [bool]$k.isVerifiedKrw
+    $krwVal = if ($null -ne $k.krw) { [int64]$k.krw } else { 0 }
+    $yenVal = if ($null -ne $k.yenTaxIn) { [int64]$k.yenTaxIn } else { 0 }
+    if ((-not $isVer) -and ($krwVal -gt 0)) {
+        $krwAnomalyViolations += "#${kId}: isVerifiedKrw=false but krw=$krwVal (>0 prohibited)"
+    } elseif ($isVer -and ($krwVal -le 0)) {
+        $krwAnomalyViolations += "#${kId}: isVerifiedKrw=true but krw=$krwVal (<=0 prohibited)"
+    } elseif ($isVer -and ($krwVal -gt 0) -and ($yenVal -gt 0)) {
+        $ratio = [double]$krwVal / [double]$yenVal
+        if ($ratio -lt 8.0 -or $ratio -gt 15.0) {
+            $krwAnomalyViolations += "#${kId}: KRW/JPY ratio out of [8.0, 15.0] bounds (krw=$krwVal, yen=$yenVal, ratio=$([Math]::Round($ratio, 2)))"
+        }
+    }
+    if ($kId -ne '1101' -and $yenVal -le 0) {
+        $krwAnomalyViolations += "#${kId}: non-promo kit has yenTaxIn=$yenVal (<=0 prohibited; only #1101 promo kit allowed)"
+    }
+}
+if ($krwAnomalyViolations.Count -gt 0) {
+    $previewAnom = ($krwAnomalyViolations | Select-Object -First 20) -join "`n"
+    Write-Error "🚨 BUILD REJECTED (Price Anomaly Gate): $($krwAnomalyViolations.Count) KRW/JPY anomaly violation(s) detected!`n$previewAnom"
+    exit 1
+}
+Write-Output "✅ 100% Permanent Price Anomaly Gate Passed: $($kitsObj.Count) kits verified (0 unverified krw>0, 0 verified krw<=0, 0 KRW/JPY ratio outliers outside [8.0, 15.0], 0 non-promo yenTaxIn<=0)."
+
 # ==============================================================================
 # 🛡️ MASTER CATALOG 3-LANGUAGE AIR-GAP & LOCALIZATION GATE
 # ==============================================================================
@@ -234,7 +262,7 @@ $nameKoContaminations = @()
 $nameKoZeroHangul = @()
 $nameKoMistranslations = @()
 $nameKoBadPattern = '1/1더블오|BASS\s*한정|[\u4E00-\u9FFF]|[\u3040-\u30FF]'
-$nameKoMistransPattern = '장군\s*PURPOSE|장군\s*REVIL|(^|\s)갼(\s|$)'
+$nameKoMistransPattern = '장군\s*PURPOSE|장군\s*REVIL|(?<![가-힣A-Za-z0-9])갼(?![가-힣A-Za-z0-9])'
 foreach ($k in $kitsObj) {
     $nk = [string]$k.nameKo
     if ([string]::IsNullOrWhiteSpace($nk) -or -not ($nk -match '[\uAC00-\uD7AF]')) {
@@ -265,6 +293,11 @@ $headerClean = $headerContent.TrimEnd() -replace '\b\d{1,3}(,\d{3})*종 건프�
 $headerClean = $headerClean -replace '\b\d{1,3}(,\d{3})*종 마스터', "$kitCountFormatted`종 마스터"
 $footerClean = $footerContent -replace '\b\d{1,3}(,\d{3})*종 이상의 반다이 정품 건프라', "$kitCountFormatted`종 이상의 반다이 정품 건프라"
 $footerClean = $footerClean -replace '\b\d{1,3}(,\d{3})*종 전 테마 반다이남코코리아', "$kitCountFormatted`종 전 테마 반다이남코코리아"
+
+if ($masterKitsJson -match '(?i)</script|<script|[\x00-\x08\x0B\x0C\x0E-\x1F]') {
+    Write-Error "🚨 BUILD REJECTED (Security Inline Guard): Prohibited script tag or control char detected inside master_kits.json!"
+    exit 1
+}
 
 $fullHtml = $headerClean + "`n<script>`n" + $imgDbContent + "`n" + $priceDbContent + "`nwindow.GUNPLA_MASTER_DATA = " + $masterKitsJson + ";`n" + $footerClean
 
@@ -930,6 +963,10 @@ foreach ($prop in $imgDbProps) {
     }
 
     $pUrl = if ($null -ne $entry.PSObject.Properties['product_url']) { [string]$entry.product_url } else { '' }
+    $bUrl = if ($null -ne $entry.PSObject.Properties['boxart_url']) { [string]$entry.boxart_url } else { '' }
+    if (-not [string]::IsNullOrWhiteSpace($bUrl) -and $bUrl -ceq $pUrl) {
+        $gate15Violations += "#${kitId}: boxart_url equals product_url ($bUrl) — duplicate non-boxart prohibited"
+    }
     if ([string]::IsNullOrWhiteSpace($pUrl)) {
         $gate15Violations += "#${kitId}: empty product_url"
     } else {

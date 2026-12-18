@@ -1376,16 +1376,6 @@
         }
       }
 
-      const IMAGE_OVERRIDES = {
-        '4918': 'https://gunpla.fyi/images/boxarts/248.jpeg',
-        '4919': 'https://gunpla.fyi/images/boxarts/2591.jpeg', // MG Sandrock EW Armadillo
-        '4920': 'images/4920_0.jpg', // MG F90 Cluster Gundam Mission Pack X-Type
-        '4921': 'https://gunpla.fyi/images/boxarts/2734.jpeg', // HG Hazel Custom
-        '4922': 'https://gunpla.fyi/images/boxarts/4951.jpeg', // HG Strike Freedom Type II
-        '4923': 'https://gunpla.fyi/images/boxarts/1097.jpeg', // RG Gundam Epyon
-        '4924': 'https://gunpla.fyi/images/boxarts/4924.jpeg'  // HG Ruka's Zaku
-      };
-
       // HANGUL CHOSUNG SEARCH ENGINE (Mathematical Unicode Initial Consonant Decomposition)
       const HANGUL_CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
       function getHangulChosung(str) {
@@ -1786,8 +1776,9 @@
 
         const isWeb = typeof window !== 'undefined' && window.location && window.location.protocol.startsWith('http');
         const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[kit.id];
-        const defaultBoxartCdn = 'https://gunpla.fyi/images/boxarts/' + kit.id + '.jpeg';
-        const boxartCdn = (dbEntry && (dbEntry.boxart_url || dbEntry.boxart_cdn_url)) || defaultBoxartCdn;
+        const hasExplicitEmptyBoxart = !!(dbEntry && Object.prototype.hasOwnProperty.call(dbEntry, 'boxart_url') && !dbEntry.boxart_url && !dbEntry.boxart_cdn_url);
+        const defaultBoxartCdn = hasExplicitEmptyBoxart ? '' : ('https://gunpla.fyi/images/boxarts/' + kit.id + '.jpeg');
+        const boxartCdn = hasExplicitEmptyBoxart ? '' : ((dbEntry && (dbEntry.boxart_url || dbEntry.boxart_cdn_url)) || defaultBoxartCdn);
         const productCdn = (dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url)) || boxartCdn;
 
         // Proactively set high-speed global CDN as universal default for 0ms loading!
@@ -1812,10 +1803,8 @@
             return { url: kit.product_url, cdn_url: kit.product_url, is_boxart: false };
           });
         } else {
-          kit.gallery = [
-            { url: kit.product_url, cdn_url: productCdn, is_boxart: false },
-            { url: kit.boxart_url, cdn_url: boxartCdn, is_boxart: true }
-          ];
+          kit.gallery = [{ url: kit.product_url, cdn_url: productCdn, is_boxart: false }];
+          if (kit.boxart_url) kit.gallery.push({ url: kit.boxart_url, cdn_url: boxartCdn, is_boxart: true });
         }
 
         if (!kit.release_date) kit.release_date = kit.releaseDate || '2020-01-01';
@@ -2697,14 +2686,15 @@
           const badgeClass = getGradeBadgeClass(kit.classification);
           
           const kitIdNum = parseInt(kit.id, 10);
-          const defaultBoxartCdn = (kitIdNum < 5000) ? ('https://gunpla.fyi/images/boxarts/' + kit.id + '.jpeg') : ((kit.product_url && !kit.product_url.includes('gunpla.fyi')) ? kit.product_url : '');
           const isWeb = window.location.protocol.startsWith('http');
           const dbEntry = window.KIT_IMAGE_DB && window.KIT_IMAGE_DB[kit.id];
+          const hasExplicitEmptyBoxart = !!(dbEntry && Object.prototype.hasOwnProperty.call(dbEntry, 'boxart_url') && !dbEntry.boxart_url && !dbEntry.boxart_cdn_url);
+          const defaultBoxartCdn = hasExplicitEmptyBoxart ? '' : ((kitIdNum < 5000) ? ('https://gunpla.fyi/images/boxarts/' + kit.id + '.jpeg') : ((kit.product_url && !kit.product_url.includes('gunpla.fyi')) ? kit.product_url : ''));
 
-          const boxartUrl = isWeb ? ((dbEntry && (dbEntry.boxart_url || dbEntry.boxart_cdn_url)) || defaultBoxartCdn) : (kit.boxart_url || defaultBoxartCdn);
+          const boxartUrl = hasExplicitEmptyBoxart ? '' : (isWeb ? ((dbEntry && (dbEntry.boxart_url || dbEntry.boxart_cdn_url)) || defaultBoxartCdn) : (kit.boxart_url || defaultBoxartCdn));
           const productUrl = isWeb ? ((dbEntry && (dbEntry.product_url || dbEntry.product_cdn_url)) || boxartUrl) : (kit.product_url || boxartUrl);
 
-          const imgUrl = (state.cardImageMode === 'boxart' ? boxartUrl : productUrl) || boxartUrl;
+          const imgUrl = (state.cardImageMode === 'boxart' ? (boxartUrl || productUrl) : productUrl) || boxartUrl;
           const cdnFallback = (imgUrl !== boxartUrl && boxartUrl) ? boxartUrl : ((defaultBoxartCdn && defaultBoxartCdn !== imgUrl) ? defaultBoxartCdn : '');
 
           const b = clampQtyInt(item.backlog);
@@ -3952,14 +3942,14 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "12.03 (목) 오픈",
-                                                  "time":  "예약 접수중 (27년 2월 출고)",
+                                                  "time":  "예약 품절 (27년 2월 출고)",
                                                   "krw":  40800,
                                                   "jpy":  3740,
                                                   "usd":  34,
-                                                  "note":  "반다이남코코리아몰 12/03 예약 오픈 (현재 예약 가능, 27년 2월 출고 예정)",
+                                                  "note":  "반다이남코코리아몰 12/03 예약 오픈 (현재 품절, 27년 2월 출고 예정)",
                                                   "img":  "images/5288_1.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=94426696",
-                                                  "verifiedAt":  "2026-12-17T17:32:33Z"
+                                                  "verifiedAt":  "2026-12-18T01:32:34Z"
                                               },
                                               {
                                                   "id":  "2267",
@@ -4261,14 +4251,14 @@
                                                   "cat":  "clubg",
                                                   "catName":  "클럽G",
                                                   "date":  "11.12 (목) 오픈",
-                                                  "time":  "예약 접수중",
+                                                  "time":  "예약 품절",
                                                   "krw":  33600,
                                                   "jpy":  3080,
                                                   "usd":  28,
-                                                  "note":  "반다이남코코리아몰 11/12 예약 오픈 (현재 예약 가능, 27년 2월 출고 예정)",
+                                                  "note":  "반다이남코코리아몰 11/12 예약 오픈 (현재 품절, 27년 2월 출고 예정)",
                                                   "img":  "https://bandai-a.akamaihd.net/bc/img/model/xl/1000214919_2.jpg",
                                                   "officialSourceUrl":  "https://www.bnkrmall.co.kr/goods/detail.do?gno=78080631",
-                                                  "verifiedAt":  "2026-12-17T17:32:33Z"
+                                                  "verifiedAt":  "2026-12-18T01:32:34Z"
                                               },
                                               {
                                                   "id":  "2583",
@@ -8045,6 +8035,8 @@
 
       // Official Gundam Base Korea Naver Cafe Store Notices & Arrivals (Verified 2026-12-11)
       window.GUNPLASET_STORE_NOTICES = [
+        { store: '대전점', type: '입고', date: '12/04', title: '[대전점] 금주 입고 예정 상품 (12월 05일)', url: 'https://cafe.naver.com/gbasekorea/37039', verifiedAt: '2026-12-18T01:32:34Z' },
+        { store: '센텀시티점', type: '대기', date: '12/04', title: '[센텀시티점] 12월 5일 입장 대기표 배포 안내', url: 'https://cafe.naver.com/gbasekorea/37035', verifiedAt: '2026-12-18T01:32:34Z' },
         { store: '수원점', type: '입고', date: '12/17', title: '[수원점] 금주 입고 신상품 (12월 18일) - 원피스 카드 게임', url: 'https://cafe.naver.com/gbasekorea/37083', verifiedAt: '2026-12-17T17:32:33Z' },
         { store: '판교점', type: '입고', date: '12/17', title: '[판교점] 입고 예정 상품 - 12월 18일 (금)', url: 'https://cafe.naver.com/gbasekorea/37082', verifiedAt: '2026-12-17T17:32:33Z' },
         { store: '코엑스점', type: '입고', date: '12/17', title: '[코엑스점] 금주 입고 신상품 (12월 18일)', url: 'https://cafe.naver.com/gbasekorea/37081', verifiedAt: '2026-12-17T17:32:33Z' },
@@ -8072,9 +8064,7 @@
         { store: '코엑스점', type: '입고', date: '12/04', title: '[코엑스점] 금주 입고 신상품 (12월 05일)', url: 'https://cafe.naver.com/gbasekorea/37052', verifiedAt: '2026-12-11T03:35:00Z' },
         { store: '고양점', type: '대기', date: '12/04', title: '[고양점] 프라모델 EG 우키요에 등 신상품 입고 및 대기줄 안내 (12/5)', url: 'https://cafe.naver.com/gbasekorea/37051', verifiedAt: '2026-12-11T03:35:00Z' },
         { store: '아이파크점', type: '입고', date: '12/04', title: '[IPARK점] 입고 예정 상품 - 12월 05일(토)', url: 'https://cafe.naver.com/gbasekorea/37049', verifiedAt: '2026-12-11T03:35:00Z' },
-        { store: '대구점', type: '입고', date: '12/04', title: '[대구점] 금주 입고 신상품(12월 5일)', url: 'https://cafe.naver.com/gbasekorea/37047', verifiedAt: '2026-12-11T03:35:00Z' },
-        { store: '수원점', type: '입고', date: '12/04', title: '[수원점] 금주 입고 신상품 (12월 05일) - 프라모델', url: 'https://cafe.naver.com/gbasekorea/37045', verifiedAt: '2026-12-11T03:35:00Z' },
-        { store: '서면점', type: '대기', date: '12/04', title: '[서면점] 12/05(토) 서면점 입장권 배포 안내', url: 'https://cafe.naver.com/gbasekorea/37040', verifiedAt: '2026-12-11T03:35:00Z' }
+        { store: '대구점', type: '입고', date: '12/04', title: '[대구점] 금주 입고 신상품(12월 5일)', url: 'https://cafe.naver.com/gbasekorea/37047', verifiedAt: '2026-12-11T03:35:00Z' }
       ];
 
       // Official Domestic General Gunpla Restock List (Pure Retail/Reprint Only — Zero Club-G)

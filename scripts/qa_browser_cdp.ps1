@@ -819,24 +819,36 @@ try {
     fails.push('#128 authentic 19,200 & 1,760 missing');
   }
 
-  // 3. #3495 (unresolved zero-isolated kit across 3 languages)
+  // 3. #3495 (recovered ¥3,960), #4699 (recovered ¥836 + unverified KRW) & #1101 (sole promo kit across 3 languages)
   window.openKitModal('3495');
   await sleep(70);
-  const b3495Kr = document.getElementById('modal-body')?.textContent || '';
-  if (!b3495Kr.includes('공식가 미확인') || b3495Kr.includes('NaN') || b3495Kr.includes('19,200')) {
-    fails.push('#3495 KRW zero display invalid');
+  const b3495JpRec = document.getElementById('modal-body')?.textContent || '';
+  if (!b3495JpRec.includes('3,960')) {
+    fails.push('#3495 expected recovered JPY 3,960 in modal');
+  }
+  window.openKitModal('4699');
+  await sleep(70);
+  const b4699Kr = document.getElementById('modal-body')?.textContent || '';
+  if (!b4699Kr.includes('국내 공식가 미확인') || !b4699Kr.includes('836') || b4699Kr.includes('NaN')) {
+    fails.push('#4699 expected KRW unverified & JPY 836');
+  }
+  window.openKitModal('1101');
+  await sleep(70);
+  const b1101Kr = document.getElementById('modal-body')?.textContent || '';
+  if (!b1101Kr.includes('비매품') || b1101Kr.includes('NaN')) {
+    fails.push('#1101 KRW promo display invalid');
   }
   window.setCurrency('JPY');
   await sleep(60);
-  const b3495Jp = document.getElementById('modal-body')?.textContent || '';
-  if (!b3495Jp.includes('公式価格未掲載') || b3495Jp.includes('NaN') || b3495Jp.includes('1,760')) {
-    fails.push('#3495 JPY zero display invalid');
+  const b1101Jp = document.getElementById('modal-body')?.textContent || '';
+  if (!b1101Jp.includes('非売品') || b1101Jp.includes('NaN')) {
+    fails.push('#1101 JPY promo display invalid');
   }
   window.setCurrency('USD');
   await sleep(60);
-  const b3495Us = document.getElementById('modal-body')?.textContent || '';
-  if (!b3495Us.includes('Price Unlisted') || b3495Us.includes('NaN')) {
-    fails.push('#3495 USD zero display invalid');
+  const b1101Us = document.getElementById('modal-body')?.textContent || '';
+  if (!b1101Us.includes('Not for Sale') || b1101Us.includes('NaN')) {
+    fails.push('#1101 USD promo display invalid');
   }
   window.setCurrency('KRW');
   window.closeKitModal();
@@ -871,7 +883,7 @@ try {
   return {
     pass: fails.length === 0,
     detail: fails.length === 0
-      ? ('#4426=120000/11000, #128=19200/1760, #3495=3lang-unlisted(0 NaN/19200), msrp_asc_top1=#' + firstAscId + '(¥' + firstAscPrice + '>0)')
+      ? ('#4426=120000/11000, #128=19200/1760, #3495=¥3960, #4699=¥836, #1101=3lang-promo(0 NaN), msrp_asc_top1=#' + firstAscId + '(¥' + firstAscPrice + '>0)')
       : fails.join('; ')
   };
 })();
@@ -945,6 +957,124 @@ try {
     $cmdId++
     $nkv = $nkRes.result.result.value
     $results.checks += [ordered]@{ id = "P1-14_NAMEKO_LQA_REGRESSION"; pass = [bool]$nkv.pass; detail = $nkv.detail }
+
+    # 10-B2. Permanent Regression Guard: M1-DATA-01 + Policy A Boxart Guard (P1-15)
+    $m1Data01Js = @'
+(async function() {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const fails = [];
+  const kits = window.GUNPLA_MASTER_DATA || [];
+  const imgDb = window.KIT_IMAGE_DB || {};
+  const byId = (id) => kits.find(k => String(k.id) === String(id));
+
+  // 1. Runtime (!isVerifiedKrw && krw > 0) == 0
+  const badUnverKrw = kits.filter(k => !k.isVerifiedKrw && Number(k.krw || 0) > 0);
+  if (badUnverKrw.length > 0) {
+    fails.push('unverified krw>0 count=' + badUnverKrw.length + ' (e.g. #' + badUnverKrw[0].id + ')');
+  }
+
+  // 2. #4724 pid=926 (not 927)
+  const db4724 = imgDb['4724'];
+  const url4724 = db4724 ? String(db4724.product_url || '') : '';
+  if (!url4724.includes('_926_') || url4724.includes('_927_')) {
+    fails.push('#4724 product_url invalid: ' + url4724);
+  }
+
+  // 3. #4410 (6 local cuts) & #4466 (5 local cuts + 1 official Bandai boxart = 6 cuts)
+  const db4410 = imgDb['4410'];
+  const db4466 = imgDb['4466'];
+  const g4410 = (db4410 && Array.isArray(db4410.gallery)) ? db4410.gallery.map(g => g.url) : [];
+  const g4466 = (db4466 && Array.isArray(db4466.gallery)) ? db4466.gallery : [];
+  if (g4410.length !== 6 || !g4410.every((u, i) => u === 'images/4410_' + (i + 1) + '.jpg')) {
+    fails.push('#4410 gallery mismatch: ' + JSON.stringify(g4410));
+  }
+  const g4466LocalOk = g4466.length === 6 && [0,1,2,3,4].every(i => g4466[i].url === 'images/4466_' + (i + 1) + '.jpg') && g4466[5].is_boxart === true && String(g4466[5].url || '').includes('159_4528_');
+  if (!g4466LocalOk) {
+    fails.push('#4466 gallery mismatch: ' + JSON.stringify(g4466.map(x => x.url)));
+  }
+
+  // 4. LQA 4 kits (#564, #4656, #4401, #2613)
+  const k564 = byId('564');
+  if (!k564 || !String(k564.nameKo).includes('Ver.Ka') || !String(k564.nameEn).includes('Ver.Ka')) {
+    fails.push('#564 Ver.Ka LQA mismatch');
+  }
+  const k4656 = byId('4656');
+  if (!k4656 || !String(k4656.nameEn).includes('ν') || String(k4656.nameEn).includes('館')) {
+    fails.push('#4656 nu LQA mismatch: ' + (k4656 ? k4656.nameEn : 'null'));
+  }
+  const k4401 = byId('4401');
+  if (!k4401 || !String(k4401.nameKo).includes('G-3 건담') || Number(k4401.yenTaxIn) !== 1100) {
+    fails.push('#4401 LQA/yen mismatch');
+  }
+  const k2613 = byId('2613');
+  if (!k2613 || !String(k2613.nameKo).includes('신 마츠나가 전용')) {
+    fails.push('#2613 LQA mismatch');
+  }
+
+  // 5. Cleared boxart_url==="" kits (#2048, #4695, #2910, #3932, #4921) must NOT revive gunpla.fyi + zero boxart===product globally + #4709=¥628
+  const clearedSampleIds = ['2048', '4695', '2910', '3932', '4921'];
+  for (const cid of clearedSampleIds) {
+    const dbE = imgDb[cid];
+    const mk = byId(cid);
+    if (!dbE || dbE.boxart_url !== '') {
+      fails.push('#' + cid + ' expected db boxart_url===""');
+      continue;
+    }
+    if (mk && String(mk.boxart_url || '').includes('gunpla.fyi')) {
+      fails.push('#' + cid + ' revived gunpla.fyi in runtime kit.boxart_url: ' + mk.boxart_url);
+    }
+  }
+  const dupBoxEqProd = Object.keys(imgDb).filter(id => {
+    const e = imgDb[id];
+    return e && e.boxart_url && e.boxart_url === e.product_url;
+  });
+  if (dupBoxEqProd.length > 0) {
+    fails.push('boxart_url===product_url count=' + dupBoxEqProd.length + ' (e.g. #' + dupBoxEqProd[0] + ')');
+  }
+  const k4709 = byId('4709');
+  if (!k4709 || Number(k4709.yenTaxIn) !== 628) {
+    fails.push('#4709 expected yenTaxIn=628, got ' + (k4709 ? k4709.yenTaxIn : 'null'));
+  }
+
+  // Verify live card DOM for #2048 (P-Bandai cleared boxart) has zero gunpla.fyi in src or data-fallback
+  window.setCurrency('KRW');
+  if (typeof window.switchMainCategory === 'function') window.switchMainCategory('all');
+  const sInput = document.getElementById('search-input');
+  if (sInput) {
+    sInput.value = '도쿠가와 이에야스';
+    sInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(160);
+    const card2048 = document.querySelector('#kits-grid [data-kit-id="2048"]');
+    const img2048 = card2048 ? card2048.querySelector('img') : null;
+    if (!img2048) {
+      fails.push('#2048 card img not found in search DOM');
+    } else {
+      const s = img2048.getAttribute('src') || '';
+      const fb = img2048.getAttribute('data-fallback') || '';
+      if (s.includes('gunpla.fyi') || fb.includes('gunpla.fyi')) {
+        fails.push('#2048 card revived gunpla.fyi (src=' + s + ', fb=' + fb + ')');
+      }
+    }
+    sInput.value = '';
+    sInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(120);
+  }
+  if (typeof window.switchMainCategory === 'function') window.switchMainCategory('gunpla');
+  await sleep(100);
+
+  return {
+    pass: fails.length === 0,
+    detail: fails.length === 0
+      ? 'unverKrw>0=0, #4724=pid926, #4410=6/#4466=5+box, LQA=OK, #4709=¥628, box===prod=0, boxart=""(#2048/#4695/#2910/#3932/#4921) 0 fyi revival'
+      : fails.join('; ')
+  };
+})();
+'@
+    Send-Cdp $ws $cmdId "Runtime.evaluate" @{ expression = $m1Data01Js; returnByValue = $true; awaitPromise = $true }
+    $m1Res = Receive-CdpUntilId $ws $cmdId $originHost ([ref]$results)
+    $cmdId++
+    $m1v = $m1Res.result.result.value
+    $results.checks += [ordered]@{ id = "P1-15_M1_DATA_01_INTEGRITY"; pass = [bool]$m1v.pass; detail = $m1v.detail }
 
     # 10-C. Permanent Regression Guard: UX V5.1 Tactile Buttons PC Check (Dark & Light + Sold-out Flat)
     $uxV51PcJs = @'

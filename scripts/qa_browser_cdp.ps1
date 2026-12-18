@@ -1036,6 +1036,27 @@ try {
     fails.push('#4709 expected yenTaxIn=628, got ' + (k4709 ? k4709.yenTaxIn : 'null'));
   }
 
+  // 6. M1-DATA-02 Permanent Regression Guards (#3445, #3494, #2531, 0 '표정 표정' dup)
+  const db3445 = imgDb['3445'];
+  const g3445 = (db3445 && Array.isArray(db3445.gallery)) ? db3445.gallery : [];
+  if (!db3445 || db3445.product_url !== 'images/3445_1.jpg' || g3445.length !== 5 || !db3445.boxart_url || db3445.boxart_url === db3445.product_url || g3445[4]?.is_boxart !== true) {
+    fails.push('#3445 M1-DATA-02 mismatch: prod=' + (db3445 ? db3445.product_url : 'null') + ', gal=' + g3445.length);
+  }
+  const db3494 = imgDb['3494'];
+  const g3494 = (db3494 && Array.isArray(db3494.gallery)) ? db3494.gallery : [];
+  if (!db3494 || !String(db3494.product_url || '').endsWith('_2.jpg') || g3494.length < 7) {
+    fails.push('#3494 cover/gallery mismatch: prod=' + (db3494 ? db3494.product_url : 'null') + ', gal=' + g3494.length);
+  }
+  const db2531 = imgDb['2531'];
+  const g2531 = (db2531 && Array.isArray(db2531.gallery)) ? db2531.gallery : [];
+  if (!db2531 || g2531.length < 7 || !g2531.every(x => String(x.url || '').includes('bandai-a.akamaihd.net'))) {
+    fails.push('#2531 P-Bandai Akamai gallery mismatch: len=' + g2531.length);
+  }
+  const dupFaceKits = kits.filter(k => String(k.nameKo || '').includes('표정 표정'));
+  if (dupFaceKits.length > 0) {
+    fails.push('duplicate "표정 표정" remaining: ' + dupFaceKits.length);
+  }
+
   // Verify live card DOM for #2048 (P-Bandai cleared boxart) has zero gunpla.fyi in src or data-fallback
   window.setCurrency('KRW');
   if (typeof window.switchMainCategory === 'function') window.switchMainCategory('all');
@@ -1065,7 +1086,7 @@ try {
   return {
     pass: fails.length === 0,
     detail: fails.length === 0
-      ? 'unverKrw>0=0, #4724=pid926, #4410=6/#4466=5+box, LQA=OK, #4709=¥628, box===prod=0, boxart=""(#2048/#4695/#2910/#3932/#4921) 0 fyi revival'
+      ? 'unverKrw>0=0, #4724=pid926, #4410=6/#4466=5+box, LQA=OK, #4709=¥628, box===prod=0, boxart="" 0 fyi revival, M1-02(#3445:5/#3494:_2/#2531:10/0 dupFace)=OK'
       : fails.join('; ')
   };
 })();
